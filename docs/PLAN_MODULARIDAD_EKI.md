@@ -116,7 +116,7 @@ Thermos y git, no un número de lápiz. **R0:** `scripts/complejidad_baseline.js
 
 | Cifra | Valor | Qué hacer |
 |---|---|---|
-| Ciclo en `origin/main` | **27** (meta &lt;30) | H4 ciclo cerrado. Residual R1: bajar hacia &lt;15 sin cambiar comportamiento. |
+| Ciclo en `origin/main` | **13** (meta &lt;30; R1 &lt;15 ✅) | H4+R1. Residual models/gamificacion; no pelear otra semana si no baja. |
 | Atajos sueltos en raíz de `core` | **11** | No crear archivo nuevo en raíz salvo `tasks` / `middleware`. |
 | Funciones &gt;150 / líneas en ellas | **56** / **14957** | Deuda aceptada en R0; bajar en R2 (motor) y no crecer. |
 | `except Exception` amplios | **941** | Deuda aceptada en R0; oleadas R7 / bloque 7a. |
