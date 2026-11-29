@@ -635,9 +635,15 @@ class CursoAdmin(admin.ModelAdmin):
                 reverse('admin:core_modulo_changelist')
                 + f'?curso__id__exact={obj.pk}'
             )
+            from core.cursos.constructor.camino import contexto_camino_autoria
+
+            camino = contexto_camino_autoria(obj, request)
+            extra_context['eki_curso_constructor_url'] = camino['constructor_url']
+            extra_context['eki_camino_duplicado'] = camino['camino_duplicado']
+            extra_context['eki_builder_legado_activo'] = camino['builder_legado_activo']
             first_mod = obj.modulos.order_by('numero').first()
             extra_context['eki_curso_builder_url'] = None
-            if first_mod and module_builder_habilitado_para_curso(obj, request):
+            if first_mod and camino['builder_legado_activo']:
                 extra_context['eki_curso_builder_url'] = reverse(
                     'admin_module_builder',
                     args=[first_mod.pk],
@@ -838,7 +844,10 @@ class CursoAdmin(admin.ModelAdmin):
             )
         url = reverse('admin:core_curso_constructor', args=[obj.pk])
         return format_html(
-            '<a class="button" href="{}" style="font-weight:600;">Abrir constructor</a>',
+            '<p style="margin:0 0 0.35rem;"><a class="button default" href="{}" '
+            'style="font-weight:700;">Constructor oficial (recomendado)</a></p>'
+            '<p style="margin:0;color:#6b6575;font-size:0.88rem;">'
+            'Camino Bloque 5: módulos, bloques y mensajes.</p>',
             url,
         )
 
@@ -2471,10 +2480,11 @@ class ModuloAdmin(admin.ModelAdmin):
         if not obj or not obj.pk or not module_builder_habilitado_para_curso(curso):
             return '—'
         return format_html(
-            '<a href="/admin/module-builder/{}/" style="font-weight:700;color:#7A4E8E;">Abrir en el constructor</a>',
+            '<a href="/admin/module-builder/{}/" style="font-weight:600;color:#6b6575;">'
+            'Module Builder (legado)</a>',
             obj.pk,
         )
-    module_builder_link.short_description = 'Builder'
+    module_builder_link.short_description = 'Builder legado'
 
     def mover_bloque_view(self, request, modulo_id, kind, obj_id, direction):
         """↑↓ de secciones / pasos / multimedia sin salir del change del módulo."""

@@ -61,10 +61,16 @@
             <span class="material-symbols-outlined" aria-hidden="true">view_list</span>
             Ver módulos
         </a>
+        {% if eki_curso_constructor_url %}
+        <a class="eki-puente-btn" href="{{ eki_curso_constructor_url }}">
+            <span class="material-symbols-outlined" aria-hidden="true">architecture</span>
+            Constructor oficial
+        </a>
+        {% endif %}
         {% if eki_curso_builder_url %}
-        <a class="eki-puente-btn" href="{{ eki_curso_builder_url }}">
+        <a class="eki-puente-btn eki-puente-btn--ghost" href="{{ eki_curso_builder_url }}">
             <span class="material-symbols-outlined" aria-hidden="true">view_timeline</span>
-            Abrir en el constructor
+            Module Builder (legado)
         </a>
         {% endif %}
         {% if eki_curso_ce_studio_url %}
@@ -76,6 +82,14 @@
     </div>
     {% endif %}
 </div>
+
+{% if eki_camino_duplicado %}
+<p class="eki-ctor-warn" style="background:#fff8e6;border:1px solid #f5d88a;padding:0.65rem 0.85rem;border-radius:0.35rem;margin:0 0 1rem;font-size:0.92rem;" data-eki-camino-duplicado>
+    Este curso tiene <strong>dos caminos de autoría</strong>: el
+    {% if eki_curso_constructor_url %}<a href="{{ eki_curso_constructor_url }}">constructor oficial</a>{% else %}constructor oficial{% endif %}
+    (recomendado) y el Module Builder (legado). Prefiera el oficial para cursos nuevos.
+</p>
+{% endif %}
 
 {% if eki_modulos_publicacion.usa_wa and eki_modulos_publicacion.filas %}
 <link rel="stylesheet" href="{% static 'admin/css/eki_modulos_publicacion.css' %}">
