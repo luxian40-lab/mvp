@@ -27,7 +27,11 @@ def _encolar_twilio_edu_si_async(post_data, *, reply_from_number: str | None = N
         return False
     if _es_status_callback_twilio(post_data):
         return False
-    from core.tasks import procesar_twilio_webhook_async
+    import importlib
+
+    procesar_twilio_webhook_async = importlib.import_module(
+        'core.tasks',
+    ).procesar_twilio_webhook_async
 
     plano = _twilio_post_plano(post_data)
     # Menú sandbox dual: el worker debe responder desde el mismo From.

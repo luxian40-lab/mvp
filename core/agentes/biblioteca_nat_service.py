@@ -234,7 +234,11 @@ def encolar_indexacion(item_id: int, *, countdown: int = 0) -> None:
                     target=_bg, daemon=True, name=f'bib-nat-{item_id}',
                 ).start()
             else:
-                from core.tasks import indexar_biblioteca_nat_por_id
+                import importlib
+
+                indexar_biblioteca_nat_por_id = importlib.import_module(
+                    'core.tasks',
+                ).indexar_biblioteca_nat_por_id
 
                 indexar_biblioteca_nat_por_id.apply_async(
                     args=[item_id],

@@ -1055,7 +1055,11 @@ def encolar_campana_meta(campana_id: int) -> str:
             logger.exception('campana_meta_background_fail id=%s', campana_id)
 
     try:
-        from core.tasks import ejecutar_campana_meta_async
+        import importlib
+
+        ejecutar_campana_meta_async = importlib.import_module(
+            'core.tasks',
+        ).ejecutar_campana_meta_async
 
         if getattr(settings, 'CELERY_TASK_ALWAYS_EAGER', False):
             threading.Thread(target=_fondo, daemon=True, name=f'campana-meta-{campana_id}').start()

@@ -1015,7 +1015,11 @@ def _encolar_generacion_certificado(certificado) -> bool:
     if not cache.add(key, 1, timeout=600):
         return False
     try:
-        from core.tasks import generar_certificado_async
+        import importlib
+
+        generar_certificado_async = importlib.import_module(
+            'core.tasks',
+        ).generar_certificado_async
 
         generar_certificado_async.delay(certificado.pk)
     except Exception:

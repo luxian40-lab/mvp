@@ -229,7 +229,11 @@ def encolar_statuses(payload) -> int:
     statuses = extraer_statuses(payload)
     if not statuses:
         return 0
-    from core.tasks import procesar_statuses_meta_async
+    import importlib
+
+    procesar_statuses_meta_async = importlib.import_module(
+        'core.tasks',
+    ).procesar_statuses_meta_async
 
     procesar_statuses_meta_async.delay(statuses)
     return len(statuses)
