@@ -26,6 +26,8 @@ def _fecha_o_nada(raw: str | None):
 def constructor_curso_view(model_admin, request, curso_id):
     """Superficie bloque 5. Flag off → aviso y vuelta al curso."""
     from core.cursos.autoria.servicio import versiones_activas
+    from core.cursos.constructor.camino import contexto_camino_autoria
+    from core.cursos.constructor.checklist import checklist_preparacion
     from core.cursos.constructor.servicio import (
         actualizar_calendario_modulo,
         actualizar_drip,
@@ -240,6 +242,7 @@ def constructor_curso_view(model_admin, request, curso_id):
                     n_activos = ProgresoEstudiante.objects.filter(
                         curso=curso, completado=False,
                     ).count()
+                    prep = checklist_preparacion(curso)
                     return render(
                         request,
                         'admin/core/curso/constructor_publicar_confirm.html',
@@ -250,12 +253,42 @@ def constructor_curso_view(model_admin, request, curso_id):
                             'version_actual': curso.version_publicada,
                             'n_activos': n_activos,
                             'nota': (request.POST.get('nota') or '')[:200],
+                            'checklist': prep,
                             'volver_url': reverse('admin:core_curso_constructor', args=[curso.pk]),
                             'opts': model_admin.model._meta,
                             'has_view_permission': True,
                         },
                     )
                 else:
+                    prep = checklist_preparacion(curso)
+                    if prep['bloqueantes'] and request.POST.get('confirmar_bloqueantes') != '1':
+                        curso = Curso.objects.select_related('version_publicada').get(pk=curso.pk)
+                        n_activos = ProgresoEstudiante.objects.filter(
+                            curso=curso, completado=False,
+                        ).count()
+                        error = (
+                            'El checklist tiene puntos bloqueantes. '
+                            'Confirme en la pantalla anterior o corríjalos.'
+                        )
+                        return render(
+                            request,
+                            'admin/core/curso/constructor_publicar_confirm.html',
+                            {
+                                **model_admin.admin_site.each_context(request),
+                                'title': 'Publicar versión',
+                                'curso': curso,
+                                'version_actual': curso.version_publicada,
+                                'n_activos': n_activos,
+                                'nota': (request.POST.get('nota') or '')[:200],
+                                'checklist': prep,
+                                'falta_confirmar_bloqueantes': True,
+                                'volver_url': reverse(
+                                    'admin:core_curso_constructor', args=[curso.pk],
+                                ),
+                                'opts': model_admin.model._meta,
+                                'has_view_permission': True,
+                            },
+                        )
                     version = publicar_desde_constructor(
                         curso, nota=request.POST.get('nota') or '',
                     )
@@ -273,6 +306,7 @@ def constructor_curso_view(model_admin, request, curso_id):
             error = str(exc)
 
     snap = preview_ensamblado(curso)
+    camino = contexto_camino_autoria(curso, request)
     return render(
         request,
         'admin/core/curso/constructor.html',
@@ -285,6 +319,8 @@ def constructor_curso_view(model_admin, request, curso_id):
             'version_publicada': getattr(curso, 'version_publicada', None),
             'puede_publicar': versiones_activas(),
             'certificado': resumen_certificado(curso),
+            'checklist': checklist_preparacion(curso),
+            'camino': camino,
             'numeros_prueba': ', '.join(sorted(numeros_prueba_interna())),
             'mensaje': mensaje,
             'error': error,

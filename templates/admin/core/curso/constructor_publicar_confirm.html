@@ -16,11 +16,40 @@
   Se congela el ensamblado actual. Hay <strong>{{ n_activos }}</strong>
   progreso(s) activo(s): <em>no se mueven</em>.
 </p>
+
+{% if checklist %}
+<h2>Checklist de preparación</h2>
+<ul style="list-style:none;padding:0;margin:0 0 1rem;">
+  {% for item in checklist.items %}
+  <li style="padding:0.25rem 0;color:{% if item.ok %}#2d6a3e{% else %}#7f1d1d{% endif %};">
+    {% if item.ok %}✓{% else %}✗{% endif %} {{ item.detalle }}
+  </li>
+  {% endfor %}
+</ul>
+{% if checklist.bloqueantes %}
+<p style="background:#fff8e6;border:1px solid #f5d88a;padding:0.65rem;border-radius:0.35rem;">
+  <strong>Bloqueantes:</strong> {{ checklist.bloqueantes|join:", " }}.
+  Puede corregir el curso o marcar la casilla abajo para publicar igual.
+</p>
+{% endif %}
+{% if falta_confirmar_bloqueantes %}
+<p style="color:#7f1d1d;">Falta confirmar los puntos bloqueantes.</p>
+{% endif %}
+{% endif %}
+
 <form method="post" action="{{ volver_url }}">
   {% csrf_token %}
   <input type="hidden" name="accion" value="publicar_version">
   <input type="hidden" name="post" value="yes">
   <input type="hidden" name="nota" value="{{ nota }}">
+  {% if checklist.bloqueantes %}
+  <p>
+    <label>
+      <input type="checkbox" name="confirmar_bloqueantes" value="1" required>
+      Publico aunque el checklist tenga bloqueantes (lo revisé).
+    </label>
+  </p>
+  {% endif %}
   <input type="submit" value="Sí, publicar versión" class="default">
   <a href="{{ volver_url }}" class="button cancel-link">Cancelar</a>
 </form>

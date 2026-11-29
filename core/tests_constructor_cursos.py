@@ -452,3 +452,132 @@ class ConstructorAdminTests(TestCase):
         v = CursoVersion.objects.get(curso=curso)
         self.assertEqual(v.nota, 'piloto')
         self.assertContains(hecho, 'v1')
+
+
+class ConstructorChecklistTests(TestCase):
+    @override_settings(EKI_CONSTRUCTOR_CURSOS=True)
+    def test_checklist_vacio_sin_modulos(self):
+        from core.cursos.constructor.checklist import checklist_preparacion
+        from core.models import Curso
+
+        curso = Curso.objects.create(nombre='Sin mod', descripcion='d')
+        prep = checklist_preparacion(curso)
+        self.assertFalse(prep['ok'])
+        self.assertIn('tiene_modulos', prep['bloqueantes'])
+
+    @override_settings(EKI_CONSTRUCTOR_CURSOS=True)
+    def test_checklist_ok_curso_texto_simple(self):
+        from core.cursos.constructor.checklist import checklist_preparacion
+        from core.models import Curso
+
+        curso = Curso.objects.create(nombre='Simple', descripcion='d')
+        mod = crear_modulo(curso, titulo='M')
+        crear_mensaje_texto(mod.secciones.get(), contenido='hola', activo=True)
+        prep = checklist_preparacion(curso)
+        self.assertTrue(prep['ok'])
+        self.assertEqual(prep['bloqueantes'], [])
+
+    @override_settings(EKI_CONSTRUCTOR_CURSOS=True)
+    def test_checklist_detecta_eval_incompleta(self):
+        from core.cursos.constructor.checklist import checklist_preparacion
+        from core.models import Curso, PasoModulo
+
+        curso = Curso.objects.create(nombre='Eval rota', descripcion='d')
+        mod = crear_modulo(curso, titulo='M')
+        bloque = mod.secciones.get()
+        crear_mensaje_texto(bloque, contenido='x', activo=True)
+        PasoModulo.objects.create(
+            modulo=mod,
+            seccion=bloque,
+            orden=2,
+            tipo=PasoModulo.TIPO_EVAL_OPC,
+            contenido='¿?',
+            eval_opcion_a='a',
+            eval_opcion_b='b',
+            respuesta_correcta='C',
+            activo=True,
+        )
+        prep = checklist_preparacion(curso)
+        self.assertIn('evals_opciones', prep['bloqueantes'])
+
+    @override_settings(EKI_CONSTRUCTOR_CURSOS=True)
+    def test_admin_muestra_checklist_en_constructor(self):
+        from django.urls import reverse
+
+        from django.contrib.auth import get_user_model
+
+        from core.models import Curso
+
+        user = get_user_model().objects.create_superuser('chk', 'c@t.com', 'pass')
+        curso = Curso.objects.create(nombre='UI chk', descripcion='d')
+        self.client.force_login(user)
+        url = reverse('admin:core_curso_constructor', args=[curso.pk])
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Checklist de preparación')
+        self.assertContains(r, 'data-eki-ctor-checklist')
+
+
+class ConstructorCaminoUnicoTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        self.user = User.objects.create_superuser('cu', 'cu@t.com', 'pass')
+        self.client.force_login(self.user)
+
+    @override_settings(
+        EKI_CONSTRUCTOR_CURSOS=True,
+        EKI_MODULE_BUILDER_BETA=True,
+        EKI_MODULE_BUILDER_CURSOS='*',
+        SECURE_SSL_REDIRECT=False,
+    )
+    def test_ficha_curso_advierte_camino_duplicado_y_enlaces(self):
+        from django.urls import reverse
+
+        from core.models import Curso, Modulo
+
+        curso = Curso.objects.create(nombre='Dup', descripcion='d')
+        Modulo.objects.create(
+            curso=curso, numero=1, titulo='M', descripcion='', contenido='',
+        )
+        url = reverse('admin:core_curso_change', args=[curso.pk])
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'data-eki-camino-duplicado')
+        self.assertContains(r, 'Constructor oficial')
+        self.assertContains(r, 'Module Builder (legado)')
+
+    @override_settings(
+        EKI_CONSTRUCTOR_CURSOS=True,
+        EKI_MODULE_BUILDER_BETA=True,
+        EKI_MODULE_BUILDER_CURSOS='*',
+        SECURE_SSL_REDIRECT=False,
+    )
+    def test_constructor_muestra_aviso_builder_legado(self):
+        from django.urls import reverse
+
+        from core.models import Curso
+
+        curso = Curso.objects.create(nombre='Ctor dup', descripcion='d')
+        url = reverse('admin:core_curso_constructor', args=[curso.pk])
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'data-eki-ctor-camino-duplicado')
+        self.assertContains(r, 'Module Builder (legado)')
+
+    @override_settings(
+        EKI_CONSTRUCTOR_CURSOS=True,
+        EKI_MODULE_BUILDER_BETA=False,
+        EKI_MODULE_BUILDER_CURSOS='',
+        SECURE_SSL_REDIRECT=False,
+    )
+    def test_sin_builder_no_muestra_duplicado(self):
+        from django.urls import reverse
+
+        from core.models import Curso
+
+        curso = Curso.objects.create(nombre='Solo ctor', descripcion='d')
+        url = reverse('admin:core_curso_change', args=[curso.pk])
+        r = self.client.get(url)
+        self.assertNotContains(r, 'data-eki-camino-duplicado')
