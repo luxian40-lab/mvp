@@ -110,27 +110,24 @@ Riesgos o dudas: <lista>
 
 Esperar «continúa» antes del siguiente bloque. Deploy solo con pedido explícito.
 
-## 4b. Estado vivo (20 de noviembre de 2026)
+## 4b. Estado vivo (29 de noviembre de 2026)
 
-Thermos y git, no un número de lápiz.
+Thermos y git, no un número de lápiz. **R0:** `scripts/complejidad_baseline.json` = medición viva; nadie cite otra vez **208** / **211** como estado.
 
 | Cifra | Valor | Qué hacer |
 |---|---|---|
-| Ciclo en `origin/main` | **211** | Dejarlo hasta el padrón. Limpieza = **bloque 6** (H4). No rehacer H1/H2. |
+| Ciclo en `origin/main` | **27** (meta &lt;30) | H4 ciclo cerrado. Residual R1: bajar hacia &lt;15 sin cambiar comportamiento. |
+| Atajos sueltos en raíz de `core` | **11** | No crear archivo nuevo en raíz salvo `tasks` / `middleware`. |
+| Funciones &gt;150 / líneas en ellas | **56** / **14957** | Deuda aceptada en R0; bajar en R2 (motor) y no crecer. |
+| `except Exception` amplios | **941** | Deuda aceptada en R0; oleadas R7 / bloque 7a. |
 | Checkpoint H1 (28 oct) | 159 | Hecho. Modelos fuera del ciclo. |
-| Producción (ambas cajas) | `main-e4-g6-20261120-001200`, tip `df7fdfa2`, Health Green | Confirmar antes del próximo deploy. |
+| Producción (ambas cajas) | `main-b5-ctor-portal-20261129-172100`, tip `94489fc9`, Health Green | Constructor + portal autoría detrás de flags; flags ON en web. |
 
-E1–E3 siguen ON en producción (espejo en `Estudiante` a propósito). **E4, G4, G5 y G6 están en `origin/main` y en las dos cajas**, con flags de comportamiento apagados (LLM diferido, transiciones G, etc.). Listado CRM lee `EstadoLinea` con `EKI_ESTADO_LINEA_SIN_ESPEJO` apagado (`f11153aa`). **G3 del integrar no se porta:** el outbox y los dueños de cola del bloque 2 lo superseden. MULTI_MSG→`enviar_marcado` va con el mismo corte E4–G6 en main.
+E1–E3 siguen ON en producción (espejo en `Estudiante` a propósito). **E4, G4, G5 y G6** con flags de comportamiento apagados donde aplica. **G3 del integrar no se porta:** outbox del bloque 2 lo supersede.
 
-**Bloque 2 código VERDE en `origin/main` (2026-11-23):** outbox, cero `time.sleep` en conversación/líneas/avisos, `delays_por_celery`, Redis fail-closed, dueños W1 desplegados. W3 cerrado como no-crecer (`docs/INFORME_W3_DECISION.md`). W2: muestra noche 19 nov con LLEN 0; falta evidencia de pico en día laborable (ops). RAG: setenv falló por límite 4096; prod con `EKI_ROLE=web` no indexa; precondición H4 / bloque 6 cumplida a nivel código.
+**Bloque 2 VERDE.** **H4 ciclo VERDE** (27). Freno interno 6.3 en `core/tests_bloque6_freno_imports_internos.py`. Bloques 4–5 (autoría + constructor) en `main`.
 
-**H4 paso 6.3 (27 nov 2026):** freno interno de imports en `core/tests_bloque6_freno_imports_internos.py` (curso ↔ línea principal/menú; conversación ↔ admin). Detalle en `docs/H4_FRENO_IMPORTS_INTERNOS.md`. No sustituye `core_importa_apps_superiores = 0`.
-
-Expediente (origen de cierre, calificación nullable, flags de diploma apagados) mergeado y desplegado antes de este corte.
-
-`EKI_CONTEXTO_CONSERVA_CLAVES=true` en prod. Cognito no es una fase de este plan.
-
-El siguiente frente de código de producto alineado al plan maestro es el **bloque 6** (retirar reexports, ciclo 211→&lt;30), no reabrir G3 ni bajar el ciclo antes del padrón.
+Siguiente frente: **R1–R2** del ovillo residual (plan maestro estabilización), no reabrir H1/H2 ni citar el JSON viejo.
 
 ## 5. Fases
 

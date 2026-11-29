@@ -164,10 +164,13 @@ No es un fallo de entrega tipo `131026`: ese código aparece cuando nosotros esc
 
 ---
 
-## 10. Lecturas
+## 10. Complejidad y lecturas
+
+**Freno vivo (29 nov 2026, R0):** `ciclo_mayor` **27**, atajos sueltos **11**. El baseline viejo (208/231) ya no describe el repo. Medir: `python scripts/ratchet_complejidad.py`. Deuda aceptada a propósito: funciones grandes 56 y excepts amplios 941 → se bajan en R2/R7, no subiendo el piso otra vez.
 
 | Documento | Para qué |
 |-----------|----------|
+| `docs/PLAN_MODULARIDAD_EKI.md` §4b | Cifras vivas de ciclo y ovillo residual. |
 | `docs/GUIA_PLATAFORMA_EKI.md` | Mapa largo (contenido, drip, aula, campañas). La sección 26 quedó alineada a octubre; el resto de julio sigue como historia. |
 | `docs/AUDITORIA_ARQUITECTURA_EKI.md` | Cómo está armado el código y qué deuda queda. |
 | `docs/NAT_GUIA_COMPLETA.md` | Bot comercial de una organización. |
