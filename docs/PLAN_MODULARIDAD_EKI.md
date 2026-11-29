@@ -110,27 +110,48 @@ Riesgos o dudas: <lista>
 
 Esperar «continúa» antes del siguiente bloque. Deploy solo con pedido explícito.
 
-## 4b. Estado vivo (20 de noviembre de 2026)
+## 4b. Estado vivo (29 de noviembre de 2026)
 
-Thermos y git, no un número de lápiz.
+Thermos y git, no un número de lápiz. Medir: `python scripts/ratchet_complejidad.py` (columna **actual**).
 
 | Cifra | Valor | Qué hacer |
 |---|---|---|
-| Ciclo en `origin/main` | **211** | Dejarlo hasta el padrón. Limpieza = **bloque 6** (H4). No rehacer H1/H2. |
-| Checkpoint H1 (28 oct) | 159 | Hecho. Modelos fuera del ciclo. |
-| Producción (ambas cajas) | `main-e4-g6-20261120-001200`, tip `df7fdfa2`, Health Green | Confirmar antes del próximo deploy. |
+| Ciclo **vivo** en tip `origin/main` | **27** | Meta &lt;30 **cumplida** en medición. No volver a citar 208/211 como “dónde vamos”. |
+| Baseline JSON (`complejidad_baseline.json`) | **208** (sueltos 231) | Mentira operativa. Bajar con `--actualizar` cuando se acepte el piso (R0 del ovillo residual). |
+| Atajos sueltos **vivos** | **~11** | Mantener; nada nuevo en raíz de `core`. |
+| `core_importa_apps_superiores` | **0** | Mantener. |
+| Checkpoint H1 (28 oct) | 159 | Hecho. No rehacer H1/H2. |
+| Producción | confirmar `eb status` | Tip git ≠ label EB. |
 
-E1–E3 siguen ON en producción (espejo en `Estudiante` a propósito). **E4, G4, G5 y G6 están en `origin/main` y en las dos cajas**, con flags de comportamiento apagados (LLM diferido, transiciones G, etc.). Listado CRM lee `EstadoLinea` con `EKI_ESTADO_LINEA_SIN_ESPEJO` apagado (`f11153aa`). **G3 del integrar no se porta:** el outbox y los dueños de cola del bloque 2 lo superseden. MULTI_MSG→`enviar_marcado` va con el mismo corte E4–G6 en main.
+E1–E3 ON (espejo a propósito). E4/G4–G6 en main, flags apagados. G3 del integrar **no** se porta (outbox bloque 2). Bloque 2 verde. H4 6.3: freno interno (`docs/H4_FRENO_IMPORTS_INTERNOS.md`).
 
-**Bloque 2 código VERDE en `origin/main` (2026-11-23):** outbox, cero `time.sleep` en conversación/líneas/avisos, `delays_por_celery`, Redis fail-closed, dueños W1 desplegados. W3 cerrado como no-crecer (`docs/INFORME_W3_DECISION.md`). W2: muestra noche 19 nov con LLEN 0; falta evidencia de pico en día laborable (ops). RAG: setenv falló por límite 4096; prod con `EKI_ROLE=web` no indexa; precondición H4 / bloque 6 cumplida a nivel código.
+**Siguiente código de modularidad:** no “bajar de 211”. Es **arreglar el ovillo residual** (funciones/archivos monstruo, SCC de 27, excepts, nombres Meta, baseline). Canon de cortes: plan de estabilización § «Arreglar el ovillo residual» y fase **H5** abajo. Admin/portal del equipo = corte paralelo admin+analítica, no para pelear el número del ciclo.
 
-**H4 paso 6.3 (27 nov 2026):** freno interno de imports en `core/tests_bloque6_freno_imports_internos.py` (curso ↔ línea principal/menú; conversación ↔ admin). Detalle en `docs/H4_FRENO_IMPORTS_INTERNOS.md`. No sustituye `core_importa_apps_superiores = 0`.
+## 4c. H5 — Arreglar el ovillo residual (cómo de verdad)
 
-Expediente (origen de cierre, calificación nullable, flags de diploma apagados) mergeado y desplegado antes de este corte.
+El ciclo 27 ya no es el incendio. Lo que sigue siendo espagueti:
 
-`EKI_CONTEXTO_CONSERVA_CLAVES=true` en prod. Cognito no es una fase de este plan.
+1. Puente SCC residual (campañas ↔ canal ↔ curso ↔ líneas ↔ tasks).
+2. Archivos monstruo: `admin/cursos.py` (~3400), `admin/estudiantes.py` (~2700), `portal/views.py` (~2200), `bot_comercial/webhook.py` (~1400), `continuar_leccion` / `module_steps` / `tasks` (~1100).
+3. ~56 funciones &gt;150 (paneles 500+, bot 542, cuerpo ~405, selector ~320).
+4. ~936 `except Exception` amplios.
+5. Nombres Twilio en caminos Meta.
+6. Baseline desactualizado.
 
-El siguiente frente de código de producto alineado al plan maestro es el **bloque 6** (retirar reexports, ciclo 211→&lt;30), no reabrir G3 ni bajar el ciclo antes del padrón.
+**Orden (un tema por serie de commits; caracterización antes de partir):**
+
+| Corte | Qué | Gate corto |
+|---|---|---|
+| **R0** | `--actualizar` baseline a la medición viva | Nadie cita 208 como estado |
+| **R1** | Cuñas al SCC 27 → meta &lt;15 si se puede sin comportamiento | Ciclo medido baja o informe de arista imposible |
+| **R2** | Partir conversación: `continuar_leccion`, `selector_curso`, `sandbox_menu`, `modulo.manejar`, no engordar el cuerpo | Fn conversacionales ≤300; sin fn nueva &gt;150 |
+| **R3** | Partir `bot_comercial/webhook` + excepts | Fn ≤300; excepts del archivo −30 % |
+| **R4** | `tasks.py` por dominio; certificados borde Meta | `tasks` orquestación &lt;400 |
+| **R5** | API preferida `core.canal` / Sender; nada nuevo `twilio_*` en raíz | Callers nuevos por paquete |
+| **R6** | Admin + portal (mismo frente que admin-analítica del plan maestro) | Pestaña/caja con dueño; sin avance por fila en bucle |
+| **R7** | Oleadas `except Exception` (envío/LLM primero) | Cero `pass` silencioso en envío |
+
+Si hay que elegir tiempo: **R0 + R2 + R6** alivian más que otra semana solo en R1. Detalle ampliado: plan Cursor `estabilizacion modular eki` / `docs` espejo en estabilización.
 
 ## 5. Fases
 
@@ -146,6 +167,7 @@ El siguiente frente de código de producto alineado al plan maestro es el **bloq
 | F | Puertas y menú | Solo movimiento | Principal |
 | G | Protocolo de respuesta | Sí, con flags | Ambas |
 | H | Dominios de `core` | Solo movimiento | Ambas |
+| H5 | Ovillo residual (R0–R7): baseline, SCC fino, partir monstruos, excepts, nombres Meta, admin/portal | Solo movimiento salvo oleadas de excepts acotadas | Ambas |
 | I | Escalabilidad | Sí | Ambas |
 
 ### Fase 0 — Guardianes

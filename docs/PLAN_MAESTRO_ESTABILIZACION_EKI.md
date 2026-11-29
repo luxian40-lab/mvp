@@ -4,7 +4,7 @@ Canon corto del bloque 0. El detalle de cada bloque sigue en los planes de abajo
 
 | Plan | Qué manda |
 | --- | --- |
-| `docs/PLAN_MODULARIDAD_EKI.md` | Refactor B–H1 hecho. Origin hoy: ciclo **211** (H2). No portar H1. No se trabaja el ciclo para abrir el padrón. |
+| `docs/PLAN_MODULARIDAD_EKI.md` | B–H1/H2/H3 hechos. Ciclo **vivo ~27** (meta &lt;30); baseline JSON aún 208. Siguiente = H5 ovillo residual (§4c), no rehacer H1. |
 | `docs/PLAN_ESCALABILIDAD_EKI.md` | P0–P8: CI, idempotencia, Redis, campañas, tope de LLM, tenancy, índices |
 | `docs/PLAN_WORKERS_EKI.md` | Quién consume cada cola en las dos cajas. Va con el bloque 2, no abre otra flota. |
 | `docs/PLAN_CONSTRUCTOR_CURSOS_EKI.md` | Constructor oficial, después de que el webhook esté ordenado |
@@ -13,11 +13,11 @@ Canon corto del bloque 0. El detalle de cada bloque sigue en los planes de abajo
 
 Orden de salida: tronco y checklist corto, **bandeja**, **outbox** junto con el mapa de workers (`docs/PLAN_WORKERS_EKI.md`), versiones de cohorte, constructor, ciclo bajo 30 (después del padrón), campañas y conservación, contrato del IQ Rural. H1 ya está en producción (28 oct). Un bloque a la vez. `core` sigue siendo la única app de dominio. El expediente de aprendizaje se puede cortar **en paralelo**: un commit no mezcla diploma con outbox ni con sleeps.
 
-**Estado 20-nov-2026:** prod `main-e4-g6-20261120-001200` (`df7fdfa2`, Health Green); bloques 0–2 y expediente desplegados; E4/G4/G5/G6 en main con flags off y listado en `EstadoLinea`; ciclo ~211; siguiente = bloque 6.
+**Estado 29-nov-2026:** bloques 0–2 y expediente desplegados; H4 midió ciclo **vivo 27** (baseline JSON 208 sin actualizar); siguiente modularidad = **H5 ovillo residual** (partir monstruos, excepts, nombres Meta, R0 baseline) + admin/analítica equipo. Confirmar prod con `eb status`. Padrón escrito = 5.000; sin autoescalado AWS en este plan.
 
-## Cifra de ciclo (8 de noviembre de 2026)
+## Cifra de ciclo (29 de noviembre de 2026)
 
-`scripts/complejidad_baseline.json` en `origin/main`: **211**. H1 bajó 233→159 el 28 de octubre y sacó los modelos del ciclo. H2 (30 oct) subió el titular a 211 con reexports. **No se porta** `refactor/h1-imports-modelos`. **No se trabaja el ciclo ahora.** El padrón de 5.000 espera los bloques 1 y 2, no un número más chico.
+Medición viva (`ratchet_complejidad.py`): **ciclo_mayor = 27**, sueltos **~11**. El archivo baseline puede seguir en 208/231 hasta R0 (`--actualizar`). H1 fue 233→159; H2 subió el papel con reexports; H4 bajó el círculo real bajo 30. **No se porta** H1 otra vez. El alivio que falta no es “llegar a 27” (ya está): es H5 + admin/portal.
 
 ## Reconciliación (8 de noviembre de 2026)
 

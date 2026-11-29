@@ -171,3 +171,11 @@ python scripts/ratchet_complejidad.py
 ```
 
 Mirar la columna **actual** de `ciclo_mayor` y `archivos_sueltos_core`. Bajar el JSON solo con `--actualizar` cuando el equipo acepte el nuevo piso a propósito.
+
+### Cómo arreglarlo de verdad (H5)
+
+No es “bajar el ciclo otra vez”. Orden en `docs/PLAN_MODULARIDAD_EKI.md` §4c y en el plan de estabilización:
+
+**R0** baseline verdad → **R1** puente SCC (opcional bajo 27) → **R2** partir motor conversación → **R3** bot comercial → **R4** tasks/certificados → **R5** nombres Meta/`core.canal` → **R6** admin+portal (equipo) → **R7** excepts por oleadas.
+
+Si hay poco tiempo: **R0 + R2 + R6**.
