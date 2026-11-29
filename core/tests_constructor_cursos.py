@@ -287,9 +287,7 @@ class ConstructorMediaEvalTests(TestCase):
         from django.core.files.uploadedfile import SimpleUploadedFile
         from django.utils import timezone
 
-        from core.course_engine.types import LessonDraft
-
-from core.cursos.constructor.servicio import (
+        from core.cursos.constructor.servicio import (
             actualizar_calendario_modulo,
             actualizar_drip,
             asignar_plantilla_certificado,
