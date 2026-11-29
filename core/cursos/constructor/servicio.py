@@ -543,6 +543,137 @@ def lineas_prueba_meta() -> list[tuple[str, str]]:
     return filas
 
 
+def _normalizar_draft_leccion(draft) -> tuple[str, str, list[str], dict]:
+    """LessonDraft o dict → campos + metadatos opcionales (run_id, origen, costo)."""
+    if isinstance(draft, dict):
+        titulo = str(draft.get('titulo') or 'Lección').strip()
+        contenido = str(draft.get('contenido') or '').strip()
+        puntos = [
+            str(p).strip() for p in (draft.get('puntos_clave') or []) if str(p).strip()
+        ]
+        meta = {
+            'run_id': draft.get('run_id'),
+            'origen': draft.get('origen'),
+            'costo': draft.get('costo'),
+            'rag_chars': draft.get('rag_chars'),
+        }
+        return titulo, contenido, puntos, meta
+    titulo = str(getattr(draft, 'titulo', '') or 'Lección').strip()
+    contenido = str(getattr(draft, 'contenido', '') or '').strip()
+    puntos = [
+        str(p).strip()
+        for p in (getattr(draft, 'puntos_clave', None) or [])
+        if str(p).strip()
+    ]
+    meta = {
+        'run_id': getattr(draft, 'run_id', None),
+        'origen': getattr(draft, 'origen', None),
+        'costo': getattr(draft, 'costo', None),
+        'rag_chars': getattr(draft, 'rag_chars', None),
+    }
+    return titulo, contenido, puntos, meta
+
+
+def _descripcion_meta_ce(meta: dict) -> str:
+    partes = ['Course Engine · borrador (no publicado)']
+    if meta.get('run_id'):
+        partes.append(f'run_id={meta["run_id"]}')
+    if meta.get('origen'):
+        partes.append(f'origen={meta["origen"]}')
+    if meta.get('costo') is not None and meta.get('costo') != '':
+        partes.append(f'costo={meta["costo"]}')
+    if meta.get('rag_chars'):
+        partes.append(f'rag_chars={meta["rag_chars"]}')
+    return ' · '.join(partes)[:500]
+
+
+def importar_borrador_leccion(curso, draft) -> object | None:
+    """Crea módulo+bloque+mensajes de texto desde un borrador CE. No publica."""
+    if not constructor_activo():
+        return None
+
+    titulo, contenido, puntos, meta = _normalizar_draft_leccion(draft)
+    if not contenido and not puntos:
+        raise ValueError('el borrador no tiene contenido ni puntos clave')
+
+    descripcion = _descripcion_meta_ce(meta)
+    modulo = crear_modulo(curso, titulo=titulo[:200], descripcion=descripcion)
+    if modulo is None:
+        return None
+
+    bloque = modulo.secciones.order_by('orden', 'id').first()
+    if bloque is None:
+        return modulo
+
+    if contenido:
+        crear_mensaje_texto(bloque, contenido=contenido, titulo='', activo=False)
+    if puntos:
+        bullets = '\n'.join(f'• {p}' for p in puntos)
+        crear_mensaje_texto(
+            bloque,
+            contenido=bullets,
+            titulo='Puntos clave',
+            activo=False,
+        )
+    modulo.refresh_from_db()
+    return modulo
+
+
+def importar_assets_ce(modulo, assets) -> int:
+    """Adjunta micros CE inactivos si el constructor está activo."""
+    if not constructor_activo():
+        return 0
+    from core.course_engine.adjuntar_pasos import adjuntar_assets_ce_a_modulo
+
+    return adjuntar_assets_ce_a_modulo(modulo, assets, activo=False)
+
+
+def generar_e_importar_borrador_ce(
+    curso,
+    brief: str,
+    *,
+    generar_leccion_fn=None,
+) -> tuple[object | None, dict]:
+    """Brief → ``generar_leccion`` (inyectable en tests) → importar borrador. No publica."""
+    if not constructor_activo():
+        return None, {'error': 'constructor apagado'}
+    brief_limpio = (brief or '').strip()
+    if not brief_limpio:
+        raise ValueError('brief vacío')
+
+    if generar_leccion_fn is not None:
+        draft = generar_leccion_fn(brief_limpio, '')
+    else:
+        from core.course_engine.lesson import generar_leccion
+        from core.course_engine.rag_source import obtener_contexto_rag_empresa
+
+        cliente_id = int(getattr(curso, 'cliente_id', None) or 0)
+        rag, _ = obtener_contexto_rag_empresa(cliente_id, curso.pk, brief_limpio)
+        draft = generar_leccion(brief_limpio, rag)
+
+    if draft is None:
+        return None, {'error': 'no se generó borrador'}
+
+    if isinstance(draft, dict):
+        payload = dict(draft)
+    elif hasattr(draft, 'to_dict'):
+        payload = draft.to_dict()
+    else:
+        titulo, contenido, puntos, meta = _normalizar_draft_leccion(draft)
+        payload = {
+            'titulo': titulo,
+            'contenido': contenido,
+            'puntos_clave': puntos,
+            **{k: v for k, v in meta.items() if v is not None},
+        }
+    payload.setdefault('origen', 'course_engine.generar_leccion')
+
+    modulo = importar_borrador_leccion(curso, payload)
+    if modulo is None:
+        return None, {'error': 'no se importó el borrador', 'draft': payload}
+    return modulo, {'draft': payload, 'modulo_id': modulo.pk}
+
+
 def probar_mensaje_interno(paso, telefono: str, *, lineas: str = 'ambas') -> dict:
     """Envía el mensaje al número interno por una o las dos líneas Meta. No inscribe.
 

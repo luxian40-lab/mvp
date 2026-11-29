@@ -40,6 +40,8 @@ def constructor_curso_view(model_admin, request, curso_id):
         crear_mensaje_texto,
         crear_modulo,
         estructura_desde_snap,
+        generar_e_importar_borrador_ce,
+        importar_borrador_leccion,
         mover_bloque,
         mover_mensaje,
         mover_modulo,
@@ -72,6 +74,7 @@ def constructor_curso_view(model_admin, request, curso_id):
 
     error = ''
     mensaje = ''
+    ce_info = ''
     if request.method == 'POST':
         accion = (request.POST.get('accion') or '').strip()
         direction = (request.POST.get('direction') or '').strip()
@@ -234,6 +237,50 @@ def constructor_curso_view(model_admin, request, curso_id):
                     curso, int(request.POST.get('plantilla_id') or 0),
                 )
                 mensaje = 'Plantilla de certificado asignada al curso.'
+            elif accion == 'ce_generar_borrador':
+                modulo, info = generar_e_importar_borrador_ce(
+                    curso,
+                    request.POST.get('brief') or '',
+                )
+                if modulo is None:
+                    error = info.get('error') or 'No se generó ni importó el borrador.'
+                else:
+                    d = info.get('draft') or {}
+                    extras = []
+                    if d.get('run_id'):
+                        extras.append(f'run_id={d["run_id"]}')
+                    if d.get('rag_chars'):
+                        extras.append(f'rag_chars={d["rag_chars"]}')
+                    if d.get('origen'):
+                        extras.append(f'origen={d["origen"]}')
+                    ce_info = ' · '.join(extras)
+                    mensaje = (
+                        f'Borrador CE importado en módulo #{modulo.numero} '
+                        f'({modulo.titulo}). Revisar antes de publicar.'
+                    )
+            elif accion == 'ce_importar_json':
+                raw = (request.POST.get('draft_json') or '').strip()
+                if not raw:
+                    raise ValueError('falta el JSON del borrador')
+                data = json.loads(raw)
+                if not isinstance(data, dict):
+                    raise ValueError('el JSON debe ser un objeto')
+                modulo = importar_borrador_leccion(curso, data)
+                if modulo is None:
+                    error = 'No se importó (constructor apagado).'
+                else:
+                    extras = []
+                    if data.get('run_id'):
+                        extras.append(f'run_id={data["run_id"]}')
+                    if data.get('origen'):
+                        extras.append(f'origen={data["origen"]}')
+                    if data.get('costo') is not None:
+                        extras.append(f'costo={data["costo"]}')
+                    ce_info = ' · '.join(extras)
+                    mensaje = (
+                        f'Borrador importado en módulo #{modulo.numero} '
+                        f'({modulo.titulo}). Revisar antes de publicar.'
+                    )
             elif accion == 'publicar_version':
                 if not versiones_activas():
                     error = 'EKI_CURSO_VERSIONES está apagado. No se publicó ninguna versión.'
@@ -324,6 +371,7 @@ def constructor_curso_view(model_admin, request, curso_id):
             'numeros_prueba': ', '.join(sorted(numeros_prueba_interna())),
             'mensaje': mensaje,
             'error': error,
+            'ce_info': ce_info,
             'volver_url': reverse('admin:core_curso_change', args=[curso.pk]),
             'opts': model_admin.model._meta,
             'has_view_permission': True,

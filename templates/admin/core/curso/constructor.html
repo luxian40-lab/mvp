@@ -154,6 +154,30 @@
     <pre class="eki-ctor-preview">{{ preview_json }}</pre>
   </section>
 
+  <section class="eki-ctor-sec" data-eki-ctor-sec="ce-borrador">
+    <h2>Course Engine (solo borrador)</h2>
+    <p class="eki-ctor-meta">
+      Genera o pega un borrador de lección. No publica ni activa mensajes automáticamente.
+      {% if ce_info %}<br>Último: {{ ce_info }}{% endif %}
+    </p>
+    <form method="post" data-eki-ctor-accion="ce_generar_borrador">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="ce_generar_borrador">
+      <p><label>Brief del cliente<br>
+        <textarea name="brief" rows="3" required placeholder="Objetivo de la lección…" style="width:min(100%,36rem);"></textarea>
+      </label></p>
+      <input type="submit" class="button default" value="Generar borrador (CE)">
+    </form>
+    <form method="post" style="margin-top:1rem;" data-eki-ctor-accion="ce_importar_json">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="ce_importar_json">
+      <p><label>JSON del borrador (titulo, contenido, puntos_clave; opc. run_id, origen, costo)<br>
+        <textarea name="draft_json" rows="5" placeholder='{"titulo":"…","contenido":"…","puntos_clave":["…"]}' style="width:min(100%,36rem); font-family:monospace; font-size:0.85rem;"></textarea>
+      </label></p>
+      <input type="submit" class="button" value="Importar JSON">
+    </form>
+  </section>
+
   <section class="eki-ctor-sec" data-eki-ctor-sec="nuevo-modulo">
     <h2>Añadir módulo</h2>
     <form method="post" data-eki-ctor-accion="crear_modulo">

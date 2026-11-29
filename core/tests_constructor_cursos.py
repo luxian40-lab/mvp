@@ -8,6 +8,8 @@ from core.cursos.constructor.contrato import (
     CURSO_MODULO_BLOQUE_MENSAJE,
     GUARDAR_NO_PUBLICA,
 )
+from core.course_engine.types import LessonDraft
+
 from core.cursos.constructor.servicio import (
     actualizar_mensaje_texto,
     adjuntar_media_mensaje,
@@ -17,6 +19,8 @@ from core.cursos.constructor.servicio import (
     crear_mensaje_texto,
     crear_modulo,
     estructura_curso,
+    generar_e_importar_borrador_ce,
+    importar_borrador_leccion,
     mover_bloque,
     mover_mensaje,
     mover_modulo,
@@ -283,7 +287,9 @@ class ConstructorMediaEvalTests(TestCase):
         from django.core.files.uploadedfile import SimpleUploadedFile
         from django.utils import timezone
 
-        from core.cursos.constructor.servicio import (
+        from core.course_engine.types import LessonDraft
+
+from core.cursos.constructor.servicio import (
             actualizar_calendario_modulo,
             actualizar_drip,
             asignar_plantilla_certificado,
@@ -581,3 +587,157 @@ class ConstructorCaminoUnicoTests(TestCase):
         url = reverse('admin:core_curso_change', args=[curso.pk])
         r = self.client.get(url)
         self.assertNotContains(r, 'data-eki-camino-duplicado')
+
+
+class ConstructorCourseEngineF4Tests(TestCase):
+    """Bloque 5 Fase 4: borradores CE → constructor; nunca auto-publicar."""
+
+    def _draft_dict(self, **extra):
+        base = {
+            'titulo': 'Lección finanzas',
+            'contenido': 'Contenido principal del borrador.',
+            'puntos_clave': ['Punto A', 'Punto B'],
+            'run_id': 'run-test-001',
+            'origen': 'test',
+            'costo': 0.12,
+        }
+        base.update(extra)
+        return base
+
+    def test_flag_off_importar_no_escribe(self):
+        from core.models import Curso, Modulo, PasoModulo
+
+        curso = Curso.objects.create(nombre='CE off', descripcion='d')
+        with override_settings(EKI_CONSTRUCTOR_CURSOS=False):
+            self.assertIsNone(importar_borrador_leccion(curso, self._draft_dict()))
+        self.assertEqual(Modulo.objects.filter(curso=curso).count(), 0)
+        self.assertEqual(PasoModulo.objects.filter(modulo__curso=curso).count(), 0)
+
+    @override_settings(EKI_CONSTRUCTOR_CURSOS=True)
+    def test_importar_crea_estructura_inactiva_sin_publicar(self):
+        from unittest.mock import patch
+
+        from core.models import Curso, Modulo, PasoModulo
+
+        curso = Curso.objects.create(nombre='CE on', descripcion='d')
+        with patch('core.cursos.autoria.servicio.publicar') as mock_pub:
+            mod = importar_borrador_leccion(curso, LessonDraft(
+                titulo='Desde dataclass',
+                contenido='Cuerpo',
+                puntos_clave=['Uno'],
+                rag_chars=42,
+            ))
+        mock_pub.assert_not_called()
+        self.assertIsNotNone(mod)
+        self.assertFalse(mod.publicado_wa)
+        self.assertIn('rag_chars=42', mod.descripcion)
+        pasos = list(PasoModulo.objects.filter(modulo=mod).order_by('orden'))
+        self.assertEqual(len(pasos), 2)
+        self.assertEqual(pasos[0].contenido, 'Cuerpo')
+        self.assertFalse(pasos[0].activo)
+        self.assertIn('Uno', pasos[1].contenido)
+        self.assertFalse(pasos[1].activo)
+        self.assertEqual(Modulo.objects.filter(curso=curso).count(), 1)
+
+    @override_settings(EKI_CONSTRUCTOR_CURSOS=True)
+    def test_segundo_borrador_no_borra_modulo_previo(self):
+        from core.models import Curso, Modulo
+
+        curso = Curso.objects.create(nombre='CE dos', descripcion='d')
+        crear_modulo(curso, titulo='Manual', descripcion='hecho a mano')
+        importar_borrador_leccion(curso, self._draft_dict(titulo='CE dos'))
+        titulos = set(Modulo.objects.filter(curso=curso).values_list('titulo', flat=True))
+        self.assertEqual(titulos, {'Manual', 'CE dos'})
+        self.assertEqual(Modulo.objects.filter(curso=curso).count(), 2)
+
+    @override_settings(EKI_CONSTRUCTOR_CURSOS=True)
+    def test_generar_e_importar_con_fn_inyectada(self):
+        from core.models import Curso, Modulo
+
+        curso = Curso.objects.create(nombre='CE gen', descripcion='d')
+
+        def fake_gen(brief, rag):
+            return LessonDraft(
+                titulo=f'T:{brief[:20]}',
+                contenido='Texto generado',
+                puntos_clave=[],
+                rag_chars=0,
+            )
+
+        mod, info = generar_e_importar_borrador_ce(
+            curso, 'Brief de prueba', generar_leccion_fn=fake_gen,
+        )
+        self.assertIsNotNone(mod)
+        self.assertEqual(info['draft']['contenido'], 'Texto generado')
+        self.assertEqual(Modulo.objects.filter(curso=curso).count(), 1)
+
+    @override_settings(EKI_CONSTRUCTOR_CURSOS=True)
+    def test_admin_ce_importar_json(self):
+        from django.urls import reverse
+
+        from core.models import Curso, Modulo, PasoModulo
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model().objects.create_superuser(
+            'ce_admin', 'ce@t.com', 'pass',
+        )
+        client = self.client_class()
+        client.force_login(user)
+        curso = Curso.objects.create(nombre='CE admin', descripcion='d')
+        url = reverse('admin:core_curso_constructor', args=[curso.pk])
+        import json as json_mod
+
+        resp = client.post(url, {
+            'accion': 'ce_importar_json',
+            'draft_json': json_mod.dumps(self._draft_dict()),
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Revisar antes de publicar')
+        self.assertContains(resp, 'run-test-001')
+        mod = Modulo.objects.get(curso=curso)
+        self.assertEqual(mod.titulo, 'Lección finanzas')
+        self.assertFalse(mod.publicado_wa)
+        self.assertEqual(PasoModulo.objects.filter(modulo=mod).count(), 2)
+
+    @override_settings(EKI_CONSTRUCTOR_CURSOS=True)
+    def test_admin_ce_generar_mock(self):
+        from unittest.mock import patch
+
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+
+        from core.models import Curso, Modulo
+
+        user = get_user_model().objects.create_superuser(
+            'ce_gen', 'ceg@t.com', 'pass',
+        )
+        client = self.client_class()
+        client.force_login(user)
+        curso = Curso.objects.create(nombre='CE gen admin', descripcion='d')
+        url = reverse('admin:core_curso_constructor', args=[curso.pk])
+
+        def stub_generar(curso_arg, brief, **kwargs):
+            mod = importar_borrador_leccion(
+                curso_arg,
+                {
+                    'titulo': 'Gen UI',
+                    'contenido': 'Desde mock',
+                    'puntos_clave': ['x'],
+                    'rag_chars': 99,
+                    'origen': 'mock',
+                },
+            )
+            return mod, {'draft': {'rag_chars': 99, 'origen': 'mock'}}
+
+        with patch(
+            'core.cursos.constructor.servicio.generar_e_importar_borrador_ce',
+            stub_generar,
+        ):
+            resp = client.post(url, {
+                'accion': 'ce_generar_borrador',
+                'brief': 'Explicar margen bruto',
+            })
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Borrador CE importado')
+        mod = Modulo.objects.get(curso=curso, titulo='Gen UI')
+        self.assertFalse(mod.publicado_wa)
