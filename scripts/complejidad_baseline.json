@@ -308,7 +308,6 @@
   "core/conversacion/response_templates.py::_generar_completado_final": 173,
   "core/conversacion/sandbox_menu.py::resolver_ruta_sandbox": 253,
   "core/conversacion/security_handler.py::verificar_terminos": 175,
-  "core/conversacion/selector_curso.py::continuar_curso_seleccionado": 320,
   "core/course_engine/bundle_generator.py::CourseBundleGenerator.generar": 227,
   "core/course_engine/video_generator.py::CourseVideoGenerator.generar": 294,
   "core/course_engine/video_pilot_generator.py::VideoPilotGenerator.generar": 302,
@@ -328,7 +327,7 @@
   "portal/impacto.py::impacto_nucleo": 194,
   "portal/retencion_service.py::_analitica_retencion_portal_uncached": 192
  },
- "lineas_en_funciones_grandes": 14957,
+ "lineas_en_funciones_grandes": 14637,
  "marcadores_texto": {
   "core/agentes/pqrs_acciones.py": 5,
   "core/agentes/sandbox_agentes.py": 1,
@@ -392,8 +391,8 @@
   "ciclo_mayor": 13,
   "core_importa_apps_superiores": 0,
   "excepts_amplios": 941,
-  "funciones_grandes": 56,
-  "lineas_en_funciones_grandes": 14957,
+  "funciones_grandes": 55,
+  "lineas_en_funciones_grandes": 14637,
   "marcadores_texto": 136,
   "parches_runtime": 7,
   "parser_sep": 0,
