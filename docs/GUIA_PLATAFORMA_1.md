@@ -166,7 +166,7 @@ No es un fallo de entrega tipo `131026`: ese código aparece cuando nosotros esc
 
 ## 10. Complejidad y lecturas
 
-**Freno vivo (29 nov 2026, R0):** `ciclo_mayor` **27**, atajos sueltos **11**. El baseline viejo (208/231) ya no describe el repo. Medir: `python scripts/ratchet_complejidad.py`. Deuda aceptada a propósito: funciones grandes 56 y excepts amplios 941 → se bajan en R2/R7, no subiendo el piso otra vez.
+**Freno vivo (29 nov 2026, R0+R1):** `ciclo_mayor` **13**, atajos sueltos **11**. El baseline viejo (208/231) ya no describe el repo. Medir: `python scripts/ratchet_complejidad.py`. Deuda aceptada a propósito: funciones grandes 56 y excepts amplios 941 → se bajan en R2/R7, no subiendo el piso otra vez.
 
 | Documento | Para qué |
 |-----------|----------|
