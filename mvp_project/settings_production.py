@@ -498,6 +498,12 @@ EKI_ENTREGA_DELAYS_CELERY = os.environ.get('EKI_ENTREGA_DELAYS_CELERY', 'true').
 EKI_CURSO_VERSIONES = os.environ.get('EKI_CURSO_VERSIONES', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
+EKI_CONSTRUCTOR_CURSOS = os.environ.get('EKI_CONSTRUCTOR_CURSOS', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
+EKI_PORTAL_AUTORIA = os.environ.get('EKI_PORTAL_AUTORIA', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
 PUBLICAR_MODULO_HEAD_QA = os.environ.get('PUBLICAR_MODULO_HEAD_QA', 'True').lower() in (
     '1', 'true', 'yes', 'on',
 )

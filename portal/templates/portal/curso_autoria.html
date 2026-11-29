@@ -1,0 +1,64 @@
+{% extends 'portal/base.html' %}
+
+{% block title %}Autoría · {{ curso.nombre }} | Portal eki{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <div>
+    <h1>Autoría (constructor)</h1>
+    <p class="muted">{{ curso.nombre }} — módulos y bloques vía servicios compartidos con admin.</p>
+  </div>
+  <a class="btn btn-outline" href="/portal/cursos/">← Cursos</a>
+</div>
+
+{% if mensaje_ok %}
+<p class="panel" style="border-color:#3d9970;background:#e8f8f0;">{{ mensaje_ok }}</p>
+{% endif %}
+{% if error %}
+<p class="panel" style="border-color:#c44;background:#fdecec;">{{ error }}</p>
+{% endif %}
+
+<section class="panel">
+  <h2 style="margin:0 0 1rem;font-size:1.05rem;">Módulos</h2>
+  {% if estructura.modulos %}
+  <ul style="list-style:none;padding:0;margin:0;display:grid;gap:12px;">
+    {% for mod in estructura.modulos %}
+    <li style="padding:12px;border:1px solid var(--borde);border-radius:10px;">
+      <strong>M{{ mod.numero }} — {{ mod.titulo }}</strong>
+      <ul style="margin:8px 0 0;padding-left:1rem;font-size:0.9rem;">
+        {% for bloque in mod.bloques %}
+        <li>Bloque #{{ bloque.id }}: {{ bloque.titulo }} ({{ bloque.mensajes|length }} mensaje{{ bloque.mensajes|length|pluralize }})</li>
+        {% endfor %}
+      </ul>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Sin módulos. Usa la API <code>POST /portal/api/autoria/cursos/{{ curso.id }}/modulos/</code>.</p>
+  {% endif %}
+</section>
+
+{% if estructura.modulos %}
+<section class="panel" style="margin-top:1rem;">
+  <h2 style="margin:0 0 1rem;font-size:1.05rem;">Agregar mensaje de texto</h2>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="mensaje_texto" />
+    <label class="metric-label">Bloque (id)
+      <input name="bloque_id" required style="display:block;margin:6px 0 12px;padding:8px;min-width:120px;" />
+    </label>
+    <label class="metric-label">Título (opcional)
+      <input name="titulo" style="display:block;margin:6px 0 12px;padding:8px;min-width:280px;" />
+    </label>
+    <label class="metric-label">Contenido
+      <textarea name="contenido" required rows="3" style="display:block;margin:6px 0 12px;padding:8px;width:100%;max-width:480px;"></textarea>
+    </label>
+    <button type="submit" class="btn">Crear mensaje</button>
+  </form>
+</section>
+{% endif %}
+
+{% if puede_publicar %}
+<p class="muted" style="margin-top:1rem;font-size:0.85rem;">Publicación de versión: solo vía <code>POST /portal/api/autoria/cursos/{{ curso.id }}/publicar/</code> (eki_ops).</p>
+{% endif %}
+{% endblock %}

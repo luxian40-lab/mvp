@@ -3,6 +3,7 @@ from . import views
 from . import views_eki_ops
 from . import curso_editor_api
 from . import course_engine_views
+from . import autoria_views
 from . import password_reset
 
 
@@ -97,6 +98,32 @@ urlpatterns = [
     path('cursos/<int:curso_id>/flujo/', views.portal_curso_flujo, name='portal_curso_flujo'),
     path('cursos/<int:curso_id>/modulos/agregar/', views.portal_curso_agregar_modulo, name='portal_curso_agregar_modulo'),
     path('cursos/<int:curso_id>/course-engine/', course_engine_views.portal_curso_course_engine, name='portal_curso_course_engine'),
+    path('cursos/<int:curso_id>/autoria/', autoria_views.portal_curso_autoria, name='portal_curso_autoria'),
+    path(
+        'api/autoria/cursos/<int:curso_id>/estructura/',
+        autoria_views.api_autoria_estructura,
+        name='portal_api_autoria_estructura',
+    ),
+    path(
+        'api/autoria/cursos/<int:curso_id>/modulos/',
+        autoria_views.api_autoria_crear_modulo,
+        name='portal_api_autoria_modulo',
+    ),
+    path(
+        'api/autoria/cursos/<int:curso_id>/preview/',
+        autoria_views.api_autoria_preview,
+        name='portal_api_autoria_preview',
+    ),
+    path(
+        'api/autoria/cursos/<int:curso_id>/publicar/',
+        autoria_views.api_autoria_publicar,
+        name='portal_api_autoria_publicar',
+    ),
+    path(
+        'api/autoria/bloques/<int:bloque_id>/mensajes/',
+        autoria_views.api_autoria_crear_mensaje,
+        name='portal_api_autoria_mensaje',
+    ),
     path('course-engine/status/<str:run_id>/', course_engine_views.api_course_engine_status, name='portal_ce_status'),
     path('certificados/', views.portal_certificados, name='portal_certificados'),
     path('pqrs/', views.pqrs_lista, name='portal_pqrs'),
