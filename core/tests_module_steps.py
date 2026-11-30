@@ -914,7 +914,11 @@ class SectionBatchTests(TestCase):
         reset_progreso_pasos_modulo(self.prog, save=True)
         msg = entregar_bloque_secciones_desde_paso(self.prog, self.mod, 1)
         self.prog.refresh_from_db()
-        self.assertEqual(self.prog.paso_actual_modulo, 3)
+        # Último paso sin pregunta → auto-cierre (clamp, sin OOB n+1)
+        self.assertEqual(self.prog.paso_actual_modulo, 2)
+        self.assertTrue(
+            ModuloCompletado.objects.filter(progreso=self.prog, modulo=self.mod).exists()
+        )
         self.assertIn('c1', msg)
         self.assertIn('c2', msg)
         self.assertIn('[SEND_BUTTON:continuemos]', msg)
@@ -964,9 +968,12 @@ class SectionBatchTests(TestCase):
         )
         self.assertIn('cdn.example/b.mp4', msg2)
         self.assertNotIn('BIENVENIDA_MODULO_A', msg2)
-        # Tras B no se reabre A aunque queden índices “hueco” de A ya enviados
+        # Tras B: módulo cerrado sin OOB (clamp al último activo)
         self.prog.refresh_from_db()
-        self.assertGreater(self.prog.paso_actual_modulo, 3)
+        self.assertEqual(self.prog.paso_actual_modulo, 3)
+        self.assertTrue(
+            ModuloCompletado.objects.filter(progreso=self.prog, modulo=self.mod).exists()
+        )
 
     def test_intercalado_no_reenvia_seccion_ya_cerrada(self):
         """Agrosavia mod1: A,B,B,A,B → 2 *listo*; no repetir textos de A/B."""
@@ -1008,8 +1015,11 @@ class SectionBatchTests(TestCase):
         self.assertIn('SENALES_B', msg2)
         self.assertIn('cdn.example/b1.mp4', msg2)
         self.assertNotIn('BIENVENIDA_A', msg2)
-        # Fin de módulo: no quedar en índice 4/5 para reenviar A o B
-        self.assertEqual(self.prog.paso_actual_modulo, 6)
+        # Fin de módulo: cerrado sin OOB (clamp; no índice 4/5/6 huérfano)
+        self.assertEqual(self.prog.paso_actual_modulo, 5)
+        self.assertTrue(
+            ModuloCompletado.objects.filter(progreso=self.prog, modulo=self.mod).exists()
+        )
 
     def test_dos_secciones_titulos_un_listo_por_seccion(self):
         """Aunque secciones_por_listo sea 2, solo se entrega una sección; el segundo *listo* abre la otra."""
@@ -1049,7 +1059,10 @@ class SectionBatchTests(TestCase):
         self.assertIn('[SEND_BUTTON:continuemos]', msg2)
         self.assertNotIn('listo', msg2.lower())
         self.prog.refresh_from_db()
-        self.assertEqual(self.prog.paso_actual_modulo, 3)
+        self.assertEqual(self.prog.paso_actual_modulo, 2)
+        self.assertTrue(
+            ModuloCompletado.objects.filter(progreso=self.prog, modulo=self.mod).exists()
+        )
 
     def test_dos_secciones_sin_titulo_dos_listos(self):
         sa = _seccion(self.mod, 1, titulo='')
@@ -1084,7 +1097,69 @@ class SectionBatchTests(TestCase):
         self.assertIn('[SEND_BUTTON:continuemos]', msg2)
         self.assertNotIn('listo', msg2.lower())
         self.prog.refresh_from_db()
-        self.assertEqual(self.prog.paso_actual_modulo, 3)
+        self.assertEqual(self.prog.paso_actual_modulo, 2)
+        self.assertTrue(
+            ModuloCompletado.objects.filter(progreso=self.prog, modulo=self.mod).exists()
+        )
+
+    def test_ultimo_paso_sin_pregunta_avanza_al_siguiente_modulo(self):
+        """P0 AgriCapital: al cerrar último paso sin pregunta no dejar OOB; abrir m2 p1."""
+        m2 = Modulo.objects.create(
+            curso=self.curso,
+            numero=2,
+            titulo='M2',
+            descripcion='d',
+            contenido='legacy2',
+            duracion_dias=7,
+            publicado_wa=True,
+        )
+        s1 = _seccion(self.mod, 1)
+        PasoModulo.objects.create(
+            modulo=self.mod,
+            seccion=s1,
+            orden=1,
+            titulo='unico',
+            tipo=PasoModulo.TIPO_CONTENIDO,
+            contenido='fin_m1',
+        )
+        self.mod.publicado_wa = True
+        self.mod.save(update_fields=['publicado_wa'])
+        reset_progreso_pasos_modulo(self.prog, save=True)
+        msg = entregar_bloque_secciones_desde_paso(self.prog, self.mod, 1)
+        self.prog.refresh_from_db()
+        self.assertIn('fin_m1', msg)
+        self.assertTrue(
+            ModuloCompletado.objects.filter(progreso=self.prog, modulo=self.mod).exists()
+        )
+        self.assertEqual(self.prog.modulo_actual_id, m2.id)
+        self.assertEqual(self.prog.paso_actual_modulo, 1)
+
+    def test_ultimo_paso_con_pregunta_no_cierra_aun(self):
+        """Con PreguntaModulo el puntero queda en n+1 para el mini-examen en Continuar."""
+        s1 = _seccion(self.mod, 1)
+        PasoModulo.objects.create(
+            modulo=self.mod,
+            seccion=s1,
+            orden=1,
+            titulo='unico',
+            tipo=PasoModulo.TIPO_CONTENIDO,
+            contenido='fin_con_preg',
+        )
+        PreguntaModulo.objects.create(
+            modulo=self.mod,
+            pregunta='PREG_MINI_KEEP_OOB',
+            opcion_a='A1',
+            opcion_b='B1',
+            respuesta_correcta='A',
+            activa=True,
+        )
+        reset_progreso_pasos_modulo(self.prog, save=True)
+        entregar_bloque_secciones_desde_paso(self.prog, self.mod, 1)
+        self.prog.refresh_from_db()
+        self.assertEqual(self.prog.paso_actual_modulo, 2)
+        self.assertFalse(
+            ModuloCompletado.objects.filter(progreso=self.prog, modulo=self.mod).exists()
+        )
 
     def test_eval_en_bloque_corta_en_primera_eval(self):
         s1 = _seccion(self.mod, 1)

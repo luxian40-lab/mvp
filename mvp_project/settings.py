@@ -505,6 +505,11 @@ WHATSAPP_REQUIRE_SIGNATURE = os.environ.get('WHATSAPP_REQUIRE_SIGNATURE', 'False
 EKI_CAMPANA_META_ENABLED = os.environ.get('EKI_CAMPANA_META_ENABLED', 'true').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
+# Al entregar el último paso activo sin PreguntaModulo/examen: crear ModuloCompletado
+# y posicionar en el siguiente módulo (evita OOB paso > n). Apagar: PASOS_AUTO_CERRAR_MODULO_SIN_PREGUNTA=false
+PASOS_AUTO_CERRAR_MODULO_SIN_PREGUNTA = os.environ.get(
+    'PASOS_AUTO_CERRAR_MODULO_SIN_PREGUNTA', 'true'
+).strip().lower() in ('1', 'true', 'yes', 'on')
 
 # ==========================================
 # 📱 CREDENCIALES TWILIO

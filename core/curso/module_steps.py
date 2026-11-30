@@ -231,6 +231,132 @@ def reset_progreso_pasos_modulo(progreso: ProgresoEstudiante, save: bool = True)
         )
 
 
+def cerrar_modulo_tras_ultimo_paso_si_aplica(
+    progreso: ProgresoEstudiante, modulo: Modulo
+) -> bool:
+    """
+    Tras entregar el último paso activo: si no hay PreguntaModulo ni examen,
+    cierra el módulo (ModuloCompletado) y deja el puntero listo (siguiente m/p1
+    o clamp al último activo). Evita OOB paso > n esperando otro Continuar.
+
+    No entrega contenido del siguiente módulo (eso lo hace el próximo Continuar).
+    Con pregunta/examen: no toca; Continuar muestra el mini-examen.
+    """
+    from django.conf import settings
+    from django.utils import timezone
+
+    if not getattr(settings, 'PASOS_AUTO_CERRAR_MODULO_SIN_PREGUNTA', True):
+        return False
+    if not modulo or not progreso:
+        return False
+    n = pasos_activos_qs(modulo, progreso=progreso).count()
+    idx = progreso.paso_actual_modulo or 0
+    if n <= 0 or idx <= n:
+        return False
+    if getattr(progreso, 'esperando_respuesta_evaluacion_paso', False):
+        return False
+    from core.conversacion.pregunta_handler import tiene_pregunta_modulo
+
+    if tiene_pregunta_modulo(modulo) or bool(
+        getattr(modulo, 'examen_obligatorio', False)
+    ):
+        return False
+
+    from core.models import ModuloCompletado
+    from core.curso.modulo_publicacion import siguiente_modulo_publicado_wa
+
+    ModuloCompletado.objects.get_or_create(progreso=progreso, modulo=modulo)
+    siguiente = siguiente_modulo_publicado_wa(
+        progreso.curso, modulo, progreso=progreso
+    )
+    fields = [
+        'paso_actual_modulo',
+        'esperando_respuesta_evaluacion_paso',
+        'paso_evaluacion_paso',
+    ]
+    progreso.esperando_respuesta_evaluacion_paso = False
+    progreso.paso_evaluacion_paso = None
+    if siguiente is not None:
+        progreso.modulo_actual = siguiente
+        progreso.paso_actual_modulo = 1
+        fields.append('modulo_actual')
+    else:
+        progreso.paso_actual_modulo = n
+    if hasattr(progreso, 'fecha_ultimo_avance'):
+        progreso.fecha_ultimo_avance = timezone.now()
+        fields.append('fecha_ultimo_avance')
+    progreso.save(update_fields=fields)
+    logger.info(
+        '📚 [pasos] auto-cierre sin pregunta | est=%s mod=%s -> %s',
+        progreso.estudiante_id,
+        getattr(modulo, 'id', None),
+        (
+            f'm{getattr(siguiente, "numero", None)} p1'
+            if siguiente is not None
+            else f'fin clamp p={n}'
+        ),
+    )
+    return True
+
+
+def _append_cta_tras_avance_bloque(
+    partes: list[str],
+    progreso: ProgresoEstudiante,
+    modulo: Modulo,
+    qs: list,
+    n: int,
+    batch_orig: list,
+    curso,
+) -> None:
+    """CTA / eval siguiente / auto-cierre tras avanzar el puntero del bloque."""
+    if progreso.paso_actual_modulo <= n:
+        sig_idx = progreso.paso_actual_modulo
+        siguiente_es_eval = False
+        if 1 <= sig_idx <= len(qs):
+            siguiente_es_eval = qs[sig_idx - 1].es_evaluacion
+        otro_bloque = False
+        if 1 <= sig_idx <= len(qs):
+            try:
+                secs_cerradas = {p.seccion_id for p in batch_orig if p.seccion_id}
+                next_sec_id = qs[sig_idx - 1].seccion_id
+                otro_bloque = bool(
+                    secs_cerradas and next_sec_id and next_sec_id not in secs_cerradas
+                )
+            except (IndexError, AttributeError):
+                otro_bloque = False
+        if siguiente_es_eval:
+            p_ev = qs[sig_idx - 1]
+            partes.extend(partes_mensaje_paso(p_ev, curso, progreso=progreso))
+            progreso.esperando_respuesta_evaluacion_paso = True
+            progreso.paso_evaluacion_paso = p_ev
+            progreso.paso_actual_modulo = sig_idx
+            progreso.save(
+                update_fields=[
+                    'esperando_respuesta_evaluacion_paso',
+                    'paso_evaluacion_paso',
+                    'paso_actual_modulo',
+                ]
+            )
+            logger.warning(
+                '📚 [pasos] recuperación: evaluación incluida en el mismo envío '
+                '(hueco entre secciones) | paso_id=%s sig_idx=%s',
+                p_ev.id,
+                sig_idx,
+            )
+        elif otro_bloque:
+            partes.append(MSG_LISTO_ABRIR_SIGUIENTE_BLOQUE)
+        else:
+            partes.append(MSG_LISTO_CONTINUAR_EN_MODULO)
+        return
+    cerrar_modulo_tras_ultimo_paso_si_aplica(progreso, modulo)
+    progreso.refresh_from_db()
+    from core.conversacion.avance_whatsapp import CTX_FIN_ENTREGA_MODULO, resolver_cta_listo
+
+    partes.append(
+        resolver_cta_listo(progreso.estudiante, progreso.curso, CTX_FIN_ENTREGA_MODULO)
+    )
+
+
 def _split_media_caption_y_rest(contenido: str) -> tuple[str, str]:
     """
     Primera línea o párrafo → caption junto al video; el resto va después del [DELAY].
@@ -667,50 +793,9 @@ def entregar_bloque_secciones_desde_paso(
                 'paso_evaluacion_paso',
             ]
         )
-        if progreso.paso_actual_modulo <= n:
-            sig_idx = progreso.paso_actual_modulo
-            siguiente_es_eval = False
-            if 1 <= sig_idx <= len(qs):
-                siguiente_es_eval = qs[sig_idx - 1].es_evaluacion
-            otro_bloque = False
-            if 1 <= sig_idx <= len(qs):
-                try:
-                    secs_cerradas = {p.seccion_id for p in batch_orig if p.seccion_id}
-                    next_sec_id = qs[sig_idx - 1].seccion_id
-                    otro_bloque = bool(
-                        secs_cerradas and next_sec_id and next_sec_id not in secs_cerradas
-                    )
-                except (IndexError, AttributeError):
-                    otro_bloque = False
-            if siguiente_es_eval:
-                p_ev = qs[sig_idx - 1]
-                partes.extend(partes_mensaje_paso(p_ev, curso, progreso=progreso))
-                progreso.esperando_respuesta_evaluacion_paso = True
-                progreso.paso_evaluacion_paso = p_ev
-                progreso.paso_actual_modulo = sig_idx
-                progreso.save(
-                    update_fields=[
-                        'esperando_respuesta_evaluacion_paso',
-                        'paso_evaluacion_paso',
-                        'paso_actual_modulo',
-                    ]
-                )
-                logger.warning(
-                    '📚 [pasos] recuperación: evaluación incluida en el mismo envío '
-                    '(hueco entre secciones) | paso_id=%s sig_idx=%s',
-                    p_ev.id,
-                    sig_idx,
-                )
-            elif otro_bloque:
-                partes.append(MSG_LISTO_ABRIR_SIGUIENTE_BLOQUE)
-            else:
-                partes.append(MSG_LISTO_CONTINUAR_EN_MODULO)
-        else:
-            from core.conversacion.avance_whatsapp import CTX_FIN_ENTREGA_MODULO, resolver_cta_listo
-
-            partes.append(
-                resolver_cta_listo(progreso.estudiante, progreso.curso, CTX_FIN_ENTREGA_MODULO)
-            )
+        _append_cta_tras_avance_bloque(
+            partes, progreso, modulo, qs, n, batch_orig, curso
+        )
         logger.info(
             "📚 [pasos] bloque entregado (1 sección por *listo*) | estudiante_id=%s progreso_id=%s "
             "último_paso_id=%s nuevo_idx=%s n_pasos=%s sec_cerrada_ids=%s",
@@ -808,6 +893,8 @@ def entregar_paso_indice(progreso: ProgresoEstudiante, modulo: Modulo, idx: int)
         if progreso.paso_actual_modulo <= n:
             partes.append(MSG_LISTO_CONTINUAR_EN_MODULO)
         else:
+            cerrar_modulo_tras_ultimo_paso_si_aplica(progreso, modulo)
+            progreso.refresh_from_db()
             from core.conversacion.avance_whatsapp import CTX_FIN_ENTREGA_MODULO, resolver_cta_listo
 
             partes.append(
