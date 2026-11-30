@@ -154,106 +154,9 @@ Escribe *"examen"* cuando estés listo para intentarlo."""
                         texto_respuesta = _texto_siguiente_modulo(modulo_actual, logger, progreso, total_modulos, usar_agentes_ia_curso, decision_cp, es_modulo_reto, estudiante, siguiente_modulo, mensaje_respuesta, activar_checkpoint_facilitador, partes_multimsg, parte_mensaje_con_media)
 
                     elif not drip_bloqueado:
-                        # Completó todos los módulos
-                        progreso.completado = True
-                        progreso.fecha_completado = timezone.now()
-                        progreso.save()
-
-                        # === v1.9.8h: RETO FINAL en lugar de pregunta de recuperación ===
-                        _skip_cert = False
-                        pregunta_abierta = _pregunta_abierta_final_pendiente(estudiante, progreso)
-                        usar_gamificacion_final = bool(
-                            progreso.curso.usar_gamificacion or
-                            (estudiante.cliente.usar_gamificacion if getattr(estudiante, 'cliente', None) else False)
+                        texto_respuesta = _texto_cierre_curso_modulo(
+                            estudiante, progreso, modulo_actual, mensaje_respuesta,
                         )
-                        usar_agentes_ia_final = bool(getattr(progreso.curso, 'usar_agentes_ia', True))
-                        # Reto final solo si el curso usa gamificación Y agentes IA.
-                        activar_reto_final = usar_gamificacion_final and usar_agentes_ia_final
-
-                        if activar_reto_final:
-                            try:
-                                nombre_tutor_final = 'Formador'
-                                nombre_asist_final = 'Compañero'
-                                modulos_all = list(progreso.curso.modulos.filter(numero__gte=4).order_by('numero'))
-                                if not modulos_all:
-                                    modulos_all = list(progreso.curso.modulos.all().order_by('numero'))
-                                modulos_final_range = "los módulos finales del curso"
-                                if len(modulos_all) >= 2:
-                                    modulos_final_range = f"los módulos {modulos_all[0].numero} a {modulos_all[-1].numero}"
-
-                                _prev_ts = (estudiante.contexto_temporal or {}).get('_ts_leccion', 0)
-                                estudiante.contexto_temporal = contexto_limpio(estudiante.contexto_temporal, {
-                                    'tipo': 'asistente_dario',
-                                    'curso_activo_id': progreso.curso_id,
-                                    'curso_id': progreso.curso.id,
-                                    'modulo_id': modulo_actual.id,
-                                    'progreso_id': progreso.id,
-                                    'modulos_reto_ids': [m.id for m in modulos_all],
-                                    'preguntas_hechas': 0,
-                                    'es_reto_final': True,
-                                    '_ts_leccion': _prev_ts,
-                                })
-                                if pregunta_abierta:
-                                    estudiante.contexto_temporal['pregunta_abierta_final_id'] = pregunta_abierta.id
-                                estudiante.estado_onboarding = 'esperando_respuesta_asistente'
-                                estudiante.save(update_fields=['contexto_temporal', 'estado_onboarding'])
-
-                                from core.agentes.agentes_whatsapp import mensaje_con_titular_agente
-
-                                texto_respuesta = (
-                                    f"{mensaje_respuesta}\n\n"
-                                    f"🎉 *¡Completaste todos los módulos del curso!*\n\n"
-                                    + mensaje_con_titular_agente(
-                                        nombre_asist_final,
-                                        (
-                                            f"Antes de tu certificado, {nombre_tutor_final} te planteará un reto final sobre {modulos_final_range}.\n\n"
-                                            "¿Tienes dudas antes del reto?\n"
-                                            "Ejemplos:\n"
-                                            "• ¿Cómo diferencio un daño leve de uno económico?\n"
-                                            "• ¿Qué paso práctico recomienda para validar en campo?\n"
-                                            "• ¿Qué indicador debo monitorear cada semana?\n\n"
-                                            "Envíame tu pregunta (texto o audio).\n"
-                                            "Si no tiene dudas, pulse continuar, para seguir aprendiendo.\n\n"
-                                            "[SEND_BUTTON:continuemos]"
-                                        ),
-                                    )
-                                )
-                                logger.info(
-                                    f"🎯 Reto final activado | estudiante_id={estudiante.id} | curso_id={progreso.curso.id} | "
-                                    f"curso_usar_gamificacion={bool(progreso.curso.usar_gamificacion)} | "
-                                    f"cliente_usar_gamificacion={bool(estudiante.cliente.usar_gamificacion) if getattr(estudiante, 'cliente', None) else False} | "
-                                    f"pregunta_abierta_id={getattr(pregunta_abierta, 'id', None)}"
-                                )
-                                _skip_cert = True
-                            except Exception as e:
-                                logger.warning(f"⚠️ Reto final exam: {e}")
-
-                        if not _skip_cert:
-                            if pregunta_abierta:
-                                estudiante.contexto_temporal = contexto_limpio(estudiante.contexto_temporal, {
-                                    'tipo': 'pregunta_abierta_final',
-                                    'curso_id': progreso.curso.id,
-                                    'progreso_id': progreso.id,
-                                    'pregunta_abierta_final_id': pregunta_abierta.id,
-                                })
-                                estudiante.estado_onboarding = 'esperando_respuesta_pregunta_abierta_final'
-                                estudiante.save(update_fields=['contexto_temporal', 'estado_onboarding'])
-                                texto_respuesta = (
-                                    f"{mensaje_respuesta}\n\n"
-                                    "📝 *Antes del cierre final*, responde esta pregunta abierta:\n\n"
-                                    f"{pregunta_abierta.pregunta}\n\n"
-                                    "✍️ Tu facilitadora revisará y calificará tu respuesta."
-                                )
-                            else:
-                                from core.conversacion.estados.reto import pregunta_si_falta
-
-                                pregunta_nota = pregunta_si_falta(estudiante, progreso.curso, progreso)
-                                if pregunta_nota:
-                                    texto_respuesta = f'{mensaje_respuesta}\n\n{pregunta_nota}'
-                                else:
-                                    texto_respuesta = _texto_certificado_modulo(
-                                        estudiante, progreso, mensaje_respuesta,
-                                    )
 
         # El default «No entendí» se asigna antes de esta rama.
         # Opción inválida / error de contexto deben ganar.
@@ -261,6 +164,109 @@ Escribe *"examen"* cuando estés listo para intentarlo."""
             texto_respuesta = mensaje_respuesta
         logger.info(f"✅ Respuesta validada: {'Correcta' if es_correcta else 'Incorrecta'}")
     return Respuesta(texto=texto_respuesta)
+
+
+def _texto_cierre_curso_modulo(estudiante, progreso, modulo_actual, mensaje_respuesta) -> str:
+    """Completa el curso tras el último módulo: reto final, pregunta abierta o certificado."""
+    progreso.completado = True
+    progreso.fecha_completado = timezone.now()
+    progreso.save()
+
+    _skip_cert = False
+    texto_respuesta = ''
+    pregunta_abierta = _pregunta_abierta_final_pendiente(estudiante, progreso)
+    usar_gamificacion_final = bool(
+        progreso.curso.usar_gamificacion or
+        (estudiante.cliente.usar_gamificacion if getattr(estudiante, 'cliente', None) else False)
+    )
+    usar_agentes_ia_final = bool(getattr(progreso.curso, 'usar_agentes_ia', True))
+    activar_reto_final = usar_gamificacion_final and usar_agentes_ia_final
+
+    if activar_reto_final:
+        try:
+            nombre_tutor_final = 'Formador'
+            nombre_asist_final = 'Compañero'
+            modulos_all = list(progreso.curso.modulos.filter(numero__gte=4).order_by('numero'))
+            if not modulos_all:
+                modulos_all = list(progreso.curso.modulos.all().order_by('numero'))
+            modulos_final_range = "los módulos finales del curso"
+            if len(modulos_all) >= 2:
+                modulos_final_range = f"los módulos {modulos_all[0].numero} a {modulos_all[-1].numero}"
+
+            _prev_ts = (estudiante.contexto_temporal or {}).get('_ts_leccion', 0)
+            estudiante.contexto_temporal = contexto_limpio(estudiante.contexto_temporal, {
+                'tipo': 'asistente_dario',
+                'curso_activo_id': progreso.curso_id,
+                'curso_id': progreso.curso.id,
+                'modulo_id': modulo_actual.id,
+                'progreso_id': progreso.id,
+                'modulos_reto_ids': [m.id for m in modulos_all],
+                'preguntas_hechas': 0,
+                'es_reto_final': True,
+                '_ts_leccion': _prev_ts,
+            })
+            if pregunta_abierta:
+                estudiante.contexto_temporal['pregunta_abierta_final_id'] = pregunta_abierta.id
+            estudiante.estado_onboarding = 'esperando_respuesta_asistente'
+            estudiante.save(update_fields=['contexto_temporal', 'estado_onboarding'])
+
+            from core.agentes.agentes_whatsapp import mensaje_con_titular_agente
+
+            texto_respuesta = (
+                f"{mensaje_respuesta}\n\n"
+                f"🎉 *¡Completaste todos los módulos del curso!*\n\n"
+                + mensaje_con_titular_agente(
+                    nombre_asist_final,
+                    (
+                        f"Antes de tu certificado, {nombre_tutor_final} te planteará un reto final sobre {modulos_final_range}.\n\n"
+                        "¿Tienes dudas antes del reto?\n"
+                        "Ejemplos:\n"
+                        "• ¿Cómo diferencio un daño leve de uno económico?\n"
+                        "• ¿Qué paso práctico recomienda para validar en campo?\n"
+                        "• ¿Qué indicador debo monitorear cada semana?\n\n"
+                        "Envíame tu pregunta (texto o audio).\n"
+                        "Si no tiene dudas, pulse continuar, para seguir aprendiendo.\n\n"
+                        "[SEND_BUTTON:continuemos]"
+                    ),
+                )
+            )
+            logger.info(
+                f"🎯 Reto final activado | estudiante_id={estudiante.id} | curso_id={progreso.curso.id} | "
+                f"curso_usar_gamificacion={bool(progreso.curso.usar_gamificacion)} | "
+                f"cliente_usar_gamificacion={bool(estudiante.cliente.usar_gamificacion) if getattr(estudiante, 'cliente', None) else False} | "
+                f"pregunta_abierta_id={getattr(pregunta_abierta, 'id', None)}"
+            )
+            _skip_cert = True
+        except Exception as e:
+            logger.warning(f"⚠️ Reto final exam: {e}")
+
+    if not _skip_cert:
+        if pregunta_abierta:
+            estudiante.contexto_temporal = contexto_limpio(estudiante.contexto_temporal, {
+                'tipo': 'pregunta_abierta_final',
+                'curso_id': progreso.curso.id,
+                'progreso_id': progreso.id,
+                'pregunta_abierta_final_id': pregunta_abierta.id,
+            })
+            estudiante.estado_onboarding = 'esperando_respuesta_pregunta_abierta_final'
+            estudiante.save(update_fields=['contexto_temporal', 'estado_onboarding'])
+            texto_respuesta = (
+                f"{mensaje_respuesta}\n\n"
+                "📝 *Antes del cierre final*, responde esta pregunta abierta:\n\n"
+                f"{pregunta_abierta.pregunta}\n\n"
+                "✍️ Tu facilitadora revisará y calificará tu respuesta."
+            )
+        else:
+            from core.conversacion.estados.reto import pregunta_si_falta
+
+            pregunta_nota = pregunta_si_falta(estudiante, progreso.curso, progreso)
+            if pregunta_nota:
+                texto_respuesta = f'{mensaje_respuesta}\n\n{pregunta_nota}'
+            else:
+                texto_respuesta = _texto_certificado_modulo(
+                    estudiante, progreso, mensaje_respuesta,
+                )
+    return texto_respuesta
 
 
 def _texto_certificado_modulo(estudiante, progreso, mensaje_respuesta) -> str:
