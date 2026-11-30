@@ -493,7 +493,107 @@ def _ruta_asesoria(decision: SandboxRouteDecision, sesion, body: str) -> Sandbox
     return decision
 
 
+_MODOS_AGENTE_ACCION = (
+    (MODO_NAT, 'nat'),
+    (MODO_COACH, 'coach'),
+    (MODO_IA_CAMPO, 'ia_campo'),
+    (MODO_VENTAS, 'ventas'),
+    (MODO_FINANZAS, 'finanzas'),
+    (MODO_CAFE, 'cafe'),
+)
+_MAPA_MODO_ACCION = dict(_MODOS_AGENTE_ACCION)
+
+
+def _resolver_boton_inicio_flujo(
+    decision: SandboxRouteDecision, sesion, from_tel: str, body: str,
+) -> SandboxRouteDecision | None:
+    from core.canal.utils_telefono import estudiante_por_telefono
+
+    persona = estudiante_por_telefono(from_tel)
+    estado = getattr(persona, 'estado_chat', '') if persona is not None else ''
+    if estado == 'ESPERANDO_CEDULA':
+        _set_modo(sesion, MODO_CURSOS)
+        decision.action = 'pedir_cedula'
+        return decision
+    if estado == 'CONFIRMANDO_DATOS':
+        _set_modo(sesion, MODO_CURSOS)
+        decision.action = 'confirmar_datos'
+        return decision
+    if estado == 'ESPERANDO_HABEAS_DATA' or (
+        persona is not None and not persona.acepto_terminos
+    ):
+        decision.action = 'pedir_habeas'
+        return decision
+    t_btn = (body or '').strip().lower().splitlines()[-1].strip()
+    if t_btn == 'listo' and sesion.modo == MODO_CURSOS:
+        return None
+    _set_modo(sesion, MODO_MENU)
+    decision.action = 'show_menu'
+    return decision
+
+
+def _resolver_modo_agentes(
+    decision: SandboxRouteDecision, sesion, from_tel: str, body: str, abiertos_fn,
+) -> SandboxRouteDecision:
+    eleccion_ag = _normalizar_eleccion_agentes(body)
+    if eleccion_ag == 'menu':
+        _set_modo(sesion, MODO_MENU)
+        decision.action = 'show_menu'
+        return decision
+    accion = _MAPA_MODO_ACCION.get(eleccion_ag)
+    if accion:
+        _set_modo(sesion, eleccion_ag)
+        decision.action = accion
+        decision.saludo_entrada = True
+        return decision
+    if abiertos_fn(from_tel):
+        _set_modo(sesion, MODO_CURSOS)
+        decision.action = 'cursos'
+        return decision
+    decision.action = 'show_agentes'
+    return decision
+
+
+def _resolver_eleccion_raiz(
+    decision: SandboxRouteDecision, sesion, eleccion: str | None,
+) -> SandboxRouteDecision | None:
+    if eleccion == 'menu':
+        _set_modo(sesion, MODO_MENU)
+        decision.action = 'show_menu'
+        return decision
+    if eleccion == MODO_AGENTES:
+        _set_modo(sesion, MODO_AGENTES)
+        decision.action = 'show_agentes'
+        return decision
+    accion = _MAPA_MODO_ACCION.get(eleccion)
+    if accion:
+        _set_modo(sesion, eleccion)
+        decision.action = accion
+        decision.saludo_entrada = True
+        return decision
+    if eleccion == 'seguir':
+        decision.action = 'seguir_curso'
+        return decision
+    if eleccion == MODO_FORMACION:
+        _set_modo(sesion, MODO_FORMACION)
+        decision.action = 'show_formacion'
+        return decision
+    if eleccion == MODO_ASESORIA:
+        _set_modo(sesion, MODO_ASESORIA)
+        decision.action = 'show_asesoria'
+        return decision
+    if eleccion == MODO_CURSOS:
+        decision.action = 'cursos_bootstrap'
+        return decision
+    if eleccion == 'saludo' and sesion.modo == MODO_MENU:
+        decision.action = 'show_menu'
+        return decision
+    return None
+
+
 def resolver_ruta_sandbox(payload: Any) -> SandboxRouteDecision:
+    import re
+
     from_tel, to_tel, body = _extract_from_body(payload)
     body = _body_o_audio_transcrito(payload, body)
     decision = SandboxRouteDecision(
@@ -506,91 +606,37 @@ def resolver_ruta_sandbox(payload: Any) -> SandboxRouteDecision:
         return decision
 
     sesion = _get_or_create_sesion(from_tel)
-
-    # *hola* / *menu* siempre vuelven al menú (evita atascarse en cursos/agentes)
     t_low = (body or '').strip().lower()
     if t_low in ('menu', 'menú', 'inicio', 'start', 'hola', 'hi', 'hey', 'buenas', 'buen día', 'buenos días'):
         _set_modo(sesion, MODO_MENU)
         decision.action = 'show_menu'
         return decision
 
-    # Plantilla inicial: habeas ya se cortó arriba. Aquí no abrir "sin curso".
     if _es_boton_inicio_flujo(body):
-        from core.canal.utils_telefono import estudiante_por_telefono
-
-        persona = estudiante_por_telefono(from_tel)
-        estado = getattr(persona, 'estado_chat', '') if persona is not None else ''
-        if estado == 'ESPERANDO_CEDULA':
-            _set_modo(sesion, MODO_CURSOS)
-            decision.action = 'pedir_cedula'
-            return decision
-        if estado == 'CONFIRMANDO_DATOS':
-            _set_modo(sesion, MODO_CURSOS)
-            decision.action = 'confirmar_datos'
-            return decision
-        if estado == 'ESPERANDO_HABEAS_DATA' or (
-            persona is not None and not persona.acepto_terminos
-        ):
-            decision.action = 'pedir_habeas'
-            return decision
-        t_btn = (body or '').strip().lower().splitlines()[-1].strip()
-        if t_btn == 'listo' and sesion.modo == MODO_CURSOS:
-            pass
-        else:
-            _set_modo(sesion, MODO_MENU)
-            decision.action = 'show_menu'
-            return decision
-
-    # Dentro del submenú agentes: priorizar 1/2/3 de agentes
-    if sesion.modo == MODO_AGENTES:
-        eleccion_ag = _normalizar_eleccion_agentes(body)
-        if eleccion_ag == 'menu':
-            _set_modo(sesion, MODO_MENU)
-            decision.action = 'show_menu'
-            return decision
-        if eleccion_ag == MODO_NAT:
-            # Continúa memoria; no cortar al entrar (usar *reiniciar*).
-            _set_modo(sesion, MODO_NAT)
-            decision.action = 'nat'
-            decision.saludo_entrada = True
-            return decision
-        if eleccion_ag == MODO_COACH:
-            _set_modo(sesion, MODO_COACH)
-            decision.action = 'coach'
-            decision.saludo_entrada = True
-            return decision
-        if eleccion_ag == MODO_IA_CAMPO:
-            _set_modo(sesion, MODO_IA_CAMPO)
-            decision.action = 'ia_campo'
-            decision.saludo_entrada = True
-            return decision
-        if eleccion_ag == MODO_VENTAS:
-            _set_modo(sesion, MODO_VENTAS)
-            decision.action = 'ventas'
-            decision.saludo_entrada = True
-            return decision
-        if eleccion_ag == MODO_FINANZAS:
-            _set_modo(sesion, MODO_FINANZAS)
-            decision.action = 'finanzas'
-            decision.saludo_entrada = True
-            return decision
-        if eleccion_ag == MODO_CAFE:
-            _set_modo(sesion, MODO_CAFE)
-            decision.action = 'cafe'
-            decision.saludo_entrada = True
-            return decision
-        # Texto libre en submenú → re-mostrar opciones
-        decision.action = 'show_agentes'
-        return decision
-
-    if sesion.modo == MODO_ASESORIA:
-        return _ruta_asesoria(decision, sesion, body)
-
-    import re
+        res_btn = _resolver_boton_inicio_flujo(decision, sesion, from_tel, body)
+        if res_btn is not None:
+            return res_btn
 
     _abiertos_del_mes = importlib.import_module(
         'core.lineas.principal.cursos',
     )._abiertos_del_mes
+
+    # Lección abierta: Continuar y el texto de la clase no vuelven a la lista de agentes.
+    if t_low in ('continuemos', 'continuar', 'listo'):
+        from core.canal.utils_telefono import estudiante_por_telefono
+
+        persona = estudiante_por_telefono(from_tel)
+        estado = getattr(persona, 'estado_chat', '') if persona is not None else ''
+        if estado in ('ESPERANDO_CEDULA', 'CONFIRMANDO_DATOS') or _abiertos_del_mes(from_tel):
+            _set_modo(sesion, MODO_CURSOS)
+            decision.action = 'cursos'
+            return decision
+
+    if sesion.modo == MODO_AGENTES:
+        return _resolver_modo_agentes(decision, sesion, from_tel, body, _abiertos_del_mes)
+
+    if sesion.modo == MODO_ASESORIA:
+        return _ruta_asesoria(decision, sesion, body)
 
     seguido = re.fullmatch(r'seguir_(\d+)', (body or '').strip())
     if seguido:
@@ -603,7 +649,6 @@ def resolver_ruta_sandbox(payload: Any) -> SandboxRouteDecision:
     aplicar_ruta_catalogo = importlib.import_module(
         'core.lineas.principal.menu',
     ).aplicar_ruta_catalogo
-
     if aplicar_ruta_catalogo(decision, sesion, body):
         return decision
 
@@ -631,107 +676,19 @@ def resolver_ruta_sandbox(payload: Any) -> SandboxRouteDecision:
         decision.action = 'cursos_bootstrap'
         return decision
 
-    # Dentro de un agente: *reiniciar* corta memoria sin salir del modo
     if sesion.modo in MODOS_AGENTE and es_comando_reiniciar(body):
         decision.action = sesion.modo
         decision.reset_nat = True
         return decision
 
-    eleccion = _normalizar_eleccion_raiz(body)
+    res_raiz = _resolver_eleccion_raiz(decision, sesion, _normalizar_eleccion_raiz(body))
+    if res_raiz is not None:
+        return res_raiz
 
-    if eleccion == 'menu':
-        _set_modo(sesion, MODO_MENU)
-        decision.action = 'show_menu'
+    accion_actual = _MAPA_MODO_ACCION.get(sesion.modo)
+    if accion_actual:
+        decision.action = accion_actual
         return decision
-
-    if eleccion == MODO_AGENTES:
-        _set_modo(sesion, MODO_AGENTES)
-        decision.action = 'show_agentes'
-        return decision
-
-    if eleccion == MODO_NAT:
-        _set_modo(sesion, MODO_NAT)
-        decision.action = 'nat'
-        decision.saludo_entrada = True
-        return decision
-
-    if eleccion == MODO_COACH:
-        _set_modo(sesion, MODO_COACH)
-        decision.action = 'coach'
-        decision.saludo_entrada = True
-        return decision
-
-    if eleccion == MODO_IA_CAMPO:
-        _set_modo(sesion, MODO_IA_CAMPO)
-        decision.action = 'ia_campo'
-        decision.saludo_entrada = True
-        return decision
-
-    if eleccion == MODO_VENTAS:
-        _set_modo(sesion, MODO_VENTAS)
-        decision.action = 'ventas'
-        decision.saludo_entrada = True
-        return decision
-
-    if eleccion == MODO_FINANZAS:
-        _set_modo(sesion, MODO_FINANZAS)
-        decision.action = 'finanzas'
-        decision.saludo_entrada = True
-        return decision
-
-    if eleccion == MODO_CAFE:
-        _set_modo(sesion, MODO_CAFE)
-        decision.action = 'cafe'
-        decision.saludo_entrada = True
-        return decision
-
-    if eleccion == 'seguir':
-        decision.action = 'seguir_curso'
-        return decision
-
-    if eleccion == MODO_FORMACION:
-        _set_modo(sesion, MODO_FORMACION)
-        decision.action = 'show_formacion'
-        return decision
-
-    if eleccion == MODO_ASESORIA:
-        _set_modo(sesion, MODO_ASESORIA)
-        decision.action = 'show_asesoria'
-        return decision
-
-    if eleccion == MODO_CURSOS:
-        # Modo cursos solo si entrar_cursos_inscrito confirma progreso.
-        decision.action = 'cursos_bootstrap'
-        return decision
-
-    if eleccion == 'saludo' and sesion.modo == MODO_MENU:
-        decision.action = 'show_menu'
-        return decision
-
-    if sesion.modo == MODO_NAT:
-        decision.action = 'nat'
-        return decision
-
-    if sesion.modo == MODO_COACH:
-        decision.action = 'coach'
-        return decision
-
-    if sesion.modo == MODO_IA_CAMPO:
-        decision.action = 'ia_campo'
-        return decision
-
-    if sesion.modo == MODO_VENTAS:
-        decision.action = 'ventas'
-        return decision
-
-    if sesion.modo == MODO_FINANZAS:
-        decision.action = 'finanzas'
-        return decision
-
-    if sesion.modo == MODO_CAFE:
-        decision.action = 'cafe'
-        return decision
-
     if sesion.modo == MODO_CURSOS:
         decision.action = 'cursos'
         return decision
