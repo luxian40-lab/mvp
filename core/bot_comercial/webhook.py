@@ -52,12 +52,14 @@ from core.canal.envios import enviar_whatsapp_twilio
 
 
 def _registrar_estado_twilio_callback(post_data):
-    from core.views import _registrar_estado_twilio_callback as _impl
+    from core.views.twilio_transporte import _registrar_estado_twilio_callback as _impl
+
     return _impl(post_data)
 
 
 def _transcribir_audio_twilio(media_url, media_type='audio/ogg'):
-    from core.views import _transcribir_audio_twilio as _impl
+    from core.views.audio import _transcribir_audio_twilio as _impl
+
     return _impl(media_url, media_type=media_type)
 
 def _bot_comercial_sin_contexto_natural(pregunta: str, cliente=None) -> str:

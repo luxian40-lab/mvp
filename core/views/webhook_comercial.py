@@ -7,15 +7,19 @@ from django.views.decorators.csrf import csrf_exempt
 
 from core.bot_comercial.webhook import _procesar_bot_comercial_twilio_webhook
 
-# legacy lo sustituye al cargar webhook_meta (la llamada vive en este módulo).
-_aplicar_sandbox_menu = None
-
 logger = logging.getLogger(__name__)
 
 from .twilio_transporte import (
     _es_status_callback_twilio,
     _twilio_post_plano,
 )
+
+
+def _aplicar_sandbox_menu(payload):
+    """Resuelve el menú sandbox sin depender de que legacy.py haya cargado antes."""
+    from core.views.webhook_meta import _aplicar_sandbox_menu as _impl
+
+    return _impl(payload)
 
 def _encolar_bot_comercial_si_async(post_data, *, forzar_canal: bool = False) -> bool:
     """Encola Nat (RAG/LLM) en Celery si NAT_WEBHOOK_CELERY_ASYNC=true."""
