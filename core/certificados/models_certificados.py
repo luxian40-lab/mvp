@@ -8,7 +8,10 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.conf import settings
 import hashlib
+import logging
 import uuid
+
+logger = logging.getLogger(__name__)
 
 
 class Certificado(models.Model):
@@ -503,7 +506,7 @@ class PlantillaCertificado(models.Model):
                 if u:
                     return u
             except Exception:
-                pass
+                logger.exception('cert_plantilla_url_archivo_fail')
         u = (self.url_plantilla_imagen or '').strip()
         return u or None
 

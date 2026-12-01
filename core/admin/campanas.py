@@ -109,7 +109,7 @@ class CampanaAdmin(admin.ModelAdmin):
                         args=[obj.pk],
                     )
                 except Exception:
-                    pass
+                    logger.exception('campana_change_context_envios_fail')
                 extra_context['eki_camp_borradores'] = None
                 if (
                     obj.fecha_programada
@@ -367,7 +367,7 @@ class CampanaAdmin(admin.ModelAdmin):
                         level=messages.WARNING,
                     )
             except Exception:
-                pass
+                logger.exception('campana_auditoria_pre_envio_fail')
 
             try:
                 modo = encolar_ejecutar_campana(campana.id)

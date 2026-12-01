@@ -524,7 +524,7 @@ def generar_certificado_desde_plantilla_pdf(certificado, plantilla):
         try:
             os.remove(qr_path)
         except Exception:
-            pass
+            logger.exception('certificado_qr_temp_remove_fail')
         
         c.showPage()
         c.save()

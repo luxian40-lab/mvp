@@ -1,11 +1,14 @@
 """Reenganche drip de las 08:00. Solo Graph. No envía si el flag está apagado."""
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 
 def reenganche_habilitado() -> bool:
@@ -247,7 +250,7 @@ def ejecutar(ahora: datetime | None = None) -> dict:
                 },
             )
         except Exception:
-            pass
+            logger.exception('reenganche_drip_evento_fail')
     return {
         'habilitado': True,
         'enviados': enviados,

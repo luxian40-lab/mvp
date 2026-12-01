@@ -132,7 +132,7 @@ def _peso_variable(font, nombre):
         if clave in names:
             font.set_variation_by_name(nombre)
     except Exception:
-        pass
+        logger.exception('certificado_font_variation_fail')
     return font
 
 

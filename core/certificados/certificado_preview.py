@@ -136,7 +136,7 @@ def _resolver_fuente_imagen(plantilla, uploaded_img=None) -> tuple[str | None, s
             if archivo_url and str(archivo_url).startswith('http'):
                 return 'url', archivo_url
         except Exception:
-            pass
+            logger.exception('certificado_preview_archivo_url_fail')
         data = _leer_bytes_archivo(archivo)
         if data:
             return 'bytes', data
