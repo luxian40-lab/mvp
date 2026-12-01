@@ -46,9 +46,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Dependencias
-        run: |
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+        run: pip install -r requirements-dev.txt
       - name: check
         run: python manage.py check
       - name: makemigrations --check

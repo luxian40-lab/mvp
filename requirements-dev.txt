@@ -1,3 +1,7 @@
 # Solo desarrollo y CI. No entra en el pip de Elastic Beanstalk.
+-r requirements.txt
+factory-boy>=3.3.0
+pytest>=8.0.0
+pytest-django>=4.8.0
 pytest-socket==0.7.0
 pytest-playwright==0.10.0
