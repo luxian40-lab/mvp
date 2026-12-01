@@ -95,6 +95,10 @@ class EstudianteEventoAprendizaje(models.Model):
             models.Index(fields=['curso', 'tipo', 'created_at']),
             models.Index(fields=['modulo', 'tipo']),
             models.Index(fields=['cliente', 'tipo', 'created_at']),
+            models.Index(
+                fields=['estudiante', 'tipo', 'created_at'],
+                name='core_evap_est_tip_crt_idx',
+            ),
         ]
 
     def __str__(self):
