@@ -35,7 +35,7 @@ def indexar_biblioteca_nat_por_id(self, item_id: int):
                 item.rag_error_detalle = str(exc)[:500]
                 item.save(update_fields=['estado_rag', 'rag_error_detalle'])
         except Exception:
-            pass
+            logger.exception('[Celery][BibliotecaNat] no se pudo marcar error id=%s', item_id)
         raise self.retry(exc=exc)
 
 
@@ -164,7 +164,7 @@ def procesar_zip_rag_comercial(
         try:
             default_storage.delete(storage_path)
         except Exception:
-            pass
+            logger.exception('[Celery][RAG ZIP] no se pudo borrar storage=%s', storage_path)
 
     logger.info(
         "[Celery][RAG ZIP] Listo: %s documentos, %s omitidos (storage=%s)",

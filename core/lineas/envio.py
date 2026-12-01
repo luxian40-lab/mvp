@@ -965,7 +965,7 @@ def _emit_enviado(telefono: str, texto: str, mensaje_id, canal: str, agente: str
                 agente=agente,
             )
     except Exception:
-        pass
+        logger.exception('emit_mensaje_enviado_fail canal=%s agente=%s', canal, agente)
 
 
 def _descargar_bytes_meta(media_id: str) -> tuple[bytes, str]:

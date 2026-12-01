@@ -109,7 +109,7 @@ def encode_paso_modulo_media(
             paso.media_wa_apto = False
             paso.save(update_fields=['media_wa_apto'])
         except Exception:
-            pass
+            logger.exception('[Celery][MediaEncode] no se pudo marcar no-apto paso_id=%s', paso_id)
         return {'status': 'error', 'error': err}
     except Exception as exc:
         logger.exception('[Celery][MediaEncode] paso_id=%s job=%s', paso_id, job_id)
@@ -124,7 +124,7 @@ def encode_paso_modulo_media(
             paso.media_wa_apto = False
             paso.save(update_fields=['media_wa_apto'])
         except Exception:
-            pass
+            logger.exception('[Celery][MediaEncode] no se pudo marcar no-apto paso_id=%s', paso_id)
         raise self.retry(exc=exc)
 
 

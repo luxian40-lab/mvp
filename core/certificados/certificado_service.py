@@ -1150,7 +1150,10 @@ def verificar_certificado_publico(codigo_verificacion):
             asegurar_pdf_certificado(certificado)
             certificado.refresh_from_db()
         except Exception:
-            pass
+            logger.exception(
+                'certificado_pdf_backfill_fail codigo=%s',
+                getattr(certificado, 'codigo_verificacion', ''),
+            )
 
         pdf_url = obtener_url_pdf_certificado(certificado)
         imagen_url = (

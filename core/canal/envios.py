@@ -404,7 +404,7 @@ def enviar_whatsapp_twilio(
                     agente=agente_evento,
                 )
         except Exception:
-            pass
+            logger.exception('emit_mensaje_enviado_fail canal=%s', canal_evento)
 
         return {'success': True, 'mensaje_id': message.sid, 'response': 'Message sent'}
         
