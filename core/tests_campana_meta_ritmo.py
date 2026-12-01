@@ -108,8 +108,19 @@ class RitmoTests(TestCase):
         campana.destinatarios.add(est)
         texto = '\n'.join(resumen_preflight(campana))
         self.assertIn('plantilla APPROVED', texto)
+        self.assertIn('plantilla_linea OK', texto)
         self.assertIn('optin 1 de 1', texto)
         self.assertIn('duracion_estimada_s 0.1', texto)
+
+    @patch('core.canal.meta_token.token_invalido', return_value=False)
+    def test_preflight_m4_rechaza_plantilla_no_approved(self, _token):
+        plantilla = PlantillaMeta.objects.create(
+            nombre_interno='Aviso pending', categoria='UTILITY', idioma='es', cuerpo='Hola',
+            estado='PENDING',
+        )
+        campana = CampanaMeta.objects.create(nombre='Pending', plantilla=plantilla)
+        texto = '\n'.join(resumen_preflight(campana))
+        self.assertIn('plantilla_linea NO: estado=PENDING', texto)
 
     @override_settings(WA_META_BUCKET_POR_LINEA=True, WA_META_MPS_POR_LINEA={'222': 5})
     @patch('core.canal.meta_token.token_invalido', return_value=False)

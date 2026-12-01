@@ -166,14 +166,24 @@ def resumen_preflight(campana) -> list[str]:
     from core.conversacion.consentimiento_wa import puede_recibir_plantilla
     from core.canal.meta_token import token_invalido
     from core.canal.meta_waba import _destinatarios, _phone_default
+    from core.lineas.campana import plantilla_sirve_en_linea
 
     dest = list(_destinatarios(campana))
     con = sum(1 for est in dest if puede_recibir_plantilla(est))
-    mps = _bucket_de_linea(campana.phone_number_id or _phone_default())[1]
+    phone_id = campana.phone_number_id or _phone_default()
+    mps = _bucket_de_linea(phone_id)[1]
     segundos = round(len(dest) / mps, 1) if mps else 0
+    estado = getattr(campana.plantilla, 'estado', '') or ''
+    # M4: APPROVED en la WABA de la línea antes de campaña/aviso.
+    if estado != 'APPROVED':
+        linea_ok = f'plantilla_linea NO: estado={estado or "vacio"}'
+    else:
+        motivo = plantilla_sirve_en_linea(campana.plantilla, phone_id)
+        linea_ok = 'plantilla_linea OK' if not motivo else f'plantilla_linea NO: {motivo}'
     return [
         f"token {'invalido' if token_invalido() else 'sin_marca'}",
-        f'plantilla {campana.plantilla.estado}',
+        f'plantilla {estado}',
+        linea_ok,
         f'optin {con} de {len(dest)}',
         f"tope_24h {getattr(settings, 'META_LIMITE_CONTACTOS_24H', 1000)}",
         f'duracion_estimada_s {segundos}',
