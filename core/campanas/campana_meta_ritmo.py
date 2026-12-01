@@ -134,6 +134,30 @@ def reanudar(campana) -> None:
         logger.exception('campana_reanudar_redis')
 
 
+def pausar_campanas_por_linea(phone_id: str, motivo: str) -> int:
+    """Pausa campañas activas de esa línea (M2: 131042 / 190). Devuelve cuántas tocó."""
+    from core.campanas.models_campana_meta import CampanaMeta
+
+    pnid = str(phone_id or '').strip()
+    causa = str(motivo or '').strip()[:64] or 'meta_error'
+    if not pnid:
+        return 0
+    qs = CampanaMeta.objects.filter(
+        phone_number_id=pnid,
+        pausada=False,
+        ejecutada=False,
+    )
+    n = qs.update(pausada=True, pausa_motivo=causa)
+    if n:
+        logger.error(
+            'campanas_pausadas_por_linea n=%s phone_id=%s motivo=%s',
+            n,
+            pnid,
+            causa,
+        )
+    return n
+
+
 def espera_backoff(intento: int) -> int:
     return min(2 ** max(intento, 0), 30)
 

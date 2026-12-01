@@ -165,6 +165,13 @@ def aplicar_statuses(statuses) -> int:
                         from core.canal.meta_token import marcar_token_invalido
 
                         marcar_token_invalido()
+                    if accion in ('token_invalido', 'pausar_cuenta') or code in ('190', '131042'):
+                        from core.campanas.campana_meta_ritmo import pausar_campanas_por_linea
+
+                        pausar_campanas_por_linea(
+                            getattr(log, 'phone_id', '') or '',
+                            accion or code,
+                        )
                     elif accion == 'reintentar':
                         logger.info('meta_error_reintentable code=%s', code)
             log.save(update_fields=campos)

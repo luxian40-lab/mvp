@@ -179,6 +179,9 @@ def ejecutar_campana_meta_v2(campana: CampanaMeta) -> dict:
         estado, motivo = clasificar_respuesta(status, data)
         if estado == 'TOKEN':
             marcar_token_invalido()
+            from core.campanas.campana_meta_ritmo import pausar_campanas_por_linea
+
+            pausar_campanas_por_linea(phone_id, 'token_invalido')
             EnvioCampanaMeta.objects.filter(pk=envio.pk, claim_token=token).update(
                 estado='OMITIDO', omitido_motivo='token_invalido', error_codigo='190',
             )
@@ -212,6 +215,11 @@ def ejecutar_campana_meta_v2(campana: CampanaMeta) -> dict:
                 poner_en_inicio_de_flujo(estudiante, phone_id=phone_id)
         elif estado == 'ERROR':
             anotar_resultado(campana, fallo=True, nuevo=True)
+            acciones = getattr(settings, 'META_ERROR_ACCIONES', {}) or {}
+            if str(acciones.get(str(motivo or ''), '') or '') == 'pausar_cuenta':
+                from core.campanas.campana_meta_ritmo import pausar_campanas_por_linea
+
+                pausar_campanas_por_linea(phone_id, 'pausar_cuenta')
         campana.refresh_from_db(fields=['pausada', 'pausa_motivo'])
         if campana.pausada:
             break
