@@ -31,6 +31,29 @@ def _ok(wamid='wamid.1'):
 )
 class CampanaMetaV2Tests(TestCase):
     def setUp(self):
+        # Redis local puede dejar eki:meta:token_invalido y contaminar el lote.
+        self._tok = patch('core.canal.meta_token.token_invalido', return_value=False)
+        self._tok.start()
+        self.addCleanup(self._tok.stop)
+        self._pedir = patch(
+            'core.campanas.campana_meta_ritmo.pedir_token',
+            return_value=(True, 0.0),
+        )
+        self._pedir.start()
+        self.addCleanup(self._pedir.stop)
+        self._tope = patch(
+            'core.campanas.campana_meta_ritmo.bajo_tope_contactos',
+            return_value=True,
+        )
+        self._tope.start()
+        self.addCleanup(self._tope.stop)
+        self._hueco = patch(
+            'core.campanas.campana_meta_ritmo.hueco_destino',
+            return_value=True,
+        )
+        self._hueco.start()
+        self.addCleanup(self._hueco.stop)
+
         self.plantilla = PlantillaMeta.objects.create(
             nombre_interno='Aviso cafe',
             categoria='UTILITY',
