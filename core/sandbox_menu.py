@@ -532,9 +532,8 @@ def _resolver_boton_inicio_flujo(
     return decision
 
 
-def _resolver_modo_agentes(
-    decision: SandboxRouteDecision, sesion, from_tel: str, body: str, abiertos_fn,
-) -> SandboxRouteDecision:
+def _resolver_modo_agentes(decision: SandboxRouteDecision, sesion, body: str) -> SandboxRouteDecision:
+    # Dentro del submenú agentes: priorizar 1/2/3 de agentes
     eleccion_ag = _normalizar_eleccion_agentes(body)
     if eleccion_ag == 'menu':
         _set_modo(sesion, MODO_MENU)
@@ -546,12 +545,30 @@ def _resolver_modo_agentes(
         decision.action = accion
         decision.saludo_entrada = True
         return decision
+    # Texto libre en submenú → re-mostrar opciones
+    decision.action = 'show_agentes'
+    return decision
+
+
+def _resolver_continuar_leccion(
+    decision: SandboxRouteDecision, sesion, from_tel: str, body: str, abiertos_fn,
+) -> SandboxRouteDecision | None:
+    # Mismo orden que antes: va después del catálogo y antes de formación.
+    if (body or '').strip().lower() not in ('continuemos', 'continuar'):
+        return None
+    from core.canal.utils_telefono import estudiante_por_telefono
+
+    persona = estudiante_por_telefono(from_tel)
+    if persona is not None and persona.estado_chat in (
+        'ESPERANDO_CEDULA', 'CONFIRMANDO_DATOS',
+    ):
+        decision.action = 'cursos'
+        return decision
     if abiertos_fn(from_tel):
         _set_modo(sesion, MODO_CURSOS)
         decision.action = 'cursos'
         return decision
-    decision.action = 'show_agentes'
-    return decision
+    return None
 
 
 def _resolver_eleccion_raiz(
@@ -612,31 +629,22 @@ def resolver_ruta_sandbox(payload: Any) -> SandboxRouteDecision:
         decision.action = 'show_menu'
         return decision
 
+    # Plantilla inicial: habeas ya se cortó arriba. Aquí no abrir "sin curso".
     if _es_boton_inicio_flujo(body):
         res_btn = _resolver_boton_inicio_flujo(decision, sesion, from_tel, body)
         if res_btn is not None:
             return res_btn
 
-    _abiertos_del_mes = importlib.import_module(
-        'core.lineas.principal.cursos',
-    )._abiertos_del_mes
-
-    # Lección abierta: Continuar y el texto de la clase no vuelven a la lista de agentes.
-    if t_low in ('continuemos', 'continuar', 'listo'):
-        from core.canal.utils_telefono import estudiante_por_telefono
-
-        persona = estudiante_por_telefono(from_tel)
-        estado = getattr(persona, 'estado_chat', '') if persona is not None else ''
-        if estado in ('ESPERANDO_CEDULA', 'CONFIRMANDO_DATOS') or _abiertos_del_mes(from_tel):
-            _set_modo(sesion, MODO_CURSOS)
-            decision.action = 'cursos'
-            return decision
-
+    # Dentro del submenú agentes: priorizar 1/2/3 de agentes
     if sesion.modo == MODO_AGENTES:
-        return _resolver_modo_agentes(decision, sesion, from_tel, body, _abiertos_del_mes)
+        return _resolver_modo_agentes(decision, sesion, body)
 
     if sesion.modo == MODO_ASESORIA:
         return _ruta_asesoria(decision, sesion, body)
+
+    _abiertos_del_mes = importlib.import_module(
+        'core.lineas.principal.cursos',
+    )._abiertos_del_mes
 
     seguido = re.fullmatch(r'seguir_(\d+)', (body or '').strip())
     if seguido:
@@ -652,19 +660,9 @@ def resolver_ruta_sandbox(payload: Any) -> SandboxRouteDecision:
     if aplicar_ruta_catalogo(decision, sesion, body):
         return decision
 
-    if (body or '').strip().lower() in ('continuemos', 'continuar'):
-        from core.canal.utils_telefono import estudiante_por_telefono
-
-        persona = estudiante_por_telefono(from_tel)
-        if persona is not None and persona.estado_chat in (
-            'ESPERANDO_CEDULA', 'CONFIRMANDO_DATOS',
-        ):
-            decision.action = 'cursos'
-            return decision
-        if _abiertos_del_mes(from_tel):
-            _set_modo(sesion, MODO_CURSOS)
-            decision.action = 'cursos'
-            return decision
+    res_continuar = _resolver_continuar_leccion(decision, sesion, from_tel, body, _abiertos_del_mes)
+    if res_continuar is not None:
+        return res_continuar
 
     if sesion.modo == MODO_FORMACION and (body or '').strip():
         abiertos = _abiertos_del_mes(from_tel)
