@@ -81,7 +81,7 @@ def bloque_conocimiento(agente: str, cliente_id=None) -> str:
     try:
         cache.set(key, texto, _CACHE_SEGUNDOS)
     except Exception:
-        pass
+        logger.exception('conocimiento_cache_set_fail')
     return texto
 
 

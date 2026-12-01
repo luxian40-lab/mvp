@@ -79,7 +79,7 @@ def _ruta_local_archivo(item: BibliotecaConocimiento) -> str | None:
         if hasattr(item.archivo, 'path') and os.path.exists(item.archivo.path):
             return item.archivo.path
     except Exception:
-        pass
+        logger.exception('biblioteca_nat_ruta_local_fail')
     try:
         ext = os.path.splitext(item.archivo.name)[1]
         with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
@@ -126,7 +126,7 @@ def indexar_item(item: BibliotecaConocimiento) -> int:
     try:
         rag_comercial_manager.eliminar_documento(cliente_id, CANAL_RAG, nombre)
     except Exception:
-        pass
+        logger.exception('biblioteca_nat_eliminar_doc_fail')
 
     n_chunks = 0
     ruta = None
@@ -198,7 +198,7 @@ def indexar_item(item: BibliotecaConocimiento) -> int:
             if not hasattr(item.archivo, 'path') or not os.path.exists(getattr(item.archivo, 'path', '')):
                 os.unlink(ruta)
         except Exception:
-            pass
+            logger.exception('biblioteca_nat_unlink_temp_fail')
 
     if n_chunks > 0:
         _marcar_estado(item, estado='indexado', n_chunks=n_chunks, error='')

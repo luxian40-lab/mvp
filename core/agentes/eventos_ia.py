@@ -305,7 +305,7 @@ def emit_mensaje_enviado(
             if not estudiante and len(tel) >= 10:
                 estudiante = Estudiante.objects.filter(telefono__endswith=tel[-10:]).first()
         except Exception:
-            pass
+            logger.exception('eventos_ia_resolver_estudiante_fail')
 
     meta = dict(metadata or {})
     if mensaje_id:

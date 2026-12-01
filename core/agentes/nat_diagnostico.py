@@ -6,8 +6,11 @@ dato crítico que falta, personalizado al cultivo/región/síntoma ya conocidos.
 
 from __future__ import annotations
 
+import logging
 import re
 import unicodedata
+
+logger = logging.getLogger(__name__)
 
 _PATRON_SINTOMA = re.compile(
     r'\b(mancha|manchas|plaga|plagas|enfermedad|seco|seca|amarill\w*|caíd\w*|caid\w*|'
@@ -389,7 +392,7 @@ def siguiente_pregunta_diagnostico(ctx, mensaje: str, *, tiene_imagen: bool = Fa
                 _set_meta(ctx, meta)
                 return None
     except Exception:
-        pass
+        logger.exception('nat_diagnostico_clima_ubicacion_fail')
 
     meta = _get_meta(ctx)
     if meta.get('diagnostico_omitido'):

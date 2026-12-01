@@ -64,7 +64,7 @@ def _url_cruda_imagen(producto) -> str:
             if abs_url.startswith('https://'):
                 return abs_url
     except Exception:
-        pass
+        logger.exception('nat_producto_url_abs_fail')
     return ''
 
 
@@ -135,7 +135,7 @@ def _asegurar_url_publica_whatsapp(url: str) -> str:
         client.head_object(Bucket='eki-produccion', Key=key)
         return cached
     except Exception:
-        pass
+        logger.exception('nat_producto_s3_head_fail')
 
     subida = _subir_bytes_s3(key, raw, ctype)
     if subida:

@@ -5,6 +5,7 @@ archivo en almacenamiento y encola reindexación async hacia el cliente destino.
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 
 from django.db import transaction
@@ -14,6 +15,8 @@ from core.models import BibliotecaConocimiento, Cliente, DocumentoRAGComercial
 
 CLIENTE_FUENTE_NOMBRE = 'Agronexo'
 CANAL_RAG = 'bot_comercial'
+
+logger = logging.getLogger(__name__)
 
 
 class FuenteConocimientoNoEncontrada(LookupError):
@@ -202,7 +205,7 @@ def copiar_conocimiento_a_cliente(
                         countdown=_stagger_segundos(i),
                     )
                 except Exception:
-                    pass
+                    logger.exception('copiar_conocimiento_encolar_rag_fail')
 
         transaction.on_commit(_enqueue)
 

@@ -502,7 +502,7 @@ def _emit_kill_switch_evento(pregunta: str, respuesta: str, cliente=None) -> Non
             },
         )
     except Exception:
-        pass
+        logger.exception('nat_emit_kill_switch_fail')
 
 
 def _perfil_para_nat(telefono: str) -> str:
@@ -651,7 +651,7 @@ def _bot_comercial_respuesta_catalogo(
             if sandbox_meta_activo():
                 max_out = min(max_out, max_tokens_linea_meta())
         except Exception:
-            pass
+            logger.exception('nat_sandbox_max_tokens_fail')
         from core.agentes.presupuesto_llm import debe_degradar
 
         cliente_id = getattr(cliente, 'pk', None)
@@ -702,7 +702,7 @@ def _bot_comercial_respuesta_catalogo(
                 metadata=meta_evt,
             )
         except Exception:
-            pass
+            logger.exception('nat_emit_ia_triggered_fail')
         return texto
     except Exception as e:
         logger.warning(f"⚠️ Bot Comercial LLM fallback: {e}")
@@ -753,7 +753,7 @@ def _bot_comercial_historial_reciente(telefono: str, max_turnos: int = 6, max_ch
         if corte is not None:
             logs_qs = logs_qs.filter(fecha__gte=corte)
     except Exception:
-        pass
+        logger.exception('nat_memoria_corte_fail')
 
     logs = list(logs_qs.order_by('-fecha')[: (max_turnos * 3)])
 
