@@ -80,8 +80,8 @@ class EntradaBotComercialTests(TestCase):
 
 
 class EntradaHelpersShapeTests(SimpleTestCase):
-    """Contrato mínimo: el módulo de entrada existirá y devolverá None o dict."""
+    def test_preparar_entrada_exportada(self):
+        from core.bot_comercial.entrada import preparar_entrada
 
-    def test_placeholder_hasta_extraer(self):
-        # Tras R3.1 este test apunta a core.bot_comercial.entrada.preparar_entrada.
+        self.assertTrue(callable(preparar_entrada))
         self.assertTrue(callable(_procesar_bot_comercial_twilio_webhook_cuerpo))

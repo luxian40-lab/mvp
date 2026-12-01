@@ -904,160 +904,32 @@ def _despues_de_nat(post_data, respuesta: str) -> None:
 def _procesar_bot_comercial_twilio_webhook_cuerpo(post_data, forzar_canal=False):
     """Webhook Twilio dedicado para bot comercial (texto libre, voz e imagen)."""
     from core.agentes.rag_comercial_manager import rag_comercial_manager
+    from core.bot_comercial.entrada import preparar_entrada
 
-    status = post_data.get('MessageStatus', post_data.get('SmsStatus', ''))
-    if status and status.lower() in ['queued', 'sending', 'sent', 'delivered', 'undelivered', 'failed', 'read']:
-        _registrar_estado_twilio_callback(post_data)
+    entrada = preparar_entrada(post_data, forzar_canal=forzar_canal)
+    if entrada is None:
         return
 
-    msg_body = (post_data.get('Body', '') or '').strip()
-    msg_from = post_data.get('From', '')
-    msg_to = post_data.get('To', '')
-    from_number_respuesta = msg_to
-    msg_sid = post_data.get('MessageSid', f'botcom_{timezone.now().timestamp()}')
-    num_media = int(post_data.get('NumMedia', 0) or 0)
-    media_type = post_data.get('MediaContentType0', '') or ''
-    media_url = post_data.get('MediaUrl0', '') or ''
+    msg_body = entrada['msg_body']
+    from_number_respuesta = entrada['from_number_respuesta']
+    num_media = entrada['num_media']
+    media_type = entrada['media_type']
+    media_url = entrada['media_url']
+    telefono_limpio = entrada['telefono_limpio']
+    msg_normalizado = entrada['msg_normalizado']
+    historial_chat = entrada['historial_chat']
+    es_saludo = entrada['es_saludo']
+    cliente_nati = entrada['cliente_nati']
+    sesion_comercial = entrada['sesion_comercial']
+    canal_rag = entrada['canal_rag']
+    bloque_contexto_agro = entrada['bloque_contexto_agro']
+    ctx_agro = entrada['ctx_agro']
 
-    # Evita doble respuesta si Twilio reintenta el mismo webhook.
-    if msg_sid and WhatsappLog.objects.filter(
-        mensaje_id=msg_sid,
-        tipo='INCOMING',
-        agente_usado='BOT_COMERCIAL',
-    ).exists():
-        logger.info("♻️ Bot comercial: webhook duplicado ignorado | sid=%s", msg_sid)
-        return
+    from core.agentes.nati import armar_saludo_inicial, armar_saludo_menu, armar_cliente_ids_rag
 
-    from core.agentes.eventos_ia import set_trace_id
-    set_trace_id()
-
-    if msg_from.startswith('whatsapp:'):
-        msg_from = msg_from.replace('whatsapp:', '')
-    if msg_to.startswith('whatsapp:'):
-        msg_to = msg_to.replace('whatsapp:', '')
-    import re
-    telefono_limpio = re.sub(r'\D', '', msg_from)
-    to_limpio = re.sub(r'\D', '', msg_to)
-    if len(telefono_limpio) == 10:
-        telefono_limpio = f"57{telefono_limpio}"
-
-    from core.agentes.bot_comercial_routing import es_numero_comercial_conocido
-    if (not forzar_canal) and to_limpio and not es_numero_comercial_conocido(to_limpio):
-        logger.info(
-            "Webhook bot comercial ignorado: To=%s no es línea Nat (global/org/sandbox)",
-            to_limpio,
-        )
-        return
-
-    if num_media > 0 and ('audio' in media_type or 'ogg' in media_type):
-        transcripcion = _transcribir_audio_twilio(media_url, media_type=media_type)
-        if transcripcion:
-            msg_body = transcripcion
-        elif not msg_body:
-            msg_body = '[AUDIO_NO_TRANSCRITO]'
-
-    if not msg_body and num_media == 0:
-        logger.info("ℹ️ Bot comercial: webhook sin contenido ignorado | sid=%s", msg_sid)
-        return
-
-    WhatsappLog.objects.create(
-        telefono=telefono_limpio,
-        mensaje=msg_body or f'[MEDIA:{media_type}]',
-        mensaje_id=msg_sid,
-        tipo='INCOMING',
-        es_audio=('audio' in media_type),
-        agente_usado='BOT_COMERCIAL',
-    )
-
-    try:
-        from core.agentes.eventos_ia import emit_webhook_recibido
-        from core.agentes.ai_capabilities import resolver_ai_capability
-
-        if resolver_ai_capability('eventos_ia'):
-            emit_webhook_recibido(
-                mensaje=msg_body or f'[MEDIA:{media_type}]',
-                telefono=telefono_limpio,
-                canal='whatsapp_comercial',
-            )
-    except Exception:
-        pass
-
-    msg_normalizado = re.sub(r'\s+', ' ', (msg_body or '').strip().lower())
-    memoria_turnos = int(getattr(settings, 'BOT_COMERCIAL_MEMORY_TURNOS', 12) or 12)
-    memoria_chars = int(getattr(settings, 'BOT_COMERCIAL_MEMORY_MAX_CHARS', 3600) or 3600)
-    # Sandbox Nat: memoria extendida (sigue donde quedaron)
-    try:
-        from core.models import SandboxCanalSesion
-
-        if SandboxCanalSesion.objects.filter(telefono=telefono_limpio, modo='nat').exists():
-            memoria_turnos = max(memoria_turnos, 28)
-            memoria_chars = max(memoria_chars, 6000)
-    except Exception:
-        pass
-    historial_chat = _bot_comercial_historial_reciente(
-        telefono=telefono_limpio,
-        max_turnos=memoria_turnos,
-        max_chars=memoria_chars,
-    )
-    if historial_chat:
-        logger.info(
-            "🧠 Memoria chat comercial aplicada | telefono=%s | chars=%s",
-            telefono_limpio,
-            len(historial_chat),
-        )
-
-    es_saludo = False
-    try:
-        from core.agentes.nat_diagnostico import mensaje_es_solo_saludo
-
-        es_saludo = mensaje_es_solo_saludo(msg_body)
-    except Exception:
-        es_saludo = bool(
-            re.match(
-                r'^(hola|buenas|buenos dias|buen día|buenas tardes|buenas noches|hey|que tal|qué tal)\b',
-                msg_normalizado,
-            )
-        )
     llevar_entendio = False
-
-    cliente_id_cfg = int(
-        getattr(settings, 'BOT_COMERCIAL_CLIENTE_ID', 0) or 0
-    )
-    canal_rag = str(getattr(settings, 'BOT_COMERCIAL_RAG_CANAL', 'bot_comercial') or 'bot_comercial')
-
-    from core.agentes.nati import armar_saludo_inicial, armar_saludo_menu, armar_cliente_ids_rag, resolver_cliente_desde_numero_whatsapp
-
-    cliente_nati = resolver_cliente_desde_numero_whatsapp(msg_to)
-    if not cliente_nati and cliente_id_cfg:
-        try:
-            cliente_nati = Cliente.objects.filter(id=cliente_id_cfg, activo=True).first()
-        except Exception as e:
-            logger.warning(
-                "Bot comercial: no se pudo cargar Cliente id=%s para Nat: %s",
-                cliente_id_cfg, e,
-            )
-
-    sesion_comercial = _obtener_o_crear_sesion_comercial(
-        telefono=telefono_limpio,
-        cliente=cliente_nati,
-        horas_expira=int(getattr(settings, 'BOT_COMERCIAL_SESSION_HOURS', 4) or 4),
-    )
-
     consulta = msg_body or 'Necesito asesoría agrícola'
     rag_chunks = []
-
-    ctx_agro = None
-    bloque_contexto_agro = _perfil_para_nat(telefono_limpio)
-    try:
-        from core.agentes.ai_capabilities import resolver_ai_capability
-        from core.agentes.contexto_agro import actualizar_contexto_desde_mensaje, formatear_bloque_contexto_para_prompt
-
-        if resolver_ai_capability('nati_structured_context', cliente=cliente_nati):
-            ctx_agro = actualizar_contexto_desde_mensaje(sesion_comercial, msg_body)
-            bloque_contexto_agro = '\n\n'.join(x for x in (bloque_contexto_agro, formatear_bloque_contexto_para_prompt(ctx_agro)) if x)
-    except Exception:
-        pass
-
     routing = None
     # Nat NO usa keywords de cursos (listo/continuar). Solo escapes propios.
     if es_saludo:
