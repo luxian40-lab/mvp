@@ -161,6 +161,32 @@ def _toca(recordatorio, progreso, ahora: datetime) -> bool:
     return True
 
 
+def _codigos_no_reintentar() -> set[str]:
+    acciones = getattr(settings, 'META_ERROR_ACCIONES', {}) or {}
+    return {str(codigo) for codigo, accion in acciones.items() if accion == 'no_reintentar'}
+
+
+def _estudiantes_bloqueados_meta(estudiante_ids: list[int], ahora: datetime) -> set[int]:
+    if not estudiante_ids:
+        return set()
+    dias = int(getattr(settings, 'EKI_RECORDATORIO_DIAS_BLOQUEO_ERROR', 7) or 0)
+    if dias <= 0:
+        return set()
+    codigos = _codigos_no_reintentar()
+    if not codigos:
+        return set()
+    from core.models import WhatsappLog
+
+    return set(
+        WhatsappLog.objects.filter(
+            estudiante_id__in=estudiante_ids,
+            estado__iexact='failed',
+            error_codigo__in=codigos,
+            fecha__gte=ahora - timedelta(days=dias),
+        ).values_list('estudiante_id', flat=True)
+    )
+
+
 def candidatos(recordatorio, ahora: datetime) -> list:
     from core.models import ProgresoEstudiante
 
@@ -174,7 +200,12 @@ def candidatos(recordatorio, ahora: datetime) -> list:
     )
     if recordatorio.grupo_id:
         qs = qs.filter(estudiante__grupos__id=recordatorio.grupo_id)
-    return [p for p in qs.distinct().order_by('id') if _toca(recordatorio, p, ahora)]
+    progresos = list(qs.distinct().order_by('id'))
+    bloqueados = _estudiantes_bloqueados_meta([p.estudiante_id for p in progresos], ahora)
+    return [
+        p for p in progresos
+        if p.estudiante_id not in bloqueados and _toca(recordatorio, p, ahora)
+    ]
 
 
 def _enviar_uno(recordatorio, sender, progreso, ahora: datetime) -> str:

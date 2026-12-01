@@ -300,3 +300,25 @@ class RecordatorioCursoTests(TestCase):
         resultado, sender = self._ejecutar()
         self.assertEqual(resultado['enviados'], 1)
         sender.plantilla.assert_called_once()
+
+    def test_omite_estudiante_con_error_meta_no_reintentar_reciente(self):
+        ana = self._estudiante('573001120021')
+        log = WhatsappLog.objects.create(
+            telefono=ana.telefono, mensaje='template', tipo='SENT', canal='meta',
+            estado='failed', error_codigo='131049', estudiante=ana,
+        )
+        WhatsappLog.objects.filter(pk=log.pk).update(fecha=self.ahora - timedelta(days=2))
+        resultado, sender = self._ejecutar()
+        self.assertEqual(resultado['enviados'], 0)
+        sender.plantilla.assert_not_called()
+
+    def test_vuelve_a_incluir_cuando_vence_ventana_error_meta(self):
+        ana = self._estudiante('573001120022')
+        log = WhatsappLog.objects.create(
+            telefono=ana.telefono, mensaje='template', tipo='SENT', canal='meta',
+            estado='failed', error_codigo='131049', estudiante=ana,
+        )
+        WhatsappLog.objects.filter(pk=log.pk).update(fecha=self.ahora - timedelta(days=10))
+        resultado, sender = self._ejecutar()
+        self.assertEqual(resultado['enviados'], 1)
+        sender.plantilla.assert_called_once()

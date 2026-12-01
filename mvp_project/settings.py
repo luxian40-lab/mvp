@@ -578,6 +578,9 @@ EKI_AVISO_MODULO_DISPONIBLE_ENABLED = os.environ.get('EKI_AVISO_MODULO_DISPONIBL
 EKI_RECORDATORIO_CURSO_ENABLED = os.environ.get('EKI_RECORDATORIO_CURSO_ENABLED', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
+# Días sin reintentar recordatorio tras un error Meta con acción 'no_reintentar'
+# (META_ERROR_ACCIONES: 131026, 131048, 131049; verificados 2026-10-03). 0 = sin bloqueo.
+EKI_RECORDATORIO_DIAS_BLOQUEO_ERROR = int(os.environ.get('EKI_RECORDATORIO_DIAS_BLOQUEO_ERROR', '7') or 0)
 # Apagado: los textos del Formador y el Compañero siguen como antes. Prender después de llenar
 # "A quién va dirigido" en Cliente/Curso.
 EKI_CONTEXTO_PARTICIPANTES_ENABLED = os.environ.get('EKI_CONTEXTO_PARTICIPANTES_ENABLED', 'false').strip().lower() in (
