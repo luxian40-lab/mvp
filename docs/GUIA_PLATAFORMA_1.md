@@ -49,6 +49,19 @@ Un POST de Twilio hacia cualquiera de las dos e164 se ignora igual que antes.
 
 El plan por defecto de quien no tiene uno en Meta es `LINEA_META_PLAN_DEFAULT=curso_asesor` (OP1). En Twilio demo, `LINEA_DEMO_TWILIO_PLAN`, también OP1 si no se cambia.
 
+### Nombres: Meta usa cocina con etiqueta Twilio (R5)
+
+Varios módulos y funciones se llaman `twilio_*` aunque el **producto** salga por Meta Graph. No es que el alumno hable con Twilio: es deuda de nombre. La cocina (URL firmada S3, ContentSid HSM, `RequestValidator`, formateo `whatsapp:+…`) nació con Twilio y sigue ahí; el envío de curso, menú y diploma de producto va por `Sender` / Cloud API.
+
+| Preferido (código nuevo) | Evitar en producto nuevo |
+|--------------------------|--------------------------|
+| `core.canal.envios.enviar_whatsapp` | inventar `core/twilio_*.py` en la raíz de `core` |
+| `core.canal.sandbox_canal` (línea / phone_id) | hardcodear un phone id de una sola línea |
+| `core.lineas.sender.sender_de_linea` | `es_modo_twilio()` para decidir capacidad (usar el perfil: `curso_directo` / `es_solo_cursos`) |
+| `core.canal.twilio_*` solo si el caller habla de verdad a la API Twilio (demo, HSM, firma inbound Twilio) | copiar helpers de Twilio a caminos Meta |
+
+`es_modo_twilio` es un **alias** de `es_solo_cursos` (línea de curso lineal). No significa “el proveedor es Twilio”. Código nuevo: capacidad del perfil, no ese nombre.
+
 ---
 
 ## 3. Planes de la línea Meta
@@ -166,7 +179,7 @@ No es un fallo de entrega tipo `131026`: ese código aparece cuando nosotros esc
 
 ## 10. Complejidad y lecturas
 
-**Freno vivo (29 nov 2026, R0+R1):** `ciclo_mayor` **13**, atajos sueltos **11**. El baseline viejo (208/231) ya no describe el repo. Medir: `python scripts/ratchet_complejidad.py`. Deuda aceptada a propósito: funciones grandes 56 y excepts amplios 941 → se bajan en R2/R7, no subiendo el piso otra vez.
+**Freno vivo (1 dic 2026, R0–R5 local):** `ciclo_mayor` **13**, atajos sueltos **11**, funciones grandes **50**. Medir: `python scripts/ratchet_complejidad.py`. R5: Meta es producto; `twilio_*` en `core.canal` es cocina/legado, no proveedor del alumno.
 
 | Documento | Para qué |
 |-----------|----------|

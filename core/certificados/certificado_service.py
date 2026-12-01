@@ -762,21 +762,11 @@ def enviar_certificado_whatsapp(
     template_variables: dict | None = None,
     tras_plantilla_previo: bool = False,
 ):
-    """
-    Envía el certificado por WhatsApp al estudiante.
+    """Envía el certificado por WhatsApp.
 
-    Camino de producto: Meta Graph (plantilla de imagen en WABA de la línea).
-    Twilio ContentSid ``HX…`` queda aislado como legado / aviso previo hasta
-    apagarlo; no es el camino nuevo de producto.
-
-    Prioridad de modos:
-      0. twilio_content_sid_media → plantilla Twilio CON imagen (legado HX)
-      1. twilio_content_sid / tras_plantilla_previo → texto Twilio + imagen sesión
-      2. plantilla Meta aprobada (vía diploma_meta) → camino principal
-      3. imagen de sesión Meta/Twilio según canal del alumno
-
-    Returns:
-        bool: True si se envió exitosamente
+    Producto: plantilla Meta (diploma_meta). Twilio ``HX…`` es legado.
+    Args legacy: twilio_content_sid_media / twilio_content_sid / tras_plantilla_previo.
+    Returns: True si salió.
     """
     if not certificado.emitido or (not certificado.archivo_pdf and not certificado.archivo_imagen):
         logger.error(f"Certificado {certificado.codigo_verificacion} no está generado")

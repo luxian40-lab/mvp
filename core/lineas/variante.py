@@ -54,7 +54,11 @@ def perfil_de(phone_id: str | None = None) -> PerfilLinea:
 
 
 def es_modo_twilio(phone_id: str | None = None) -> bool:
-    """Misma regla que es_solo_cursos; nombre de producto."""
+    """Alias de ``es_solo_cursos`` (línea de curso lineal).
+
+    No significa «el proveedor es Twilio». Código nuevo: use el perfil
+    (``curso_directo`` / ``es_solo_cursos``), no este nombre (R5).
+    """
     return es_solo_cursos(phone_id)
 
 
