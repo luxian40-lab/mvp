@@ -901,6 +901,14 @@ try:
     ALERTA_TERRITORIAL_MIN_K = int(os.environ.get('ALERTA_TERRITORIAL_MIN_K', '3'))
 except (TypeError, ValueError):
     ALERTA_TERRITORIAL_MIN_K = 3
+# IQ Rural v0: agregados k-anonimizados (calibración admin; sin índice publicado).
+try:
+    EKI_IQ_RURAL_K = int(os.environ.get('EKI_IQ_RURAL_K', '10'))
+except (TypeError, ValueError):
+    EKI_IQ_RURAL_K = 10
+EKI_IQ_RURAL_AGREGADOS_ENABLED = os.environ.get(
+    'EKI_IQ_RURAL_AGREGADOS_ENABLED', 'false'
+).strip().lower() in ('1', 'true', 'yes', 'on')
 # Fase B: clasificador territorial sombra (plagas + empleo). No cambia copy WA.
 SENAL_CLASIFICADOR_ENABLED = os.environ.get(
     'SENAL_CLASIFICADOR_ENABLED', 'true'
