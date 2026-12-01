@@ -93,6 +93,12 @@ app.conf.beat_schedule = {
         'schedule': crontab(hour=8, minute=0, day_of_week='monday'),
         'options': {'expires': 6 * 3600},
     },
+    # P7 resumen diario (tarea no-op si EKI_RESUMEN_DIARIO_ENABLED=false). 03:00 America/Bogota (CELERY_TIMEZONE).
+    'resumen-diario-cursos': {
+        'task': 'core.tasks.resumen_diario_padre',
+        'schedule': crontab(hour=3, minute=0),
+        'options': {'expires': 2 * 3600},
+    },
 }
 
 

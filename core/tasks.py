@@ -63,6 +63,10 @@ from core.tareas.media import (
     encode_paso_modulo_media,
     generar_video_course_engine_async,
 )
+from core.tareas.analitica import (
+    resumen_diario_padre,
+    resumen_diario_cliente,
+)
 
 __all__ = [
     'correlacionar_alertas_territoriales',
@@ -96,4 +100,6 @@ __all__ = [
     'generar_curso_ia_async',
     'encode_paso_modulo_media',
     'generar_video_course_engine_async',
+    'resumen_diario_padre',
+    'resumen_diario_cliente',
 ]

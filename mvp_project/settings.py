@@ -600,6 +600,10 @@ EKI_AVISO_MODULO_DISPONIBLE_ENABLED = os.environ.get('EKI_AVISO_MODULO_DISPONIBL
 EKI_RECORDATORIO_CURSO_ENABLED = os.environ.get('EKI_RECORDATORIO_CURSO_ENABLED', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
+# P7: beat encola resumen a las 03:00; con false las tareas salen sin calcular.
+EKI_RESUMEN_DIARIO_ENABLED = os.environ.get('EKI_RESUMEN_DIARIO_ENABLED', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
 # Días sin reintentar recordatorio tras un error Meta con acción 'no_reintentar'
 # (META_ERROR_ACCIONES: 131026, 131048, 131049; verificados 2026-10-03). 0 = sin bloqueo.
 EKI_RECORDATORIO_DIAS_BLOQUEO_ERROR = int(os.environ.get('EKI_RECORDATORIO_DIAS_BLOQUEO_ERROR', '7') or 0)
@@ -1318,6 +1322,7 @@ CELERY_IMPORTS = [
     'core.tareas.ops',
     'core.tareas.rag',
     'core.tareas.media',
+    'core.tareas.analitica',
 ]
 CELERY_TASK_TRACK_STARTED = True
 # Indexación RAG / XLSX puede superar 5 min; override por env en EB si hace falta.
@@ -1374,6 +1379,8 @@ CELERY_TASK_ROUTES = {
     'core.avisos.tareas.recordatorio_curso': {'queue': 'masivo'},
     'core.tasks.generar_reporte_actividad': {'queue': 'masivo'},
     'core.tasks.enviar_reporte_clientes_semanal': {'queue': 'masivo'},
+    'core.tasks.resumen_diario_padre': {'queue': 'masivo'},
+    'core.tasks.resumen_diario_cliente': {'queue': 'masivo'},
     'core.tasks.indexar_biblioteca_nat_por_id': {'queue': 'rag_index'},
     'core.tasks.indexar_documento_rag_por_id': {'queue': 'rag_index'},
     'core.tasks.procesar_zip_rag_comercial': {'queue': 'rag_index'},
