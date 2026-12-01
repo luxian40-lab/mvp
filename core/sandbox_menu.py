@@ -545,7 +545,14 @@ def _resolver_modo_agentes(decision: SandboxRouteDecision, sesion, body: str) ->
         decision.action = accion
         decision.saludo_entrada = True
         return decision
-    # Texto libre en submenú → re-mostrar opciones
+    # Texto libre con curso abierto vuelve a la clase. Sin curso, la lista.
+    abiertos = importlib.import_module(
+        'core.lineas.principal.cursos',
+    )._abiertos_del_mes
+    if abiertos(decision.telefono_usuario):
+        _set_modo(sesion, MODO_CURSOS)
+        decision.action = 'cursos'
+        return decision
     decision.action = 'show_agentes'
     return decision
 

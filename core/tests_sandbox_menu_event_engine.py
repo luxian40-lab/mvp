@@ -90,7 +90,7 @@ class SandboxMenuTests(TestCase):
         }
         resolver_ruta_sandbox({**base, 'Body': 'agentes'})
         with patch(
-            'core.conversacion.sandbox_menu._abiertos_del_mes',
+            'core.lineas.principal.cursos._abiertos_del_mes',
             return_value=[SimpleNamespace(curso_id=53)],
         ):
             duda = resolver_ruta_sandbox({**base, 'Body': 'no veo el video'})
@@ -113,7 +113,7 @@ class SandboxMenuTests(TestCase):
             with self.subTest(curso_id=curso_id):
                 resolver_ruta_sandbox({**base, 'Body': 'agentes'})
                 with patch(
-                    'core.conversacion.sandbox_menu._abiertos_del_mes',
+                    'core.lineas.principal.cursos._abiertos_del_mes',
                     return_value=[SimpleNamespace(curso_id=curso_id)],
                 ):
                     d = resolver_ruta_sandbox({**base, 'Body': 'continuemos'})
