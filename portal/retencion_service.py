@@ -38,6 +38,42 @@ def _parse_fecha(s: str | None):
         return None
 
 
+def _kpis_agregados_resumen_diario(
+    org,
+    *,
+    curso_id: int | None,
+    grupo_id: int | None,
+    desde: str | None,
+    hasta: str | None,
+) -> dict[str, Any] | None:
+    """KPIs de embudo al cierre del último día; solo curso sin filtros de grupo/fecha."""
+    if not curso_id or grupo_id or desde or hasta:
+        return None
+    from core.analitica.resumen_diario_lectura import (
+        obtener_kpis_curso,
+        resumen_diario_lectura_habilitada,
+    )
+
+    if not resumen_diario_lectura_habilitada():
+        return None
+    return obtener_kpis_curso(org.pk, curso_id)
+
+
+def _embudo_metricas_inscripcion(progreso_qs, kpis_resumen: dict[str, Any] | None) -> tuple[int, int, int]:
+    inscritos = progreso_qs.count()
+    aceptan_datos = progreso_qs.exclude(
+        estudiante__estado_chat__in=ESTADOS_SIN_ONBOARDING
+    ).count()
+    comienzan = progreso_qs.filter(
+        Q(n_mods__gt=0) | Q(fecha_ultimo_avance__isnull=False) | Q(modulo_actual__isnull=False)
+    ).count()
+    if kpis_resumen:
+        inscritos = kpis_resumen['inscritos']
+        aceptan_datos = kpis_resumen['onboarding']
+        comienzan = kpis_resumen['empezaron']
+    return inscritos, aceptan_datos, comienzan
+
+
 def _progreso_qs(org, *, curso_id=None, grupo_id=None, desde=None, hasta=None):
     from core.models import ProgresoEstudiante
 
@@ -272,7 +308,14 @@ def _analitica_retencion_portal_uncached(
         n_mods=Count('modulos_completados', distinct=True),
     )
 
-    inscritos = progreso_qs.count()
+    kpis_resumen = _kpis_agregados_resumen_diario(
+        org,
+        curso_id=curso_id,
+        grupo_id=grupo_id,
+        desde=desde,
+        hasta=hasta,
+    )
+    inscritos, aceptan_datos, comienzan = _embudo_metricas_inscripcion(progreso_qs, kpis_resumen)
     now = timezone.now()
     umbral_activo = now - timedelta(days=max(1, dias_activo))
 
@@ -280,14 +323,6 @@ def _analitica_retencion_portal_uncached(
     ultima_act = _ultima_actividad_por_estudiante(progreso_qs, telefonos)
 
     estudiante_ids = set(progreso_qs.values_list('estudiante_id', flat=True))
-
-    aceptan_datos = progreso_qs.exclude(
-        estudiante__estado_chat__in=ESTADOS_SIN_ONBOARDING
-    ).count()
-
-    comienzan = progreso_qs.filter(
-        Q(n_mods__gt=0) | Q(fecha_ultimo_avance__isnull=False) | Q(modulo_actual__isnull=False)
-    ).count()
 
     completados_curso = progreso_qs.filter(completado=True).count()
 

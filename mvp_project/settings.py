@@ -600,7 +600,7 @@ EKI_AVISO_MODULO_DISPONIBLE_ENABLED = os.environ.get('EKI_AVISO_MODULO_DISPONIBL
 EKI_RECORDATORIO_CURSO_ENABLED = os.environ.get('EKI_RECORDATORIO_CURSO_ENABLED', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
-# P7: beat encola resumen a las 03:00; con false las tareas salen sin calcular.
+# P7: beat escribe y paneles leen ResumenDiarioCurso; con false, tareas no-op y KPIs en vivo.
 EKI_RESUMEN_DIARIO_ENABLED = os.environ.get('EKI_RESUMEN_DIARIO_ENABLED', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
