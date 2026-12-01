@@ -89,6 +89,9 @@ class RadarComandoTests(RadarP0Base):
         texto = self.correr()
 
         self.assertIn(f'p0_linea={LINEA_3} total=2 codigos=131047:1,131049:1', texto)
+        self.assertTrue(texto.startswith('ROJO'))
+        self.assertIn('remedio codigo=131047 ->', texto)
+        self.assertIn('plantilla Utility', texto)
 
     def test_salida_sin_linea_y_sin_errores(self):
         self.envio(linea='', codigo='131053')
