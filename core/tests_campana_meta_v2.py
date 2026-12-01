@@ -6,6 +6,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from core.campanas.campana_meta_v2 import (
+    contar_destinos_cohorte,
     ejecutar_campana_meta_v2,
     marcar_enviando_viejos,
     reclamar,
@@ -132,6 +133,27 @@ class CampanaMetaV2Tests(TestCase):
         self.assertEqual(envio.estado_entrega, 'delivered')
         self.assertIsNotNone(envio.entregado_en)
         self.assertFalse(WhatsappLog.objects.filter(mensaje_id='wamid.entrega').exists())
+
+    @override_settings(META_CAMPANAS_V2_MAX_DESTINOS=2)
+    @patch('core.canal.meta_token.token_invalido', return_value=False)
+    @patch('core.campanas.campana_meta_ritmo.pedir_token', return_value=(True, 0.0))
+    @patch('core.campanas.campana_meta_v2._post', return_value=_ok())
+    def test_tope_cohorte_no_crea_fila_para_destino_extra(self, post, _pedir, _token):
+        luis = self._est('573009992002', 'Luis')
+        carlos = self._est('573009992003', 'Carlos')
+        self.campana.destinatarios.add(luis, carlos)
+        resumen = contar_destinos_cohorte(self.campana)
+        self.assertEqual(resumen['destinos_totales'], 3)
+        self.assertEqual(resumen['destinos_en_cohorte'], 2)
+        resultado = ejecutar_campana_meta_v2(self.campana)
+        self.assertEqual(resultado['destinos_totales'], 3)
+        self.assertEqual(resultado['destinos_en_cohorte'], 2)
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(EnvioCampanaMeta.objects.filter(campana=self.campana).count(), 2)
+        fuera = max(self.ana.id, luis.id, carlos.id)
+        self.assertFalse(
+            EnvioCampanaMeta.objects.filter(campana=self.campana, estudiante_id=fuera).exists(),
+        )
 
     def test_incierto_se_reconcilia_por_opaque(self):
         envio = EnvioCampanaMeta.objects.create(

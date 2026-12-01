@@ -1434,6 +1434,8 @@ HABEAS_TEXTO_VERSION = '2026-10-04'
 META_CAMPANAS_V2_ENABLED = os.environ.get('META_CAMPANAS_V2_ENABLED', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
+# Tope de destinatarios por campaña en v2 (orden estable por id). Verificado 2026-12-01.
+META_CAMPANAS_V2_MAX_DESTINOS = int(os.environ.get('META_CAMPANAS_V2_MAX_DESTINOS', '50') or '50')
 # Códigos de Cloud API según el plan, 2026-10-04. La página de errores no se reabrió ese día.
 META_CODIGOS_REINTENTABLES = ['130429', '131056', '4', '80008', '613']
 META_CODIGOS_ERROR = ['131026', '131048', '131049', '131052', '131053']

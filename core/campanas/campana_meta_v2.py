@@ -51,13 +51,30 @@ def clasificar_respuesta(status: int, data: dict) -> tuple[str, str]:
     return 'ERROR', code or 'desconocido'
 
 
+def _tope_destinos_cohorte() -> int:
+    return max(0, int(getattr(settings, 'META_CAMPANAS_V2_MAX_DESTINOS', 50) or 50))
+
+
+def contar_destinos_cohorte(campana: CampanaMeta) -> dict:
+    """Conteo en seco: total de audiencia vs los que entran en la cohorte v2."""
+    todos = list(_destinatarios(campana))
+    tope = _tope_destinos_cohorte()
+    en_cohorte = sorted(todos, key=lambda est: est.id)[:tope]
+    return {
+        'destinos_totales': len(todos),
+        'destinos_en_cohorte': len(en_cohorte),
+    }
+
+
 def asegurar_pendientes(campana: CampanaMeta) -> None:
     ya = set(
         EnvioCampanaMeta.objects.filter(campana=campana).values_list('estudiante_id', flat=True)
     )
+    tope = _tope_destinos_cohorte()
+    destinos = sorted(_destinatarios(campana), key=lambda est: est.id)[:tope]
     nuevos = [
         EnvioCampanaMeta(campana=campana, estudiante=est, estado='PENDIENTE', respuesta='')
-        for est in _destinatarios(campana)
+        for est in destinos
         if est.id not in ya
     ]
     if nuevos:
@@ -90,12 +107,27 @@ def _omitir(envio, motivo: str) -> None:
     envio.save(update_fields=['estado', 'omitido_motivo'])
 
 
+def _retorno_ejecucion(
+    enviados: int, fallidos: int, omitidos: int, inciertos: int, destinos_cohorte: dict, **extra,
+) -> dict:
+    return {
+        'enviados': enviados,
+        'fallidos': fallidos,
+        'omitidos': omitidos,
+        'inciertos': inciertos,
+        'destinos_totales': destinos_cohorte['destinos_totales'],
+        'destinos_en_cohorte': destinos_cohorte['destinos_en_cohorte'],
+        **extra,
+    }
+
+
 def ejecutar_campana_meta_v2(campana: CampanaMeta) -> dict:
     from core.conversacion.consentimiento_wa import puede_recibir_plantilla
     from core.canal.meta_token import marcar_token_invalido, token_invalido
 
     if not campana_meta_habilitada():
         raise ValueError('Campaña Meta está apagada (EKI_CAMPANA_META_ENABLED).')
+    destinos_cohorte = contar_destinos_cohorte(campana)
     asegurar_pendientes(campana)
     plantilla = campana.plantilla
     phone_id = (campana.phone_number_id or _phone_default()).strip()
@@ -143,13 +175,9 @@ def ejecutar_campana_meta_v2(campana: CampanaMeta) -> dict:
         ok_token, espera = pedir_token(phone_id)
         if not ok_token:
             campana.save(update_fields=['total_enviados', 'ejecutada'])
-            return {
-                'enviados': enviados,
-                'fallidos': fallidos,
-                'omitidos': omitidos,
-                'inciertos': inciertos,
-                'espera': espera,
-            }
+            return _retorno_ejecucion(
+                enviados, fallidos, omitidos, inciertos, destinos_cohorte, espera=espera,
+            )
         if not hueco_destino(marca):
             continue
         token = reclamar(envio.pk)
@@ -230,9 +258,4 @@ def ejecutar_campana_meta_v2(campana: CampanaMeta) -> dict:
     if not quedan:
         campana.ejecutada = True
     campana.save(update_fields=['total_enviados', 'ejecutada'])
-    return {
-        'enviados': enviados,
-        'fallidos': fallidos,
-        'omitidos': omitidos,
-        'inciertos': inciertos,
-    }
+    return _retorno_ejecucion(enviados, fallidos, omitidos, inciertos, destinos_cohorte)
