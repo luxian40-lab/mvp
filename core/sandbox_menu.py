@@ -804,6 +804,11 @@ def dispatch_sandbox_menu(payload: Any) -> str | None:
             logger.exception('sandbox_racha_fail tel=%s', from_tel)
         if _respuesta_ficha(payload, from_tel, body_habeas) == 'handled':
             return 'handled'
+        # Reto final: el flujo del curso atiende el mensaje, no el router de asesoría.
+        from core.lineas.principal.reto_guarda import esta_en_reto_final
+
+        if esta_en_reto_final(from_tel):
+            return None
     decision = resolver_ruta_sandbox(payload)
     from_n = decision.from_number or sandbox_number()
     _, _, body = _extract_from_body(payload)
