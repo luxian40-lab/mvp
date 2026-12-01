@@ -765,12 +765,15 @@ def enviar_certificado_whatsapp(
     """
     Envía el certificado por WhatsApp al estudiante.
 
+    Camino de producto: Meta Graph (plantilla de imagen en WABA de la línea).
+    Twilio ContentSid ``HX…`` queda aislado como legado / aviso previo hasta
+    apagarlo; no es el camino nuevo de producto.
+
     Prioridad de modos:
-      0. twilio_content_sid_media → plantilla aprobada CON imagen en el header
-         (la URL del PNG va como variable). UN solo mensaje business-initiated que
-         entrega el diploma SIN que el estudiante responda. ← modo ideal.
-      1. twilio_content_sid / tras_plantilla_previo → plantilla de texto + imagen de
-         sesión (solo funciona si la ventana de 24 h está abierta).
+      0. twilio_content_sid_media → plantilla Twilio CON imagen (legado HX)
+      1. twilio_content_sid / tras_plantilla_previo → texto Twilio + imagen sesión
+      2. plantilla Meta aprobada (vía diploma_meta) → camino principal
+      3. imagen de sesión Meta/Twilio según canal del alumno
 
     Returns:
         bool: True si se envió exitosamente
