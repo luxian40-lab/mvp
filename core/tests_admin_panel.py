@@ -1,9 +1,14 @@
 """Tests del Panel ejecutivo en Inicio (/admin/)."""
 
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 
 from core.admin_vistas.views_admin_panel import _build_ecosistema, _pct_delta, build_panel_snapshot
+from core.analitica.models_resumen_diario import ResumenDiarioCurso
+from core.analitica.resumen_diario_service import fecha_resumen_ultimo_dia_cerrado
+from core.models import Cliente, Curso, Modulo
 
 
 class PanelSnapshotHelpersTests(SimpleTestCase):
@@ -183,6 +188,49 @@ class PanelViewTests(TestCase):
         snap = build_panel_snapshot(force=True)
         camp_kpi = next(k for k in snap["kpis"] if k["label"] == "Campañas")
         self.assertEqual(camp_kpi["note"], "1 en 7d")
+
+
+@override_settings(
+    ALLOWED_HOSTS=["testserver", "localhost", "127.0.0.1", "admin.eki.technology"],
+)
+class PanelResumenDiarioTests(TestCase):
+    def setUp(self):
+        self.cli = Cliente.objects.create(
+            nombre='Panel Resumen Org',
+            contacto_principal='A',
+            email='panelres@test.com',
+            telefono='573009910001',
+            activo=True,
+        )
+        self.curso = Curso.objects.create(nombre='Curso Panel', cliente=self.cli, activo=True)
+        Modulo.objects.create(curso=self.curso, numero=1, titulo='M1', descripcion='', contenido='c')
+        self.fecha = fecha_resumen_ultimo_dia_cerrado()
+
+    @override_settings(EKI_RESUMEN_DIARIO_ENABLED=False)
+    def test_inicio_flag_off_no_consulta_resumen(self):
+        with patch.object(ResumenDiarioCurso.objects, 'filter', wraps=ResumenDiarioCurso.objects.filter) as m:
+            snap = build_panel_snapshot(force=True)
+            m.assert_not_called()
+        est = next(k for k in snap['kpis'] if k['label'] == 'Estudiantes activos')
+        self.assertIn('activos 7d', est['note'])
+
+    @override_settings(EKI_RESUMEN_DIARIO_ENABLED=True)
+    def test_inicio_flag_on_nota_kpi_desde_resumen(self):
+        ResumenDiarioCurso.objects.create(
+            fecha=self.fecha,
+            cliente=self.cli,
+            curso=self.curso,
+            inscritos=55,
+            mensajes_entrantes=4,
+            mensajes_salientes=6,
+            certificados=2,
+        )
+        snap = build_panel_snapshot(force=True)
+        est = next(k for k in snap['kpis'] if k['label'] == 'Estudiantes activos')
+        self.assertIn('55 inscritos', est['note'])
+        self.assertIn('10 mensajes día', est['note'])
+        certs = next(k for k in snap['kpis'] if k['label'] == 'Certificados')
+        self.assertEqual(certs['note'], '2 cert. día cerrado')
 
 
 class AdminTonesCssTests(SimpleTestCase):

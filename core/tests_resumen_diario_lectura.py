@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 from django.test import TestCase, override_settings
 
 from core.analitica.models_resumen_diario import ResumenDiarioCurso
-from core.analitica.resumen_diario_lectura import obtener_kpis_curso
+from core.analitica.resumen_diario_lectura import obtener_kpis_curso, obtener_kpis_panel_agregado
 from core.analitica.resumen_diario_service import fecha_resumen_ultimo_dia_cerrado
 from core.models import Cliente, Curso, Modulo
 from portal.retencion_service import analitica_retencion_portal
@@ -73,3 +73,35 @@ class ResumenDiarioLecturaTests(TestCase):
         data = analitica_retencion_portal(self.cli, curso_id=self.curso.pk, force=True)
         self.assertEqual(data['kpis']['inscritos'], 99)
         self.assertEqual(data['embudo'][0]['cantidad'], 99)
+
+    @override_settings(EKI_RESUMEN_DIARIO_ENABLED=False)
+    def test_panel_agregado_flag_off_sin_consulta(self):
+        self.assertIsNone(obtener_kpis_panel_agregado())
+        with patch.object(ResumenDiarioCurso.objects, 'filter', wraps=ResumenDiarioCurso.objects.filter) as m:
+            self.assertIsNone(obtener_kpis_panel_agregado())
+            m.assert_not_called()
+
+    @override_settings(EKI_RESUMEN_DIARIO_ENABLED=True)
+    def test_panel_agregado_flag_on_suma_fila(self):
+        ResumenDiarioCurso.objects.create(
+            fecha=self.fecha,
+            cliente=self.cli,
+            curso=self.curso,
+            inscritos=12,
+            mensajes_entrantes=3,
+            mensajes_salientes=2,
+            certificados=1,
+        )
+        kpis = obtener_kpis_panel_agregado(fecha=self.fecha)
+        self.assertEqual(kpis['fuente'], 'resumen')
+        self.assertEqual(kpis['inscritos'], 12)
+        self.assertEqual(kpis['mensajes_entrantes'], 3)
+        self.assertEqual(kpis['mensajes_salientes'], 2)
+        self.assertEqual(kpis['certificados_dia'], 1)
+
+    @override_settings(EKI_RESUMEN_DIARIO_ENABLED=True)
+    @patch('core.tareas.analitica.resumen_diario_cliente')
+    def test_panel_agregado_sin_fila_vivo_y_delay(self, task_mock: MagicMock):
+        kpis = obtener_kpis_panel_agregado(fecha=self.fecha)
+        self.assertEqual(kpis['fuente'], 'vivo')
+        task_mock.delay.assert_called_with(self.cli.pk, self.fecha.isoformat())

@@ -72,6 +72,32 @@ def _avg_avance_pct() -> float:
     return (sum(rows) / len(rows)) * 100.0
 
 
+def _panel_notas_y_gasto_resumen(
+    *,
+    nota_est_live: str,
+    nota_certs_live: str | None,
+    gasto_llm: dict,
+) -> tuple[str, str | None, dict]:
+    """Notas de KPI Inicio y gasto LLM cuando EKI_RESUMEN_DIARIO_ENABLED está ON."""
+    from core.analitica.resumen_diario_lectura import obtener_kpis_panel_agregado
+
+    kpis_resumen = obtener_kpis_panel_agregado()
+    if not kpis_resumen:
+        return nota_est_live, nota_certs_live, gasto_llm
+    mensajes_dia = int(kpis_resumen.get('mensajes_entrantes') or 0) + int(
+        kpis_resumen.get('mensajes_salientes') or 0
+    )
+    est_note = (
+        f'{kpis_resumen["inscritos"]} inscritos · {mensajes_dia} mensajes día '
+        f'{kpis_resumen["fecha"]}'
+    )
+    certs_note = f'{kpis_resumen["certificados_dia"]} cert. día cerrado'
+    llm_usd = kpis_resumen.get('llm_costo_usd') or 0
+    if llm_usd:
+        gasto_llm = {**gasto_llm, 'hoy': f'{float(llm_usd):.4f}', 'fuente_resumen': True}
+    return est_note, certs_note, gasto_llm
+
+
 def _gasto_llm_panel() -> dict:
     """Gasto estimado. Si la tabla aún no existe, el panel sigue."""
     try:
@@ -109,8 +135,30 @@ def build_panel_snapshot(*, force: bool = False) -> dict[str, Any]:
         if cached:
             return cached
     snap = _build_panel_snapshot_uncached()
+    _aplicar_kpis_resumen_inicio(snap)
     cache.set(cache_key, snap, 45)
     return snap
+
+
+def _aplicar_kpis_resumen_inicio(snap: dict[str, Any]) -> None:
+    """Sobreescribe notas de KPI y gasto LLM si el resumen diario está habilitado."""
+    kpis = snap.get('kpis') or []
+    est = next((k for k in kpis if k.get('label') == 'Estudiantes activos'), None)
+    certs = next((k for k in kpis if k.get('label') == 'Certificados'), None)
+    if not est or not certs:
+        return
+    gasto_llm = snap.get('gasto_llm') or {}
+    est_note, certs_note, gasto_out = _panel_notas_y_gasto_resumen(
+        nota_est_live=est.get('note') or '',
+        nota_certs_live=certs.get('note'),
+        gasto_llm=gasto_llm,
+    )
+    if est_note != est.get('note'):
+        est['note'] = est_note
+    if certs_note != certs.get('note'):
+        certs['note'] = certs_note
+    if gasto_out != gasto_llm:
+        snap['gasto_llm'] = gasto_out
 
 
 def unfold_dashboard_callback(request, context):
