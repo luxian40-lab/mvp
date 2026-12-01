@@ -345,6 +345,17 @@ META_ERROR_ACCIONES = {
     '131053': 'media_fallida',
     '190': 'token_invalido',
 }
+# Inventario de trabados (corte T0, solo lectura). Ventana de 24 h de Meta: verificada el 30-nov-2026.
+# Los códigos son los que enumera el plan (Corte T). Los "1320xx" de media no se listan aún:
+# no hay un catálogo verificado en el repo (el runbook citado en el plan no está en main).
+TRABADOS_LOCK_LECCION_SEG = int(os.environ.get('TRABADOS_LOCK_LECCION_SEG', '90'))
+TRABADOS_PENDING_HORAS = int(os.environ.get('TRABADOS_PENDING_HORAS', '2'))
+TRABADOS_VENTANA_HORAS = int(os.environ.get('TRABADOS_VENTANA_HORAS', '23'))
+TRABADOS_CODIGOS_META_P0 = frozenset(
+    c.strip() for c in os.environ.get(
+        'TRABADOS_CODIGOS_META_P0', '131047,131042,131049,131052,131053',
+    ).split(',') if c.strip()
+)
 WHATSAPP_TOKEN = os.environ.get('WHATSAPP_TOKEN', '')  # Access Token de Meta
 WHATSAPP_PHONE_ID = os.environ.get('WHATSAPP_PHONE_ID', '')  # Phone Number ID
 # Segunda línea de la misma app. Vacío = solo la principal. La respuesta sale por el número al que escribieron.
