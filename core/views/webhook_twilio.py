@@ -1,6 +1,5 @@
 import logging
 
-from django.conf import settings
 from django.utils import timezone
 
 from ..models import Estudiante, WhatsappLog
@@ -495,34 +494,11 @@ def _procesar_twilio_webhook_cuerpo(post_data):
         envio_comun.enviar(Contexto(estudiante, None, msg_from, telefono_limpio, texto_respuesta=texto_respuesta))
     
     except Exception as e:
-        print(f"❌ Error en _procesar_twilio_webhook: {str(e)}")
-        import traceback
-        traceback.print_exc()
-        
-        # ============================================================
-        # SAFETY NET: Siempre enviar ALGO al usuario, nunca quedar mudo
-        # ============================================================
-        try:
-            msg_from_fallback = post_data.get('From', '')
-            if msg_from_fallback:
-                from twilio.rest import Client
-                account_sid = getattr(settings, 'TWILIO_ACCOUNT_SID', '')
-                auth_token = getattr(settings, 'TWILIO_AUTH_TOKEN', '')
-                twilio_number = getattr(settings, 'TWILIO_PHONE_NUMBER', 'whatsapp:+573202948806')
-                twilio_number = str(twilio_number).strip()
-                
-                if account_sid and auth_token:
-                    client = Client(account_sid, auth_token)
-                    destino = f'whatsapp:{msg_from_fallback}' if not msg_from_fallback.startswith('whatsapp:') else msg_from_fallback
-                    destino = str(destino).strip()
-                    client.messages.create(
-                        body="⚠️ Tuvimos un problema técnico momentáneo. Por favor vuelve a escribir tu mensaje para continuar.",
-                        from_=twilio_number,
-                        to=destino
-                    )
-                    print(f"✅ Safety net: mensaje de error enviado a {destino}")
-        except Exception as fallback_err:
-            print(f"❌ Safety net también falló: {fallback_err}")
+        logger.exception('Error en _procesar_twilio_webhook: %s', e)
+        # SAFETY NET: siempre avisar; Meta sale por Graph (T6), Twilio legado por Client.
+        from core.canal.safety_net_wa import enviar_safety_net
+
+        enviar_safety_net(post_data, e)
     finally:
         soltar_turno_entrega_actual()
         cerrar_retencion_turno(_turno_token)
