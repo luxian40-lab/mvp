@@ -20,6 +20,7 @@ def manejar(contexto: Contexto) -> Respuesta | None:
     # ============================================================
     from core.conversacion.correccion_datos import (
         construir_menu_principal_texto,
+        es_comando_correccion,
         es_keyword_correccion,
         es_keyword_menu,
         estudiante_en_flujo_correccion,
@@ -69,7 +70,17 @@ def manejar(contexto: Contexto) -> Respuesta | None:
             enviar_respuesta_turno(msg_from, texto_respuesta, agente='correccion')
             return CORTAR
 
-        if es_keyword_correccion(texto_norm):
+        # Dentro de un reto, la respuesta libre del estudiante puede contener
+        # "corregir" o "modificar" sin ser un pedido de corrección: solo abren el
+        # flujo las frases exactas. Fuera de reto, el comportamiento no cambia.
+        en_reto = (
+            estudiante.estado_onboarding == 'esperando_respuesta_reto'
+            or (estudiante.contexto_temporal or {}).get('tipo') == 'reto_facilitador'
+        )
+        abre_correccion = (
+            es_comando_correccion(texto_norm) if en_reto else es_keyword_correccion(texto_norm)
+        )
+        if abre_correccion:
             texto_respuesta = iniciar_flujo_correccion(estudiante)
             enviar_respuesta_turno(msg_from, texto_respuesta, agente='correccion')
             return CORTAR

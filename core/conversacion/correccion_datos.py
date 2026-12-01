@@ -43,6 +43,22 @@ def es_keyword_correccion(texto_norm: str) -> bool:
     return any(k in texto_norm for k in KEYWORDS_CORRECCION)
 
 
+# Frases exactas que abren la corrección mientras el estudiante responde un reto.
+# Una respuesta libre que contiene "corregir" o "modificar" no debe abrir el flujo.
+COMANDOS_CORRECCION_EXACTOS = frozenset({
+    "corregir datos",
+    "corregir mis datos",
+    "modificar datos",
+    "cambiar datos",
+    "editar datos",
+    "actualizar datos",
+})
+
+
+def es_comando_correccion(texto_norm: str) -> bool:
+    return texto_norm in COMANDOS_CORRECCION_EXACTOS
+
+
 def construir_menu_principal_texto(estudiante) -> str:
     from core.conversacion.flujo_whatsapp_b2b import es_estudiante_b2b, texto_ayuda_comandos
 
