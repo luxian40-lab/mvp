@@ -9,9 +9,38 @@ notas 1–6 de la semana son amarillo.
 """
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.utils import timezone
+
+SIN_LINEA = 'sin_linea'
+
+
+def p0_por_linea(desde):
+    """Errores Meta de la lista P0 desde `desde`, por línea (`phone_id`). Solo lectura.
+
+    Devuelve (por_linea, sin_linea): por_linea = {phone_id: {codigo: n}},
+    sin_linea = {codigo: n} para errores sin `phone_id`.
+    """
+    from core.models import WhatsappLog
+
+    codigos = sorted(settings.TRABADOS_CODIGOS_META_P0)
+    filas = (
+        WhatsappLog.objects.filter(
+            tipo='SENT', fecha__gte=desde, error_codigo__in=codigos,
+        )
+        .values('phone_id', 'error_codigo')
+        .annotate(n=Count('id'))
+        .order_by('phone_id', 'error_codigo')
+    )
+    por_linea, sin_linea = {}, {}
+    for fila in filas:
+        if fila['phone_id']:
+            por_linea.setdefault(fila['phone_id'], {})[fila['error_codigo']] = fila['n']
+        else:
+            sin_linea[fila['error_codigo']] = fila['n']
+    return por_linea, sin_linea
 
 
 class Command(BaseCommand):
@@ -56,3 +85,14 @@ class Command(BaseCommand):
         self.stdout.write(f'pending_viejos_24h={pending}')
         self.stdout.write(f'habeas_espera={habeas}')
         self.stdout.write(f'detractores_7d={detractores}')
+        self._escribir_p0_por_linea(desde)
+
+    def _escribir_p0_por_linea(self, desde):
+        por_linea, sin_linea = p0_por_linea(desde)
+        for linea in sorted(por_linea):
+            detalle = ','.join(f'{c}:{n}' for c, n in sorted(por_linea[linea].items()))
+            total = sum(por_linea[linea].values())
+            self.stdout.write(f'p0_linea={linea} total={total} codigos={detalle}')
+        if sin_linea:
+            detalle = ','.join(f'{c}:{n}' for c, n in sorted(sin_linea.items()))
+            self.stdout.write(f'p0_{SIN_LINEA} total={sum(sin_linea.values())} codigos={detalle}')
