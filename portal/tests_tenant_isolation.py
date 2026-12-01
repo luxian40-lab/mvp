@@ -38,6 +38,8 @@ from core.analitica.models_extras import GrupoEstudiantes
 from formulario.models import FichaGEI
 from portal.middleware import PORTAL_SESSION_KEY
 from portal.models import PortalUsuario
+from studio.cuenta_service import STUDIO_EST_SESSION_KEY
+from studio.models import ItemCarritoStudio, PublicacionStudio
 
 _PARAM = re.compile(r'<(?:[^:>]+:)?([^>]+)>')
 _MARCA = 'ZZB-'
@@ -191,6 +193,7 @@ class AislamientoPortalTests(TestCase):
             'item_id': self.biblio_b.pk,
             'run_id': 'ZZB-RUN',
             'tarea_id': self.tarea_b.pk,
+            'bloque_id': self.sec_b.pk,
             'uidb64': urlsafe_base64_encode(force_bytes(user_b.pk)),
             'token': default_token_generator.make_token(user_b),
         }
@@ -304,3 +307,57 @@ class AislamientoPortalTests(TestCase):
         self.assertNotIn(_TEL_B, cuerpo)
         self.assertNotIn(_CEDULA_B, cuerpo)
         self.assertIn('****0001', cuerpo)
+
+    def test_exports_con_filtros_de_b_no_muestran_marcadores(self):
+        """CSV/XLSX vía query params con curso/grupo de B no debe filtrar datos de B."""
+        http = self._entrar('admin')
+        consultas = (
+            f'/portal/certificados/?export=csv&curso={self.curso_b.pk}',
+            f'/portal/gei/exportar/?curso={self.curso_b.pk}',
+            f'/portal/estudiantes/exportar/?curso={self.curso_b.pk}&sin_modulo=1',
+            f'/portal/estudiantes/exportar/avance/?curso={self.curso_b.pk}&grupo={self.grupo_b.pk}',
+        )
+        for url in consultas:
+            resp = http.get(url)
+            if resp.status_code in (403, 404):
+                self.assertNotIn(_MARCA, _texto(resp), url)
+                continue
+            self.assertNotIn(_MARCA, _texto(resp), url)
+
+    def test_studio_b2b_curso_b_no_aparece_ni_inscribe(self):
+        """Studio marketplace no expone cursos B2B (cliente≠null) aunque se conozca el id."""
+        pub_b = PublicacionStudio.objects.create(curso=self.curso_b, precio_cop=0)
+        http = Client()
+        catalogo = http.get('/studio/cursos/')
+        self.assertNotIn(_MARCA, _texto(catalogo))
+        session = http.session
+        session[STUDIO_EST_SESSION_KEY] = self.est_a.pk
+        session.save()
+        resp = http.post(f'/studio/inscribir/{self.curso_b.pk}/')
+        self.assertNotIn(_MARCA, _texto(resp))
+        self.assertFalse(
+            ProgresoEstudiante.objects.filter(
+                estudiante=self.est_a, curso=self.curso_b,
+            ).exists(),
+        )
+        http_cuenta = Client()
+        from studio.cuenta_service import CUENTA_AULA_SESSION_KEY, registrar_cuenta_aula
+
+        cuenta, err = registrar_cuenta_aula(
+            email='iso-studio-a@test.com',
+            password='pass1234',
+            nombre='Iso A',
+        )
+        self.assertIsNone(err)
+        http_cuenta.session[CUENTA_AULA_SESSION_KEY] = cuenta.pk
+        http_cuenta.session.save()
+        carrito = http_cuenta.post(
+            f'/studio/carrito/agregar/{pub_b.pk}/',
+            data={'next': '/studio/cursos/'},
+        )
+        self.assertNotIn(_MARCA, _texto(carrito))
+        self.assertFalse(
+            ItemCarritoStudio.objects.filter(
+                carrito__cuenta=cuenta, publicacion_id=pub_b.pk,
+            ).exists(),
+        )
