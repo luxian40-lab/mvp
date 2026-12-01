@@ -334,6 +334,9 @@ META_ERROR_BACKOFF_SEGUNDOS = int(os.environ.get('META_ERROR_BACKOFF_SEGUNDOS', 
 WHATSAPP_AUDIO_MAX_BYTES = int(os.environ.get('WHATSAPP_AUDIO_MAX_BYTES', str(16 * 1024 * 1024)))
 WHATSAPP_IMAGE_MAX_BYTES = int(os.environ.get('WHATSAPP_IMAGE_MAX_BYTES', str(5 * 1024 * 1024)))
 WHATSAPP_VIDEO_MAX_BYTES = int(os.environ.get('WHATSAPP_VIDEO_MAX_BYTES', str(16 * 1024 * 1024)))
+# Acciones por código de error Meta (Cloud API). Familias del Corte M
+# (plan estabilización, 1-dic-2026). Códigos nuevos de M1 verificados contra
+# la tabla de familias del plan el 2026-12-01; umbrales no van fijos aquí.
 META_ERROR_ACCIONES = {
     '130429': 'reintentar',
     '131056': 'reintentar',
@@ -341,8 +344,16 @@ META_ERROR_ACCIONES = {
     '131026': 'no_reintentar',
     '131048': 'no_reintentar',
     '131049': 'no_reintentar',
+    '131050': 'no_reintentar',  # M1: opt-out / usuario bloqueó
+    '130403': 'no_reintentar',  # M1: bloqueo / elegibilidad
     '131052': 'media_fallida',
     '131053': 'media_fallida',
+    '131042': 'pausar_cuenta',  # M1: billing / pago de la WABA
+    '132000': 'plantilla_fallida',  # M1: plantilla
+    '132001': 'plantilla_fallida',  # M1: plantilla no APPROVED / inexistente
+    '132012': 'plantilla_fallida',
+    '132015': 'plantilla_fallida',
+    '132016': 'plantilla_fallida',
     '190': 'token_invalido',
 }
 # Inventario de trabados (corte T0, solo lectura). Ventana de 24 h de Meta: verificada el 30-nov-2026.
