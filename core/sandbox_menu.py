@@ -465,12 +465,22 @@ def _derivar_pregunta_asesoria(decision: SandboxRouteDecision, sesion, body: str
 
 
 def _ruta_asesoria(decision: SandboxRouteDecision, sesion, body: str) -> SandboxRouteDecision:
+    # Continuemos/continuar con curso abierto vuelve a la clase (T4).
+    # Sin esto, el texto caía a derivar/lista y el alumno no salía de asesoría.
+    t = (body or '').strip().lower()
+    if t in ('continuemos', 'continuar'):
+        abiertos = importlib.import_module(
+            'core.lineas.principal.cursos',
+        )._abiertos_del_mes
+        if abiertos(decision.telefono_usuario):
+            _set_modo(sesion, MODO_CURSOS)
+            decision.action = 'cursos'
+            return decision
     eleccion_ag = _normalizar_eleccion_agentes(body)
     if eleccion_ag == 'menu':
         _set_modo(sesion, MODO_MENU)
         decision.action = 'show_menu'
         return decision
-    t = (body or '').strip().lower()
     if t in PALABRAS_LISTA_AGENTES:
         _set_modo(sesion, MODO_AGENTES)
         decision.action = 'show_agentes'
