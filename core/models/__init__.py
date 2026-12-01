@@ -100,6 +100,7 @@ from core.analitica.models_notas import NotaEstudiante
 # ========== AUDITORÍA ==========
 # Importar modelos de auditoría desde archivo separado
 from core.analitica.models_audit import AuditLog
+from core.analitica.models_resumen_diario import ResumenDiarioCurso  # noqa: F401 — migraciones core
 
 # ========== NUEVAS FUNCIONALIDADES ==========
 # Importar modelos adicionales
