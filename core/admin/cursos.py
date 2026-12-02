@@ -998,15 +998,41 @@ class CursoAdmin(admin.ModelAdmin):
         )
         return None
 
-    @admin.action(description='✅ Activar cursos seleccionados')
-    def activar_cursos(self, request, queryset):
-        count = queryset.update(activo=True)
-        self.message_user(request, f"✅ {count} curso(s) activado(s)")
+    def _confirmar_activo_cursos(self, request, queryset, *, activar: bool):
+        from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
+        from django.template.response import TemplateResponse
 
-    @admin.action(description='❌ Desactivar cursos seleccionados')
+        action = 'activar_cursos' if activar else 'desactivar_cursos'
+        if request.POST.get('post') != 'yes':
+            return TemplateResponse(
+                request,
+                'admin/core/curso/activar_desactivar_confirm.html',
+                {
+                    **self.admin_site.each_context(request),
+                    'title': 'Activar cursos' if activar else 'Desactivar cursos',
+                    'activar': activar,
+                    'cursos': list(queryset),
+                    'queryset': queryset,
+                    'action_name': action,
+                    'action_checkbox_name': ACTION_CHECKBOX_NAME,
+                    'cancel_url': reverse('admin:core_curso_changelist'),
+                    'opts': self.model._meta,
+                },
+            )
+        count = queryset.update(activo=activar)
+        if activar:
+            self.message_user(request, f'{count} curso(s) activado(s).')
+        else:
+            self.message_user(request, f'{count} curso(s) desactivado(s).')
+        return None
+
+    @admin.action(description='Activar cursos seleccionados')
+    def activar_cursos(self, request, queryset):
+        return self._confirmar_activo_cursos(request, queryset, activar=True)
+
+    @admin.action(description='Desactivar cursos seleccionados')
     def desactivar_cursos(self, request, queryset):
-        count = queryset.update(activo=False)
-        self.message_user(request, f"❌ {count} curso(s) desactivado(s)")
+        return self._confirmar_activo_cursos(request, queryset, activar=False)
 
     @admin.action(description='📋 Copiar a otro cliente…')
     def copiar_a_otro_cliente(self, request, queryset):

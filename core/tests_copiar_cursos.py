@@ -87,3 +87,81 @@ class CopiarAnalyticsAdminConfirmTests(TestCase):
                 nombre__icontains='Crea y Vende',
             ).exists()
         )
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class ActivarDesactivarCursoConfirmTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_superuser(
+            username='qa_activo_curso',
+            email='qa_activo_curso@example.com',
+            password='test-pass-activo',
+        )
+        self.client = Client()
+        self.client.force_login(self.user)
+        org = Cliente.objects.create(nombre='OrgAct', nit='800100300-9', activo=True)
+        self.curso = Curso.objects.create(
+            nombre='Curso pausa', cliente=org, descripcion='D', activo=True,
+        )
+
+    def _post(self, action, *, post_yes=False):
+        data = {
+            'action': action,
+            ACTION_CHECKBOX_NAME: str(self.curso.pk),
+        }
+        if post_yes:
+            data['post'] = 'yes'
+        return self.client.post(reverse('admin:core_curso_changelist'), data)
+
+    def test_desactivar_pide_confirmacion(self):
+        resp = self._post('desactivar_cursos')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Desactivar cursos')
+        self.curso.refresh_from_db()
+        self.assertTrue(self.curso.activo)
+
+    def test_desactivar_confirmado(self):
+        resp = self._post('desactivar_cursos', post_yes=True)
+        self.assertEqual(resp.status_code, 302)
+        self.curso.refresh_from_db()
+        self.assertFalse(self.curso.activo)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class ActivarDesactivarCursoConfirmTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_superuser(
+            username='qa_activo_curso',
+            email='qa_activo_curso@example.com',
+            password='test-pass-activo',
+        )
+        self.client = Client()
+        self.client.force_login(self.user)
+        org = Cliente.objects.create(nombre='OrgAct', nit='800100300-9', activo=True)
+        self.curso = Curso.objects.create(
+            nombre='Curso pausa', cliente=org, descripcion='D', activo=True,
+        )
+
+    def _post(self, action, *, post_yes=False):
+        data = {
+            'action': action,
+            ACTION_CHECKBOX_NAME: str(self.curso.pk),
+        }
+        if post_yes:
+            data['post'] = 'yes'
+        return self.client.post(reverse('admin:core_curso_changelist'), data)
+
+    def test_desactivar_pide_confirmacion(self):
+        resp = self._post('desactivar_cursos')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Desactivar cursos')
+        self.curso.refresh_from_db()
+        self.assertTrue(self.curso.activo)
+
+    def test_desactivar_confirmado(self):
+        resp = self._post('desactivar_cursos', post_yes=True)
+        self.assertEqual(resp.status_code, 302)
+        self.curso.refresh_from_db()
+        self.assertFalse(self.curso.activo)

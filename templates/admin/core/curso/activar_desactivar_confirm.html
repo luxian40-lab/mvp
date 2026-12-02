@@ -1,0 +1,29 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<h1>{% if activar %}Activar{% else %}Desactivar{% endif %} cursos</h1>
+<p>
+  {% if activar %}
+  Los cursos pasarán a <strong>activo</strong> (visibles / elegibles según el resto de flags).
+  {% else %}
+  Los cursos quedarán <strong>inactivos</strong>. No borra módulos ni progreso; puede ocultarlos del catálogo.
+  {% endif %}
+</p>
+<p>Afecta a <strong>{{ cursos|length }}</strong> curso(s):</p>
+<ul>
+  {% for c in cursos %}
+  <li>{{ c.nombre }} (id={{ c.pk }}) — org: {{ c.cliente }}</li>
+  {% endfor %}
+</ul>
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="{{ action_name }}">
+  <input type="hidden" name="post" value="yes">
+  {% for obj in queryset %}
+  <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
+  {% endfor %}
+  <input type="submit" value="{% if activar %}Sí, activar{% else %}Sí, desactivar{% endif %}" class="default">
+  <a href="{{ cancel_url }}" class="button cancel-link">Cancelar</a>
+</form>
+{% endblock %}
