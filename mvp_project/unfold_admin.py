@@ -169,7 +169,7 @@ UNFOLD = {
         {
             "icon": "campaign",
             "title": _("Campañas"),
-            "link": reverse_lazy("admin:core_campana_changelist"),
+            "link": reverse_lazy("admin:core_campanameta_changelist"),
         },
         {
             "icon": "storefront",
