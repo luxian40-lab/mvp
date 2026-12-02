@@ -37,8 +37,8 @@ Fuera de A3 código: webhook, motor de conversación, flags de línea/campaña, 
 | # | Decisión | Tipo | Por qué |
 |---|---|---|---|
 | **P0-1** | Confirmación en acciones peligrosas de curso. **Hecho:** `copiar_a_analytics_pruebas`, `activar_cursos` / `desactivar_cursos`. **OK previo:** `migrar_cohorte`, `copiar_a_otro_cliente` (redirige a `/admin/copiar-curso/`). | Acción / confirmación | Mueve o duplica cohortes; error de ops = datos cruzados entre orgs. |
-| **P0-2** | Distinguir en UI **Module Builder** vs **Constructor oficial** vs ficha clásica (flags apagados). | Renombrar / copy | Tres caminos confunden al crecer el equipo. |
-| **P0-3** | Al primer cambio de código A3, **partir `cursos.py` (R6)** empezando por acciones de publicación o `ModuloAdmin`, no el listado CRM entero. | Partir archivo | Mantenibilidad; misma regla que A2. |
+| **P0-2** | Distinguir en UI **Module Builder** vs **Constructor oficial** vs ficha clásica. | Renombrar / copy | **Hecho en tip:** ficha curso «Constructor oficial (recomendado)»; listado módulo «Builder legado» / Module Builder (legado). Flags siguen apagados. |
+| **P0-3** | Al tocar código A3, **partir `cursos.py` (R6)** empezando por acciones de publicación o `ModuloAdmin`. | Partir archivo | **Siguiente código:** extracto R6 (p. ej. `curso_acciones_activo.py`) — los confirms P0-1 aún viven en el monolito. |
 
 ## Qué no tocar en A3 (doc)
 
