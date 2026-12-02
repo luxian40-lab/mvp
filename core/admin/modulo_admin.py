@@ -1,11 +1,13 @@
 """Administración de módulos (R6, extraído de cursos.py)."""
 from core.admin._common import *  # noqa: F401,F403
 from core.admin.cursos import (
+    aplicar_clase_simple_desde_form,
+    sembrar_plantilla_modulo,
+)
+from core.admin.modulo_inlines import (
     ModuloAdminForm,
     PasoModuloInline,
     SeccionModuloInline,
-    aplicar_clase_simple_desde_form,
-    sembrar_plantilla_modulo,
 )
 from core.curso.orden_bloques import (
     intercambiar_orden,
