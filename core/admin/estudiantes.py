@@ -2216,20 +2216,54 @@ class EstudianteAdmin(admin.ModelAdmin):
         if errores:
             self.message_user(request, f"⚠️ {total - errores} eliminados, {errores} con error", level=messages.WARNING)
 
+    @admin.action(description='🗑️ Eliminar seleccionados (irreversible)')
     def eliminar_estudiantes_seguro(self, request, queryset):
-        """Eliminar estudiantes seleccionados con limpieza de datos relacionados"""
-        total = queryset.count()
-        errores = 0
-        for estudiante in queryset:
-            try:
-                self.delete_model(request, estudiante)
-            except Exception as e:
-                errores += 1
-        if errores == 0:
-            self.message_user(request, f"✅ {total} estudiante(s) eliminado(s) correctamente", level=messages.SUCCESS)
-        else:
-            self.message_user(request, f"⚠️ {total - errores} eliminados, {errores} con error", level=messages.WARNING)
-    eliminar_estudiantes_seguro.short_description = "🗑️ Eliminar estudiantes (seguro)"
+        """Elimina estudiantes seleccionados tras confirmación con tecleo ELIMINAR."""
+        if request.POST.get('aplicar') == '1':
+            confirm = (request.POST.get('confirmacion') or '').strip()
+            ids = request.POST.getlist(helpers.ACTION_CHECKBOX_NAME)
+            queryset = Estudiante.objects.filter(id__in=ids) if ids else queryset.none()
+            if confirm != 'ELIMINAR':
+                self.message_user(
+                    request,
+                    'Debe escribir exactamente ELIMINAR para confirmar el borrado.',
+                    level=messages.ERROR,
+                )
+            elif not queryset.exists():
+                self.message_user(request, 'No se recibieron estudiantes seleccionados.', level=messages.ERROR)
+                return redirect('admin:core_estudiante_changelist')
+            else:
+                total = queryset.count()
+                errores = 0
+                for estudiante in queryset:
+                    try:
+                        self.delete_model(request, estudiante)
+                    except Exception:
+                        errores += 1
+                if errores == 0:
+                    self.message_user(
+                        request,
+                        f'✅ {total} estudiante(s) eliminado(s) correctamente',
+                        level=messages.SUCCESS,
+                    )
+                else:
+                    self.message_user(
+                        request,
+                        f'⚠️ {total - errores} eliminados, {errores} con error',
+                        level=messages.WARNING,
+                    )
+                return redirect('admin:core_estudiante_changelist')
+
+        return render(
+            request,
+            'admin/eliminar_estudiantes_confirm.html',
+            {
+                'estudiantes': queryset,
+                'total_estudiantes': queryset.count(),
+                'action_checkbox_name': helpers.ACTION_CHECKBOX_NAME,
+                'title': 'Eliminar estudiantes seleccionados',
+            },
+        )
 
     @admin.action(description='🏢 Escoger cliente (asignación masiva)')
     def asignar_cliente_masivo(self, request, queryset):
