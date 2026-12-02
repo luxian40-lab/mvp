@@ -1017,9 +1017,13 @@ class CursoAdmin(admin.ModelAdmin):
 
     @admin.action(description='📋 Copiar a Analytics (Pruebas) — legacy')
     def copiar_a_analytics_pruebas(self, request, queryset):
+        from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
+        from django.template.response import TemplateResponse
+
         from core.curso.copiar_cursos import (
             CLIENTE_ORIGEN_NOMBRE,
             ClienteOrigenNoEncontrado,
+            DESTINO_DEFAULT,
             copiar_cursos_a_pruebas,
             obtener_cliente_analytics_origen,
         )
@@ -1028,8 +1032,33 @@ class CursoAdmin(admin.ModelAdmin):
             origen = obtener_cliente_analytics_origen()
         except ClienteOrigenNoEncontrado as e:
             self.message_user(request, str(e), level='error')
-            return
+            return None
         fuera = queryset.exclude(cliente=origen)
+        elegibles = list(queryset.filter(cliente=origen))
+        if not elegibles:
+            self.message_user(
+                request,
+                f'No hay cursos de «{CLIENTE_ORIGEN_NOMBRE}» en la selección.',
+                level='error',
+            )
+            return None
+        if request.POST.get('post') != 'yes':
+            return TemplateResponse(
+                request,
+                'admin/core/curso/copiar_analytics_confirm.html',
+                {
+                    **self.admin_site.each_context(request),
+                    'title': 'Copiar a Analytics (Pruebas)',
+                    'origen_nombre': CLIENTE_ORIGEN_NOMBRE,
+                    'destino_nombre': DESTINO_DEFAULT['nombre'],
+                    'cursos': elegibles,
+                    'n_fuera': fuera.count(),
+                    'queryset': queryset,
+                    'action_checkbox_name': ACTION_CHECKBOX_NAME,
+                    'cancel_url': reverse('admin:core_curso_changelist'),
+                    'opts': self.model._meta,
+                },
+            )
         if fuera.exists():
             self.message_user(
                 request,
@@ -1037,15 +1066,14 @@ class CursoAdmin(admin.ModelAdmin):
                 f'(id={origen.pk}). {fuera.count()} curso(s) de otro cliente ignorados.',
                 level='warning',
             )
-        ids = list(queryset.filter(cliente=origen).values_list('pk', flat=True))
-        if not ids:
-            self.message_user(request, 'No hay cursos de Analytics seleccionados.', level='error')
-            return
-        result = copiar_cursos_a_pruebas(curso_ids=ids)
+        result = copiar_cursos_a_pruebas(
+            curso_ids=[c.pk for c in elegibles],
+        )
         self.message_user(
             request,
             f'✅ {result.total_copiados} curso(s) copiados a {result.destino.nombre}.',
         )
+        return None
 
 
 class PreguntaModuloInline(admin.StackedInline):

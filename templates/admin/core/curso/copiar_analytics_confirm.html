@@ -1,0 +1,32 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<h1>Copiar a Analytics (Pruebas)</h1>
+<p>
+  Acción legacy: duplica estructura de curso (módulos, pasos, exámenes) del cliente
+  <strong>{{ origen_nombre }}</strong> hacia <strong>{{ destino_nombre }}</strong>.
+  No copia estudiantes ni progreso.
+</p>
+<p>Se copiarán <strong>{{ cursos|length }}</strong> curso(s):</p>
+<ul>
+  {% for c in cursos %}
+  <li>{{ c.nombre }} (id={{ c.pk }})</li>
+  {% endfor %}
+</ul>
+{% if n_fuera %}
+<p>
+  <strong>{{ n_fuera }}</strong> curso(s) de otra organización en la selección se ignorarán.
+</p>
+{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="copiar_a_analytics_pruebas">
+  <input type="hidden" name="post" value="yes">
+  {% for obj in queryset %}
+  <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
+  {% endfor %}
+  <input type="submit" value="Sí, copiar a pruebas" class="default">
+  <a href="{{ cancel_url }}" class="button cancel-link">Cancelar</a>
+</form>
+{% endblock %}
