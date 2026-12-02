@@ -428,6 +428,35 @@ class SinAvanzarEstudianteFilter(admin.SimpleListFilter):
         return filtrar_sin_avanzar(queryset, request.GET.get('curso'))
 
 
+def clasificar_estudiantes_ventana_meta_24h(estudiantes):
+    """Clasifica destinatarios según último WhatsappLog INCOMING y ventana Meta de 24 h."""
+    from datetime import timedelta
+
+    hace_24h = timezone.now() - timedelta(hours=24)
+    activos = []
+    inactivos = []
+    sin_interaccion = []
+    for estudiante in estudiantes:
+        ultimo_incoming = (
+            WhatsappLog.objects.filter(estudiante=estudiante, tipo='INCOMING')
+            .order_by('-fecha')
+            .first()
+        )
+        if ultimo_incoming:
+            fila = {
+                'estudiante': estudiante,
+                'ultima_interaccion': ultimo_incoming.fecha,
+                'hace': timezone.now() - ultimo_incoming.fecha,
+            }
+            if ultimo_incoming.fecha >= hace_24h:
+                activos.append(fila)
+            else:
+                inactivos.append(fila)
+        else:
+            sin_interaccion.append(estudiante)
+    return activos, inactivos, sin_interaccion
+
+
 @admin.register(Estudiante)
 class EstudianteAdmin(admin.ModelAdmin):
     """Gestión de estudiantes/campesinos"""
@@ -1381,7 +1410,7 @@ class EstudianteAdmin(admin.ModelAdmin):
     # 📢 MEGÁFONO: ENVÍO MASIVO DE MENSAJES
     # ========================================
     
-    @admin.action(description='📢 Megáfono: Enviar mensaje a seleccionados')
+    @admin.action(description='📢 Mensaje libre (ventana 24 h Meta)')
     def enviar_mensaje_masivo(self, request, queryset):
         """
         Permite enviar un mensaje personalizado a múltiples estudiantes seleccionados.
@@ -1389,8 +1418,6 @@ class EstudianteAdmin(admin.ModelAdmin):
         
         IMPORTANTE: Valida la ventana de 24 horas de WhatsApp para evitar bloqueos.
         """
-        from datetime import timedelta
-        
         if 'aplicar' in request.POST:
             # El usuario confirmó el envío
             mensaje = request.POST.get('mensaje')
@@ -1458,37 +1485,8 @@ class EstudianteAdmin(admin.ModelAdmin):
             # Redirigir a la lista de estudiantes
             return redirect('admin:core_estudiante_changelist')
         
-        # Validar ventana de 24 horas ANTES de mostrar formulario
-        hace_24h = timezone.now() - timedelta(hours=24)
-        activos = []
-        inactivos = []
-        sin_interaccion = []
-        
-        for estudiante in queryset:
-            # Obtener último mensaje RECIBIDO del estudiante (no enviado por nosotros)
-            ultimo_msg = WhatsappLog.objects.filter(
-                estudiante=estudiante,
-                tipo_mensaje='recibido'  # Solo mensajes que EL estudiante nos envió
-            ).order_by('-timestamp').first()
-            
-            if ultimo_msg:
-                if ultimo_msg.timestamp >= hace_24h:
-                    activos.append({
-                        'estudiante': estudiante,
-                        'ultima_interaccion': ultimo_msg.timestamp,
-                        'hace': timezone.now() - ultimo_msg.timestamp
-                    })
-                else:
-                    inactivos.append({
-                        'estudiante': estudiante,
-                        'ultima_interaccion': ultimo_msg.timestamp,
-                        'hace': timezone.now() - ultimo_msg.timestamp
-                    })
-            else:
-                # Nunca ha escrito
-                sin_interaccion.append(estudiante)
-        
-        # Mostrar formulario de confirmación con advertencias
+        activos, inactivos, sin_interaccion = clasificar_estudiantes_ventana_meta_24h(queryset)
+
         return render(request, 'admin/enviar_mensaje_masivo.html', {
             'estudiantes': queryset,
             'total_estudiantes': queryset.count(),
@@ -1499,14 +1497,14 @@ class EstudianteAdmin(admin.ModelAdmin):
             'total_inactivos': len(inactivos),
             'total_sin_interaccion': len(sin_interaccion),
             'action_checkbox_name': helpers.ACTION_CHECKBOX_NAME,
-            'title': 'Enviar Mensaje Masivo (Megáfono)',
+            'title': 'Mensaje libre (ventana 24 h Meta)',
         })
     
     # ========================================
     # 📢 ANUNCIO GRUPAL (Difusión Simulada)
     # ========================================
     
-    @admin.action(description='📣 Enviar anuncio grupal (difusión)')
+    @admin.action(description='📣 Plantilla Twilio (legado)')
     def enviar_anuncio_grupal(self, request, queryset):
         """
         Envía el mismo mensaje a múltiples estudiantes usando template aprobado de Twilio.
@@ -1527,7 +1525,7 @@ class EstudianteAdmin(admin.ModelAdmin):
                     'estudiantes': queryset,
                     'total_estudiantes': queryset.count(),
                     'action_checkbox_name': helpers.ACTION_CHECKBOX_NAME,
-                    'title': 'Enviar Anuncio Grupal (Difusión)',
+                    'title': 'Plantilla Twilio (legado)',
                     'mensaje': mensaje,  # Preservar mensaje ingresado
                 })
             
@@ -1555,7 +1553,7 @@ class EstudianteAdmin(admin.ModelAdmin):
                     'estudiantes': queryset,
                     'total_estudiantes': queryset.count(),
                     'action_checkbox_name': helpers.ACTION_CHECKBOX_NAME,
-                    'title': 'Enviar Anuncio Grupal (Difusión)',
+                    'title': 'Plantilla Twilio (legado)',
                     'mensaje': mensaje,
                 })
             
@@ -1618,7 +1616,7 @@ class EstudianteAdmin(admin.ModelAdmin):
             'estudiantes': queryset,
             'total_estudiantes': queryset.count(),
             'action_checkbox_name': helpers.ACTION_CHECKBOX_NAME,
-            'title': 'Enviar Anuncio Grupal (Difusión)',
+            'title': 'Plantilla Twilio (legado)',
         })
     
     # ========================================
