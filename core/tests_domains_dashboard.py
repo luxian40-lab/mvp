@@ -113,6 +113,18 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('data-eki-tone', css)
         self.assertNotIn('background: #fff', css)
         self.assertNotIn('background: #ffffff', css)
+        # Contrato JS: salir de Portfolio exige location.assign (SSR); no dejar capas pegadas.
+        self.assertIn("const enPortfolio = normalizeTab(tabActual) === 'portfolio'", html)
+        self.assertIn('if (enPortfolio)', html)
+        self.assertIn('window.location.assign', html)
+        self.assertIn('function tabUsaResumenLive', html)
+        self.assertIn("|| 'portfolio'", html)
+
+    def test_resumen_data_portfolio_no_arma_pulso(self):
+        """El poll de pulso en tab portfolio no debe fingir KPIs executive."""
+        resp = self.client.get(reverse('dashboard_unificado_resumen_data') + '?tab=portfolio')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {})
 
     def test_dashboard_tab_executive_sigue_pulso(self):
         resp = self.client.get(reverse('dashboard_unificado') + '?tab=executive')

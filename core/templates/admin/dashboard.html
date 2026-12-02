@@ -1325,7 +1325,7 @@ let resumenRefreshTimer = null;
 const dashboardConfig = document.getElementById('dashboard-config');
 const resumenPayloadNode = document.getElementById('dashboard-resumen-payload');
 const resumenDataEndpoint = (dashboardConfig && dashboardConfig.dataset.resumenEndpoint) || '/admin/dashboard/resumen-data/';
-const tabActual = (dashboardConfig && dashboardConfig.dataset.tabActual) || 'learning';
+const tabActual = (dashboardConfig && dashboardConfig.dataset.tabActual) || 'portfolio';
 const learningSectionActual = (dashboardConfig && dashboardConfig.dataset.learningSection) || 'reportes';
 const TAB_PANELS = {
     executive: 'tab-resumen',
@@ -1350,7 +1350,13 @@ const TAB_ALIASES = {
 };
 
 function normalizeTab(tab) {
-    return TAB_ALIASES[tab] || tab || 'learning';
+    // Alineado con DASHBOARD_DEFAULT_TAB (portfolio), no learning.
+    return TAB_ALIASES[tab] || tab || 'portfolio';
+}
+
+function tabUsaResumenLive(tab) {
+    const t = normalizeTab(tab);
+    return t === 'executive' || t === 'ai_ops';
 }
 
 function showPanel(panelId) {
@@ -1641,16 +1647,32 @@ if (document.readyState === 'loading') {
 
 function switchTab(tabName, btn) {
     tabName = normalizeTab(tabName);
-    // Portfolio / Glance es SSR (capas ops).
+    const enPortfolio = normalizeTab(tabActual) === 'portfolio';
+    // Portfolio / Glance es SSR (capas ops): entrar o salir = navegación completa.
+    // Si se cambia solo el panel cliente, las capas ops quedan pegadas encima.
     if (tabName === 'portfolio') {
-        if (normalizeTab(tabActual) !== 'portfolio') {
+        if (!enPortfolio) {
             if (btn) btn.classList.add('is-loading');
             const params = new URLSearchParams(window.location.search);
             params.set('tab', 'portfolio');
             params.delete('section');
             window.location.assign(window.location.pathname + '?' + params.toString());
-            return;
         }
+        return;
+    }
+    if (enPortfolio) {
+        if (btn) btn.classList.add('is-loading');
+        const params = new URLSearchParams(window.location.search);
+        params.set('tab', tabName);
+        if (tabName === 'learning') {
+            if (!params.get('section')) {
+                params.set('section', learningSectionActual || 'reportes');
+            }
+        } else {
+            params.delete('section');
+        }
+        window.location.assign(window.location.pathname + '?' + params.toString());
+        return;
     }
     // Retención es SSR: navegar con feedback visible (evita sensación de “no se mueve”)
     if (tabName === 'retencion') {
@@ -2123,6 +2145,13 @@ async function refrescarResumen() {
 function iniciarAutoRefreshResumen() {
     if (resumenRefreshTimer) {
         clearInterval(resumenRefreshTimer);
+        resumenRefreshTimer = null;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const tab = normalizeTab(params.get('tab') || tabActual);
+    // Portfolio/retención/etc. no arman payload de pulso; evitar poll 200 con body "{}".
+    if (!tabUsaResumenLive(tab)) {
+        return;
     }
     resumenRefreshTimer = setInterval(function() {
         if (!document.hidden) {
