@@ -296,6 +296,76 @@ def _sheet_learning_empresa(wb, context):
         ws4.cell(row=row_idx, column=6, value=c['cursos_completados'])
 
 
+def _fmt_pct_cell(val):
+    if val is None:
+        return '—'
+    return round(float(val), 1)
+
+
+def _sheet_ops_portfolio(wb, ops_portfolio: dict):
+    labels = ops_portfolio.get('labels') or {}
+    ws = wb.active
+    ws.title = 'Portfolio'
+    headers = [
+        'Organización',
+        labels.get('activos_7d', 'Activos 7d'),
+        labels.get('inicio_pct', 'Inicio %'),
+        labels.get('culminacion_iniciados_pct', 'Culminación %'),
+        labels.get('abandono_2s_pct', 'Abandono 2s %'),
+        labels.get('nps', 'NPS'),
+        'Señal',
+        'Registrados',
+    ]
+    _style_header(ws, headers)
+    for row_idx, f in enumerate(ops_portfolio.get('filas') or [], 2):
+        ws.cell(row=row_idx, column=1, value=f.get('nombre') or '')
+        ws.cell(row=row_idx, column=2, value=f.get('activos_7d') or 0)
+        ws.cell(row=row_idx, column=3, value=_fmt_pct_cell(f.get('inicio_pct')))
+        ws.cell(row=row_idx, column=4, value=_fmt_pct_cell(f.get('culminacion_iniciados_pct')))
+        ws.cell(row=row_idx, column=5, value=_fmt_pct_cell(f.get('abandono_2s_pct')))
+        nps = f.get('nps')
+        ws.cell(row=row_idx, column=6, value='—' if nps is None else nps)
+        ws.cell(row=row_idx, column=7, value=f.get('semaforo') or '')
+        ws.cell(row=row_idx, column=8, value=f.get('registrados') or 0)
+    meta = wb.create_sheet('Meta')
+    _write_kv_sheet(meta, 'Meta', [
+        ('Informe', 'Portfolio ops'),
+        ('North Star', ops_portfolio.get('north_star') or ''),
+        ('Organizaciones', ops_portfolio.get('n') or 0),
+        ('Generado', datetime.now().strftime('%Y-%m-%d %H:%M')),
+    ])
+
+
+def _sheet_ops_glance(wb, ops_glance: dict):
+    labels = ops_glance.get('labels') or {}
+    kpis = ops_glance.get('kpis') or {}
+    ws = wb.active
+    _write_kv_sheet(ws, 'Glance KPIs', [
+        ('Organización', ops_glance.get('org_nombre') or ''),
+        ('Org ID', ops_glance.get('org_id') or ''),
+        ('Semáforo', ops_glance.get('semaforo') or ''),
+        (labels.get('activos_7d', 'Activos 7d') + ' (NS)', kpis.get('activos_7d')),
+        (labels.get('inicio_pct', 'Inicio %'), _fmt_pct_cell(kpis.get('inicio_pct'))),
+        (labels.get('culminacion_iniciados_pct', 'Culminación %'), _fmt_pct_cell(kpis.get('culminacion_iniciados_pct'))),
+        (labels.get('abandono_2s_pct', 'Abandono 2s %'), _fmt_pct_cell(kpis.get('abandono_2s_pct'))),
+        (labels.get('nps', 'NPS'), '—' if kpis.get('nps') is None else kpis.get('nps')),
+        ('NPS n', kpis.get('nps_n') or 0),
+        ('Registrados', kpis.get('registrados') or 0),
+        ('En curso', kpis.get('en_curso') or 0),
+        ('Certificados', kpis.get('certificados') or 0),
+    ])
+    serie = ops_glance.get('serie_chart') or {}
+    ws_serie = wb.create_sheet('Activos por mes')
+    _write_chart_series(
+        ws_serie,
+        'Activos por mes',
+        serie.get('labels') or [],
+        serie.get('values') or [],
+        label_col='Mes',
+        value_col='Activos',
+    )
+
+
 def export_dashboard_excel(
     *,
     context: dict,
@@ -319,6 +389,22 @@ def export_dashboard_excel(
             wb.active.title = 'Resumen'
             _write_kv_sheet(wb.active, 'Resumen', [('Pestaña', 'learning / reportes B2B')])
             _sheet_estudiantes(wb, context.get('estudiantes_detalle', []))
+    elif tab == 'portfolio':
+        glance = context.get('ops_glance')
+        if glance:
+            _sheet_ops_glance(wb, glance)
+            tab_file = 'glance'
+        else:
+            _sheet_ops_portfolio(wb, context.get('ops_portfolio') or {})
+            tab_file = 'portfolio'
+        fecha_str = datetime.now().strftime('%Y%m%d_%H%M')
+        filename = f'eki_ops_{tab_file}_{fecha_str}.xlsx'
+        response = HttpResponse(
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        response['Content-Disposition'] = f'attachment; filename={filename}'
+        wb.save(response)
+        return response
     else:
         _sheet_executive(wb, context, resumen_payload)
         _sheet_estudiantes(wb, context.get('estudiantes_detalle', []))
@@ -330,4 +416,118 @@ def export_dashboard_excel(
     )
     response['Content-Disposition'] = f'attachment; filename={filename}'
     wb.save(response)
+    return response
+
+
+def _pdf_table(data, col_widths=None):
+    from reportlab.lib import colors
+    from reportlab.platypus import Table, TableStyle
+
+    table = Table(data, colWidths=col_widths, repeatRows=1)
+    table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#9A6CAC')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, -1), 8),
+        ('GRID', (0, 0), (-1, -1), 0.25, colors.HexColor('#d9d3e3')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 4),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 4),
+        ('TOPPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f8f4fa')]),
+    ]))
+    return table
+
+
+def export_dashboard_pdf(*, context: dict, tab: str = 'portfolio') -> HttpResponse:
+    """PDF de Portfolio (ranking) o Glance (KPIs + serie). Solo tab portfolio."""
+    from io import BytesIO
+
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.units import cm
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+
+    buffer = BytesIO()
+    glance = context.get('ops_glance') if tab == 'portfolio' else None
+    landscape_mode = not bool(glance)
+    pagesize = landscape(A4) if landscape_mode else A4
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=pagesize,
+        leftMargin=1.2 * cm,
+        rightMargin=1.2 * cm,
+        topMargin=1.2 * cm,
+        bottomMargin=1.2 * cm,
+    )
+    styles = getSampleStyleSheet()
+    story = []
+    fecha = datetime.now().strftime('%Y-%m-%d %H:%M')
+
+    if glance:
+        kpis = glance.get('kpis') or {}
+        labels = glance.get('labels') or {}
+        story.append(Paragraph(f"Glance ops — {glance.get('org_nombre') or ''}", styles['Title']))
+        story.append(Paragraph(f'Generado {fecha} · Semáforo {glance.get("semaforo") or "—"}', styles['Normal']))
+        story.append(Spacer(1, 0.4 * cm))
+        rows = [
+            ['Indicador', 'Valor'],
+            [labels.get('activos_7d', 'Activos 7d') + ' (NS)', str(kpis.get('activos_7d') or 0)],
+            [labels.get('inicio_pct', 'Inicio %'), str(_fmt_pct_cell(kpis.get('inicio_pct')))],
+            [labels.get('culminacion_iniciados_pct', 'Culminación %'), str(_fmt_pct_cell(kpis.get('culminacion_iniciados_pct')))],
+            [labels.get('abandono_2s_pct', 'Abandono 2s %'), str(_fmt_pct_cell(kpis.get('abandono_2s_pct')))],
+            [labels.get('nps', 'NPS'), '—' if kpis.get('nps') is None else str(kpis.get('nps'))],
+        ]
+        story.append(_pdf_table(rows, col_widths=[10 * cm, 4 * cm]))
+        serie = glance.get('serie_chart') or {}
+        labels_s = serie.get('labels') or []
+        values_s = serie.get('values') or []
+        if labels_s:
+            story.append(Spacer(1, 0.5 * cm))
+            story.append(Paragraph('Activos por mes', styles['Heading2']))
+            data = [['Mes', 'Activos']] + [[str(a), str(b)] for a, b in zip(labels_s, values_s)]
+            story.append(_pdf_table(data, col_widths=[4 * cm, 4 * cm]))
+        filename = f"eki_ops_glance_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
+    else:
+        ops = context.get('ops_portfolio') or {}
+        labels = ops.get('labels') or {}
+        story.append(Paragraph('Portfolio ops — clientes', styles['Title']))
+        story.append(Paragraph(
+            f"Generado {fecha} · North Star: {ops.get('north_star') or 'Activos 7d'}",
+            styles['Normal'],
+        ))
+        story.append(Spacer(1, 0.4 * cm))
+        header = [
+            'Organización',
+            labels.get('activos_7d', 'Activos 7d'),
+            labels.get('inicio_pct', 'Inicio %'),
+            labels.get('culminacion_iniciados_pct', 'Culminación %'),
+            labels.get('abandono_2s_pct', 'Abandono 2s %'),
+            labels.get('nps', 'NPS'),
+            'Señal',
+        ]
+        data = [header]
+        for f in ops.get('filas') or []:
+            nps = f.get('nps')
+            data.append([
+                str(f.get('nombre') or '')[:40],
+                str(f.get('activos_7d') or 0),
+                str(_fmt_pct_cell(f.get('inicio_pct'))),
+                str(_fmt_pct_cell(f.get('culminacion_iniciados_pct'))),
+                str(_fmt_pct_cell(f.get('abandono_2s_pct'))),
+                '—' if nps is None else str(nps),
+                str(f.get('semaforo') or ''),
+            ])
+        if len(data) == 1:
+            data.append(['Sin organizaciones activas', '', '', '', '', '', ''])
+        widths = [5.5 * cm, 2.2 * cm, 2.2 * cm, 2.5 * cm, 2.5 * cm, 1.8 * cm, 2 * cm]
+        story.append(_pdf_table(data, col_widths=widths))
+        filename = f"eki_ops_portfolio_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
+
+    doc.build(story)
+    pdf = buffer.getvalue()
+    buffer.close()
+    response = HttpResponse(pdf, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename={filename}'
     return response

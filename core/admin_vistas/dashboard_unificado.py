@@ -14,6 +14,65 @@ from core.models import (
 logger = logging.getLogger(__name__)
 
 
+def _contexto_portfolio_ops(cliente_id, learning_section, fecha_inicio, fecha_fin, municipio_filtro):
+    """Capas Portfolio / Glance (docs/PLAN_ANALITICA_OPS_EKI.md)."""
+    from portal.curso_flujo_service import glance_cliente, portfolio_clientes
+
+    clientes_all = Cliente.objects.filter(activo=True).order_by('nombre')
+    ops_portfolio = None
+    ops_glance = None
+    cid = cliente_id
+    if cid:
+        org = clientes_all.filter(pk=cid).first()
+        if org:
+            ops_glance = glance_cliente(org)
+        else:
+            cid = None
+            ops_portfolio = portfolio_clientes()
+    else:
+        ops_portfolio = portfolio_clientes()
+
+    context = {
+        'tab_actual': 'portfolio',
+        'learning_section': learning_section,
+        'clientes': clientes_all,
+        'cursos': Curso.objects.none(),
+        'cursos_retencion': Curso.objects.none(),
+        'cliente_filtro': cid,
+        'curso_filtro': None,
+        'fecha_inicio': fecha_inicio,
+        'fecha_fin': fecha_fin,
+        'municipios': [],
+        'municipio_filtro': municipio_filtro,
+        'grupos': GrupoEstudiantes.objects.none(),
+        'grupo_filtro': None,
+        'modulo_hasta_filtro': None,
+        'ops_portfolio': ops_portfolio,
+        'ops_glance': ops_glance,
+        'retencion_data': None,
+        'clientes_detalle': [],
+        'estudiantes_detalle': [],
+        'tickets_soporte': [],
+        'eventos_ia_recientes': [],
+        'embudo_learning': None,
+        'resumen_payload_json': '{}',
+        'chart_labels': '[]',
+        'chart_values': '[]',
+        'chart_ubicaciones_labels': '[]',
+        'chart_ubicaciones_values': '[]',
+        'chart_tipos_labels': '[]',
+        'chart_tipos_values': '[]',
+        'programa_uso': None,
+        'programa_metricas': None,
+        'pulso_nps': None,
+        'detalle_cargado': False,
+        'territorio_data': None,
+        'nat_data': None,
+        'ai_ops_data': None,
+    }
+    return context, {}
+
+
 def _construir_dashboard_unificado_contexto(request, incluir_detalle=True):
     """Construye contexto y payload JSON del dashboard unificado usando filtros consistentes."""
     from core.views.admin_panel import _NPS_VACIO, _adjuntar_learning_extra, _charts_y_nps_pulso, _cursos_selector_analitica
@@ -43,7 +102,7 @@ def _construir_dashboard_unificado_contexto(request, incluir_detalle=True):
     fecha_inicio_raw = (request.GET.get('fecha_inicio') or '').strip()
     fecha_fin_raw = (request.GET.get('fecha_fin') or '').strip()
     municipio_filtro = (request.GET.get('municipio') or '').strip()
-    # Sin ?tab= → learning (DASHBOARD_DEFAULT_TAB). No forzar executive aquí.
+    # Sin ?tab= → portfolio (DASHBOARD_DEFAULT_TAB). No forzar executive aquí.
     tab_raw = (request.GET.get('tab') or '').strip().lower()
     from core.domains.dashboard import resolve_dashboard_tab, resolve_learning_section
 
@@ -59,6 +118,11 @@ def _construir_dashboard_unificado_contexto(request, incluir_detalle=True):
 
     fecha_inicio = fecha_inicio_dt.isoformat() if fecha_inicio_dt else ''
     fecha_fin = fecha_fin_dt.isoformat() if fecha_fin_dt else ''
+
+    if tab_actual == 'portfolio':
+        return _contexto_portfolio_ops(
+            cliente_id, learning_section, fecha_inicio, fecha_fin, municipio_filtro,
+        )
 
     # Retención: contexto liviano (evita recalcular Executive/Learning completo).
     if tab_actual == 'retencion':

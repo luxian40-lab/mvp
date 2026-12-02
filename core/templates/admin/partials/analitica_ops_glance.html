@@ -1,0 +1,48 @@
+{# Pantalla B — Glance org. Unfold Card/Chart + tokens de tono #}
+{% load unfold %}
+{% if ops_glance %}
+<p class="ops-ana__kicker">Glance</p>
+<h2 id="ops-ana-title" class="ops-ana__title">{{ ops_glance.org_nombre }}</h2>
+<p class="ops-ana__sub">
+  Cinco KPIs de presentación. North Star: {{ ops_glance.labels.activos_7d }}.
+  <a class="ops-ana__back" href="?tab=portfolio">← Portfolio (todos)</a>
+</p>
+
+{% component "unfold/components/card.html" with title="Indicadores" %}
+  <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+    <article class="ops-kpi-tile rounded-default border p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-base-500 dark:text-base-400">{{ ops_glance.labels.activos_7d }} · NS</p>
+      <p class="mt-1 text-2xl font-bold tabular-nums text-important">{{ ops_glance.kpis.activos_7d }}</p>
+    </article>
+    <article class="ops-kpi-tile rounded-default border p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-base-500 dark:text-base-400">{{ ops_glance.labels.inicio_pct }}</p>
+      <p class="mt-1 text-2xl font-bold tabular-nums text-important">{% if ops_glance.kpis.inicio_pct is None %}—{% else %}{{ ops_glance.kpis.inicio_pct|stringformat:".1f" }}%{% endif %}</p>
+    </article>
+    <article class="ops-kpi-tile rounded-default border p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-base-500 dark:text-base-400">{{ ops_glance.labels.culminacion_iniciados_pct }}</p>
+      <p class="mt-1 text-2xl font-bold tabular-nums text-important">{% if ops_glance.kpis.culminacion_iniciados_pct is None %}—{% else %}{{ ops_glance.kpis.culminacion_iniciados_pct|stringformat:".1f" }}%{% endif %}</p>
+    </article>
+    <article class="ops-kpi-tile rounded-default border p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-base-500 dark:text-base-400">{{ ops_glance.labels.abandono_2s_pct }}</p>
+      <p class="mt-1 text-2xl font-bold tabular-nums text-important">{% if ops_glance.kpis.abandono_2s_pct is None %}—{% else %}{{ ops_glance.kpis.abandono_2s_pct|stringformat:".1f" }}%{% endif %}</p>
+    </article>
+    <article class="ops-kpi-tile rounded-default border p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-base-500 dark:text-base-400">{{ ops_glance.labels.nps }}</p>
+      <p class="mt-1 text-2xl font-bold tabular-nums text-important">{% if ops_glance.kpis.nps is None %}Sin dato{% else %}{% if ops_glance.kpis.nps > 0 %}+{% endif %}{{ ops_glance.kpis.nps }}{% endif %}</p>
+    </article>
+  </div>
+{% endcomponent %}
+
+<div class="ops-attn ops-attn--{{ ops_glance.semaforo }}">
+  <span class="ops-sem ops-sem--{{ ops_glance.semaforo }}" aria-hidden="true"></span>
+  <span class="ops-attn__label">Semáforo {{ ops_glance.semaforo }}</span>
+  <a href="{{ ops_glance.ce_url }}">Atención hoy → Centro de Éxito</a>
+  <a href="?tab=learning&amp;cliente={{ ops_glance.org_id }}">Explorar cursos →</a>
+</div>
+
+{% if ops_glance.chart_data %}
+{% component "unfold/components/card.html" with title="Activos por mes" %}
+  {% component "unfold/components/chart/bar.html" with data=ops_glance.chart_data options=ops_glance.chart_options height=220 %}{% endcomponent %}
+{% endcomponent %}
+{% endif %}
+{% endif %}

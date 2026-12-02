@@ -107,6 +107,8 @@ from core.admin_vistas.dashboard_unificado import (
 )
 
 
+
+
 def _adjuntar_learning_extra(
     context,
     *,
@@ -163,7 +165,8 @@ def dashboard_unificado(request):
 
     _tab = resolve_dashboard_tab(request.GET.get('tab'))
     _section = resolve_learning_section(_tab, request.GET.get('section'))
-    _exportando = (request.GET.get('exportar') or '').strip().lower() == 'excel'
+    _exportar = (request.GET.get('exportar') or '').strip().lower()
+    _exportando = _exportar in ('excel', 'pdf')
     # Detalle pesado solo con ?detalle=1 o Excel (antes: siempre en Reportes → Analítica lenta).
     _quiere_detalle = (request.GET.get('detalle') or '').strip() in ('1', 'true', 'si', 'sí')
     context, resumen_payload = _construir_dashboard_unificado_contexto(
@@ -172,8 +175,8 @@ def dashboard_unificado(request):
     )
     context['detalle_cargado'] = bool(_exportando or _quiere_detalle)
 
-    # --- Excel export (todas las pestañas + datos de gráficos) ---
-    if request.GET.get('exportar') == 'excel':
+    # --- Excel / PDF (Portfolio-Glance + pestañas de exploración) ---
+    if _exportar == 'excel':
         from analytics.exports import export_dashboard_excel
 
         return export_dashboard_excel(
@@ -181,6 +184,13 @@ def dashboard_unificado(request):
             resumen_payload=resumen_payload,
             tab=context.get('tab_actual', 'learning'),
             learning_section=context.get('learning_section', 'reportes'),
+        )
+    if _exportar == 'pdf':
+        from analytics.exports import export_dashboard_pdf
+
+        return export_dashboard_pdf(
+            context=context,
+            tab=context.get('tab_actual', 'portfolio'),
         )
 
     return render(request, 'admin/dashboard.html', context)

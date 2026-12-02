@@ -1,0 +1,246 @@
+/* Analítica ops — residual. Superficies = tokens Unfold + tonos Cielo/Marca/Oscuro.
+   No #fff fijo: contraste viene de --color-base-* / --eki-box-bg del tono. */
+
+.ops-ana {
+  margin: 0 0 28px;
+}
+
+.ops-ana__kicker {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary-600);
+}
+
+.ops-ana__title {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--eki-ink, var(--color-font-important-light, inherit));
+}
+
+.ops-ana__sub {
+  margin: 0 0 18px;
+  color: var(--eki-ink-muted, var(--color-font-subtle-light, inherit));
+  font-size: 0.9rem;
+  max-width: 42rem;
+}
+
+.ops-ana__sub--in-card {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+.ops-ana__explore-job {
+  margin: 0 0 14px;
+  color: var(--eki-ink-muted, var(--color-font-subtle-light, inherit));
+  font-size: 0.88rem;
+  line-height: 1.45;
+  max-width: 42rem;
+}
+
+.tab-content > .ops-ana__explore-job:first-child {
+  margin-top: 4px;
+}
+
+.ops-ana__back {
+  display: inline-block;
+  margin-left: 0.35rem;
+  font-weight: 700;
+  color: var(--color-primary-700, var(--color-primary-600));
+  text-decoration: none;
+}
+
+.ops-ana__back:hover {
+  text-decoration: underline;
+}
+
+.ops-ana__empty {
+  margin: 0;
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--eki-ink-muted, inherit);
+  font-size: 0.95rem;
+}
+
+.ops-ana__exports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: -8px 0 18px;
+}
+
+.ops-ana__export {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 0.5rem;
+  border: 1px solid var(--eki-box-border, var(--color-base-200));
+  background: var(--eki-box-bg, var(--color-base-50));
+  color: var(--color-primary-700, var(--color-primary-600));
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ops-ana__export:hover {
+  background: color-mix(in srgb, var(--color-primary-500) 12%, var(--eki-box-bg, var(--color-base-50)));
+  text-decoration: none;
+}
+
+/* Barra org: tinte primary sobre base del tono */
+.ops-ana__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+  margin-bottom: 22px;
+  padding: 16px 18px;
+  border-radius: 0.5rem;
+  border: 1px solid var(--eki-box-border, var(--color-base-200));
+  background: color-mix(
+    in srgb,
+    var(--color-primary-500) 12%,
+    var(--color-base-100, var(--eki-box-bg, transparent))
+  );
+}
+
+.ops-ana__bar label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--eki-ink-muted, inherit);
+  display: block;
+  margin-bottom: 4px;
+  letter-spacing: 0.02em;
+}
+
+.ops-ana__bar select {
+  min-width: 220px;
+  padding: 8px 12px;
+  border-radius: 0.5rem;
+  border: 1px solid var(--eki-box-border, var(--color-base-200));
+  background: var(--eki-box-bg, var(--color-base-50));
+  color: var(--eki-ink, inherit);
+}
+
+.ops-sem {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+.ops-sem--verde {
+  background: #2f9e44;
+}
+
+.ops-sem--amarillo {
+  background: #f59f00;
+}
+
+.ops-sem--rojo {
+  background: #e03131;
+}
+
+.ops-attn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  padding: 14px 18px;
+  border-radius: 0.5rem;
+  margin: 12px 0 22px;
+  border: 1px solid var(--eki-box-border, var(--color-base-200));
+  background: var(--eki-box-bg, var(--color-base-50));
+}
+
+.ops-attn--verde {
+  border-color: color-mix(in srgb, #2f9e44 40%, var(--eki-box-border, var(--color-base-200)));
+}
+
+.ops-attn--amarillo {
+  border-color: color-mix(in srgb, #f59f00 45%, var(--eki-box-border, var(--color-base-200)));
+  background: color-mix(in srgb, #f59f00 10%, var(--eki-box-bg, var(--color-base-50)));
+}
+
+.ops-attn--rojo {
+  border-color: color-mix(in srgb, #e03131 45%, var(--eki-box-border, var(--color-base-200)));
+  background: color-mix(in srgb, #e03131 10%, var(--eki-box-bg, var(--color-base-50)));
+}
+
+.ops-attn__label {
+  font-weight: 700;
+  color: var(--eki-ink, inherit);
+  text-transform: capitalize;
+}
+
+.ops-attn a {
+  font-weight: 700;
+  color: var(--color-primary-700, var(--color-primary-600));
+  text-decoration: none;
+}
+
+.ops-attn a:hover {
+  text-decoration: underline;
+}
+
+/* Pills del dashboard: primary del tono, no púrpura/blanco hardcode */
+.dash-wrap .tab-nav {
+  background: color-mix(in srgb, var(--color-primary-600) 8%, var(--color-base-100));
+}
+
+.dash-wrap .tab-btn {
+  color: var(--eki-ink-muted, inherit);
+}
+
+.dash-wrap .tab-btn:hover {
+  color: var(--color-primary-700, var(--color-primary-600));
+  background: color-mix(in srgb, var(--color-primary-500) 14%, transparent);
+}
+
+.dash-wrap .tab-btn.active {
+  color: var(--color-primary-700, var(--color-primary-600));
+  background: var(--eki-box-bg, var(--color-base-50));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--eki-ink, #1e1b24) 10%, transparent);
+}
+
+.dash-wrap .sub-tab-btn {
+  background: var(--eki-box-bg, var(--color-base-50));
+  color: var(--eki-ink-muted, inherit);
+  border-color: var(--eki-box-border, var(--color-base-200));
+}
+
+.dash-wrap .sub-tab-btn.active {
+  background: var(--color-primary-600);
+  border-color: var(--color-primary-600);
+  color: #fff;
+}
+
+.dash-wrap .dash-header h1,
+.dash-wrap .dash-back {
+  color: var(--eki-ink, inherit);
+}
+
+.dash-wrap .dash-back {
+  color: var(--color-primary-700, var(--color-primary-600));
+}
+
+.dash-wrap .dash-header .dash-ts {
+  color: var(--eki-ink-muted, inherit);
+}
+
+/* KPI tiles Glance: base del tono, no “card blanca” anidada */
+.ops-ana .ops-kpi-tile {
+  background: var(--color-base-100);
+  border-color: var(--color-base-200);
+}
+
+html.dark .ops-ana .ops-kpi-tile,
+html[data-eki-tone="noche"] .ops-ana .ops-kpi-tile {
+  background: var(--color-base-100);
+  border-color: var(--color-base-200);
+}

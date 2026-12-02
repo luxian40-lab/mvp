@@ -216,3 +216,17 @@ def programa_reportes_admin(org) -> tuple[dict, dict]:
     from portal.uso_plataforma import uso_plataforma
 
     return uso_plataforma(org), metricas_cursos(org)
+
+
+def portfolio_clientes(*, limite: int = 50) -> dict:
+    """Reexport para el admin (freno: no sumar destinos portal en core)."""
+    from portal.ops_analitica import portfolio_clientes as _portfolio
+
+    return _portfolio(limite=limite)
+
+
+def glance_cliente(org) -> dict:
+    """Reexport para el admin (freno: no sumar destinos portal en core)."""
+    from portal.ops_analitica import glance_cliente as _glance
+
+    return _glance(org)

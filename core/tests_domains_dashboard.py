@@ -35,15 +35,16 @@ class DomainRegistryTests(SimpleTestCase):
 
 class DashboardTabResolverTests(SimpleTestCase):
     def test_aliases_legacy_a_canonicos(self):
-        self.assertEqual(DASHBOARD_DEFAULT_TAB, 'learning')
+        self.assertEqual(DASHBOARD_DEFAULT_TAB, 'portfolio')
+        self.assertEqual(resolve_dashboard_tab('portfolio'), 'portfolio')
         self.assertEqual(resolve_dashboard_tab('resumen'), 'executive')
         self.assertEqual(resolve_dashboard_tab('reportes'), 'learning')
         self.assertEqual(resolve_dashboard_tab('auditoria'), 'ai_ops')
         self.assertEqual(resolve_dashboard_tab('metricas_nati'), 'commercial')
         self.assertEqual(resolve_dashboard_tab('retencion'), 'retencion')
         self.assertEqual(resolve_dashboard_tab('embudo'), 'learning')
-        self.assertEqual(resolve_dashboard_tab(None), 'learning')
-        self.assertEqual(resolve_dashboard_tab(''), 'learning')
+        self.assertEqual(resolve_dashboard_tab(None), 'portfolio')
+        self.assertEqual(resolve_dashboard_tab(''), 'portfolio')
 
     def test_learning_section_desde_tab_legacy(self):
         self.assertEqual(resolve_learning_section('reportes', None), 'reportes')
@@ -87,16 +88,31 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('dashboard_antiguo', LEGACY_DASHBOARD_REDIRECTS)
         self.assertIn('dashboard_analytics', LEGACY_DASHBOARD_REDIRECTS)
 
-    def test_dashboard_sin_query_abre_learning(self):
+    def test_dashboard_sin_query_abre_portfolio(self):
         resp = self.client.get(reverse('dashboard_unificado'))
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.context['tab_actual'], 'learning')
-        self.assertEqual(resp.context['learning_section'], 'reportes')
+        self.assertEqual(resp.context['tab_actual'], 'portfolio')
+        self.assertIsNotNone(resp.context.get('ops_portfolio'))
         html = resp.content.decode()
-        self.assertIn('id="tab-reportes" class="tab-content active"', html)
+        self.assertIn('Portfolio', html)
+        self.assertIn('ops-ana', html)
+        self.assertIn('eki_analitica.css', html)
+        self.assertIn('v=20261201f', html)
+        self.assertIn('exportar=excel', html)
+        self.assertIn('exportar=pdf', html)
+        self.assertIn('--eki-card: var(--eki-box-bg', html)
+        self.assertIn('Activos 7 días · NS', html)
+        self.assertIn('data-row', html)
+        self.assertNotIn('<style>\n  .ops-ana', html)
         self.assertNotIn('id="tab-resumen" class="tab-content active"', html)
-        self.assertIn('Profundidad por dominio:', html)
         self.assertNotIn('Inicio = pulso del día', html)
+        from pathlib import Path
+
+        css = Path('static/admin/css/eki_analitica.css').read_text(encoding='utf-8')
+        self.assertIn('--eki-box-bg', css)
+        self.assertIn('data-eki-tone', css)
+        self.assertNotIn('background: #fff', css)
+        self.assertNotIn('background: #ffffff', css)
 
     def test_dashboard_tab_executive_sigue_pulso(self):
         resp = self.client.get(reverse('dashboard_unificado') + '?tab=executive')
@@ -108,3 +124,60 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('id="kpi-nps"', html)
         self.assertIn('<details class="pulso-mas-datos"', html)
         self.assertNotIn('<details class="pulso-mas-datos" open', html)
+
+    def test_dashboard_cliente_abre_glance(self):
+        from core.models import Cliente
+
+        org = Cliente.objects.create(
+            nombre='GlanceOrg',
+            contacto_principal='G',
+            email='glance@test.com',
+            telefono='573009990401',
+            activo=True,
+        )
+        resp = self.client.get(
+            reverse('dashboard_unificado') + f'?tab=portfolio&cliente={org.pk}'
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context['tab_actual'], 'portfolio')
+        self.assertIsNotNone(resp.context.get('ops_glance'))
+        self.assertIsNone(resp.context.get('ops_portfolio'))
+        html = resp.content.decode()
+        self.assertIn('Glance', html)
+        ctx = resp.context.get('ops_glance')
+        self.assertIn('chart_data', ctx)
+        self.assertIn('chart_options', ctx)
+        if ctx['serie_chart']['labels']:
+            self.assertTrue(ctx['chart_data'])
+            self.assertIn('Activos por mes', html)
+        self.assertIn('Portfolio (todos)', html)
+        self.assertIn('Centro de Éxito', html)
+        self.assertIn(f'?tab=learning&amp;cliente={org.pk}', html)
+        ce_url = ctx['ce_url']
+        self.assertTrue(
+            ce_url in html or ce_url.replace('&', '&amp;') in html,
+            msg='enlace a Centro de Éxito (retención)',
+        )
+
+    def test_dashboard_tab_learning_y_retencion_exploracion(self):
+        resp_learning = self.client.get(reverse('dashboard_unificado') + '?tab=learning')
+        self.assertEqual(resp_learning.status_code, 200)
+        self.assertEqual(resp_learning.context['tab_actual'], 'learning')
+        html_l = resp_learning.content.decode()
+        self.assertIn('ops-ana__explore-job', html_l)
+        self.assertIn('¿Cómo va el programa / curso?', html_l)
+
+        resp_ret = self.client.get(reverse('dashboard_unificado') + '?tab=retencion')
+        self.assertEqual(resp_ret.status_code, 200)
+        self.assertEqual(resp_ret.context['tab_actual'], 'retencion')
+        html_r = resp_ret.content.decode()
+        self.assertIn('id="tab-retencion" class="tab-content active"', html_r)
+        self.assertIn('¿A quién contacto hoy?', html_r)
+
+    def test_dashboard_executive_no_es_default(self):
+        resp = self.client.get(reverse('dashboard_unificado') + '?tab=executive')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode()
+        self.assertIn('¿KPI filtrable y Excel para junta?', html)
+        resp_home = self.client.get(reverse('dashboard_unificado'))
+        self.assertEqual(resp_home.context['tab_actual'], 'portfolio')

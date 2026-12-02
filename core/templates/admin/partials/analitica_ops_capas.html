@@ -1,0 +1,32 @@
+{# Capas Portfolio / Glance — CSS residual: eki_analitica.css; UI = Unfold + tonos #}
+{% load unfold %}
+<section class="ops-ana" aria-labelledby="ops-ana-title">
+  <form method="get" class="ops-ana__bar">
+    <input type="hidden" name="tab" value="portfolio">
+    <div>
+      <label for="ops-cliente">Organización</label>
+      <select id="ops-cliente" name="cliente">
+        <option value="">Todos (portfolio)</option>
+        {% for c in clientes %}
+        <option value="{{ c.id }}" {% if c.id == cliente_filtro %}selected{% endif %}>{{ c.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% component "unfold/components/button.html" with submit=1 variant="primary" %}
+      Aplicar
+    {% endcomponent %}
+  </form>
+
+  <p class="ops-ana__exports">
+    <a class="ops-ana__export"
+       href="?tab=portfolio&amp;exportar=excel{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}">Descargar Excel</a>
+    <a class="ops-ana__export"
+       href="?tab=portfolio&amp;exportar=pdf{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}">Descargar PDF</a>
+  </p>
+
+  {% if ops_glance %}
+  {% include "admin/partials/analitica_ops_glance.html" %}
+  {% else %}
+  {% include "admin/partials/analitica_ops_portfolio.html" %}
+  {% endif %}
+</section>

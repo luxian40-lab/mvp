@@ -3,12 +3,13 @@ Parte 1 — modelo de dashboards unificados.
 
 Visión de producto (Inicio ≠ Analítica):
 - /admin/ (Inicio) = pulso del día + atajos + grafo ecosistema.
-- /admin/dashboard/ = analítica profunda por dominio (default: Learning).
+- /admin/dashboard/ = analítica ops (default: Portfolio → Glance → Exploración).
 - Tab executive = filtros/Excel del pulso (no duplicar Inicio; acceso secundario).
 
 | Tab canónico | Etiqueta UI           | Para qué sirve                              |
 |--------------|-----------------------|---------------------------------------------|
-| learning     | Cursos y avance       | Reportes B2B, métricas org, embudo, GEI     |
+| portfolio    | Portfolio / Glance    | Ranking de clientes o glance de una org     |
+| learning     | Cursos y avance       | Exploración: reportes, embudo, GEI          |
 | retencion    | Centro de Éxito       | Riesgo, mapa caídas, consultor              |
 | commercial   | Nat / comercial       | Nat, prospectos, campañas                   |
 | ai_ops       | IA y Twilio           | Bot, Twilio, activaciones, RAG              |
@@ -17,10 +18,16 @@ Visión de producto (Inicio ≠ Analítica):
 
 from __future__ import annotations
 
-# Default al abrir /admin/dashboard/ sin ?tab= → Learning (no solapa Inicio).
-DASHBOARD_DEFAULT_TAB = 'learning'
+# Default al abrir /admin/dashboard/ sin ?tab= → Portfolio (capa 1).
+DASHBOARD_DEFAULT_TAB = 'portfolio'
 
 DASHBOARD_TABS: dict[str, dict] = {
+    'portfolio': {
+        'label': 'Portfolio',
+        'panel_id': 'tab-portfolio',
+        'legacy_aliases': [],
+        'blurb': 'Ranking de clientes o glance de una organización.',
+    },
     'executive': {
         'label': 'Pulso (filtros)',
         'panel_id': 'tab-resumen',
