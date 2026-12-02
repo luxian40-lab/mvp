@@ -38,7 +38,7 @@ Fuera de A3 código: webhook, motor de conversación, flags de línea/campaña, 
 |---|---|---|---|
 | **P0-1** | Confirmación en acciones peligrosas de curso. **Hecho:** `copiar_a_analytics_pruebas`, `activar_cursos` / `desactivar_cursos`. **OK previo:** `migrar_cohorte`, `copiar_a_otro_cliente` (redirige a `/admin/copiar-curso/`). | Acción / confirmación | Mueve o duplica cohortes; error de ops = datos cruzados entre orgs. |
 | **P0-2** | Distinguir en UI **Module Builder** vs **Constructor oficial** vs ficha clásica. | Renombrar / copy | **Hecho en tip:** ficha curso «Constructor oficial (recomendado)»; listado módulo «Builder legado» / Module Builder (legado). Flags siguen apagados. |
-| **P0-3** | Al tocar código A3, **partir `cursos.py` (R6)** empezando por acciones de activo/copia. | Partir archivo | **Hecho:** `core/admin/curso_acciones_activo.py` (mixin) + `CursoAdmin(CursoAccionesActivoMixin, …)`. Siguientes extractos: publicación / `ModuloAdmin`. |
+| **P0-3** | Al tocar código A3, **partir `cursos.py` (R6)** empezando por acciones de activo/copia. | Partir archivo | **Hecho:** `curso_acciones_activo.py` + `curso_acciones_publicacion.py` (mixins). Siguiente: RAG/clase rápida o `ModuloAdmin`. |
 
 ## Qué no tocar en A3 (doc)
 
