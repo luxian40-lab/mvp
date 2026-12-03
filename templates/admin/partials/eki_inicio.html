@@ -9,7 +9,7 @@
         <button type="submit" class="eki-inicio__actualizar">Actualizar</button>
       </form>
     </div>
-    <p class="eki-inicio__twilio">Twilio demo · {% if inicio.twilio_mes == 'Sin dato' %}Sin dato{% else %}{{ inicio.twilio_mes }} este mes{% endif %}</p>
+    <p class="eki-inicio__twilio">Canal producto: Meta · Twilio demo {% if inicio.twilio_mes == 'Sin dato' %}· Sin dato{% else %}· {{ inicio.twilio_mes }} este mes{% endif %}</p>
   </header>
 
   {% if inicio.lineas %}

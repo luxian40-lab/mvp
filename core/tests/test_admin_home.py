@@ -364,4 +364,5 @@ class AdminHomePaginaTests(TestCase):
             r = self.client.post('/admin/inicio/actualizar/', follow=True)
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Personas activas')
+        self.assertContains(r, 'Canal producto: Meta')
         self.assertContains(r, 'Twilio demo')
