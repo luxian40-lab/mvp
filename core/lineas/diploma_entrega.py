@@ -198,25 +198,41 @@ def entregar_si_corresponde(
                 'response': 'sin_nota_cierre',
                 'modo': 'sin_nota',
             }
-    r_tpl = enviar_diploma_plantilla_meta(
-        telefono,
-        media_url,
-        nombre_estudiante=nombre,
-        curso=curso_nombre,
-        codigo=codigo,
-    )
-    if r_tpl and r_tpl.get('success'):
-        _marcar_enviado(cert, telefono)
-        return {**r_tpl, 'modo': 'plantilla_meta'}
+        from core.certificados.nota_antes_diploma import reservar_envio_diploma, soltar_reserva_diploma
 
-    if r_tpl is not None:
-        logger.warning('diploma_entrega_plantilla_fallo; se intenta imagen de sesión')
+        if not reservar_envio_diploma(cert):
+            logger.info('diploma_ya_en_camino cert=%s', cert.pk)
+            return {
+                'success': False,
+                'mensaje_id': None,
+                'response': 'ya_enviado',
+                'modo': 'ya_enviado',
+            }
+    else:
+        soltar_reserva_diploma = None
+    try:
+        r_tpl = enviar_diploma_plantilla_meta(
+            telefono,
+            media_url,
+            nombre_estudiante=nombre,
+            curso=curso_nombre,
+            codigo=codigo,
+        )
+        if r_tpl and r_tpl.get('success'):
+            _marcar_enviado(cert, telefono)
+            return {**r_tpl, 'modo': 'plantilla_meta'}
 
-    resultado = _enviar_sesion(telefono, texto, media_url, agente=agente or 'diploma_meta')
-    if resultado and resultado.get('success'):
-        _marcar_enviado(cert, telefono)
-        return {**resultado, 'modo': 'sesion_meta'}
-    return resultado or {'success': False, 'mensaje_id': None, 'response': 'diploma_envio_fallo'}
+        if r_tpl is not None:
+            logger.warning('diploma_entrega_plantilla_fallo; se intenta imagen de sesión')
+
+        resultado = _enviar_sesion(telefono, texto, media_url, agente=agente or 'diploma_meta')
+        if resultado and resultado.get('success'):
+            _marcar_enviado(cert, telefono)
+            return {**resultado, 'modo': 'sesion_meta'}
+        return resultado or {'success': False, 'mensaje_id': None, 'response': 'diploma_envio_fallo'}
+    finally:
+        if soltar_reserva_diploma is not None:
+            soltar_reserva_diploma(cert)
 
 
 def _enviar_sesion(telefono: str, texto: str, media_url: str | None, *, agente: str) -> dict:

@@ -761,15 +761,47 @@ def enviar_certificado_whatsapp(
     twilio_content_sid: str | None = None,
     template_variables: dict | None = None,
     tras_plantilla_previo: bool = False,
+    forzar: bool = False,
 ):
     """Envía el certificado por WhatsApp.
 
     Producto: plantilla Meta (diploma_meta). Twilio ``HX…`` es legado.
     Args legacy: twilio_content_sid_media / twilio_content_sid / tras_plantilla_previo.
+    forzar: el botón del admin. El envío automático no repite ni se adelanta a la nota.
     Returns: True si salió.
     """
     if not certificado.emitido or (not certificado.archivo_pdf and not certificado.archivo_imagen):
         logger.error(f"Certificado {certificado.codigo_verificacion} no está generado")
+        return False
+
+    return _enviar_certificado_whatsapp_reservado(
+        certificado,
+        twilio_content_sid_media=twilio_content_sid_media,
+        media_var_index=media_var_index,
+        twilio_content_sid=twilio_content_sid,
+        template_variables=template_variables,
+        tras_plantilla_previo=tras_plantilla_previo,
+        forzar=forzar,
+    )
+
+
+def _enviar_certificado_whatsapp_reservado(
+    certificado,
+    *,
+    twilio_content_sid_media,
+    media_var_index,
+    twilio_content_sid,
+    template_variables,
+    tras_plantilla_previo,
+    forzar,
+):
+    from core.certificados.nota_antes_diploma import reservar_envio_diploma, soltar_reserva_diploma
+
+    if not reservar_envio_diploma(certificado, forzar=forzar):
+        logger.info(
+            'diploma_no_enviado cert=%s',
+            getattr(certificado, 'codigo_verificacion', None),
+        )
         return False
 
     try:
@@ -900,6 +932,8 @@ Has completado exitosamente el curso:
     except Exception as e:
         logger.error(f"❌ Error enviando certificado {certificado.codigo_verificacion}: {e}", exc_info=True)
         return False
+    finally:
+        soltar_reserva_diploma(certificado)
 
 
 def calcular_calificacion_curso(estudiante, curso):

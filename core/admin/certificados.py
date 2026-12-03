@@ -768,7 +768,7 @@ class CertificadoAdmin(admin.ModelAdmin):
         
         for certificado in queryset:
             try:
-                success = enviar_certificado_whatsapp(certificado)
+                success = enviar_certificado_whatsapp(certificado, forzar=True)
                 if success:
                     enviados += 1
                 else:
