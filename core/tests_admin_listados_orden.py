@@ -32,9 +32,19 @@ class AdminListadosOrdenTests(SimpleTestCase):
         by_title = {fs[0]: fs[1] for fs in adm.fieldsets}
         self.assertNotIn('classes', by_title['Datos y logo'])
         self.assertIn('logo_url', by_title['Datos y logo']['fields'])
-        self.assertIn('plan_linea_meta', by_title['Datos y logo']['fields'])
+        self.assertNotIn('plan_linea_meta', by_title['Datos y logo']['fields'])
         self.assertIn('mapa_cobertura_rapido', by_title['Datos y logo']['fields'])
+        self.assertIn('plan_linea_meta', by_title['Plan línea Meta']['fields'])
+        self.assertIn('tab', by_title['Plan línea Meta'].get('classes', ()))
+        plan_help = by_title['Plan línea Meta'].get('description') or ''
+        self.assertIn('OP1', str(plan_help))
+        self.assertIn('OP2', str(plan_help))
+        self.assertIn('OP3', str(plan_help))
+        wa_help = str(by_title['WhatsApp'].get('description') or '')
+        self.assertIn('Estado de líneas', wa_help)
+        self.assertIn('Líneas en base', wa_help)
         for title in (
+            'Plan línea Meta',
             'Portal y acceso',
             'Aula Aprende',
             'WhatsApp',
