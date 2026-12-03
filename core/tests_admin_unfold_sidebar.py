@@ -60,7 +60,7 @@ class UnfoldSidebarSlice1Tests(TestCase):
             reverse('admin:core_configuracionglobal_changelist'),
         )
         self.assertEqual(
-            sistema['Auditoría'],
+            sistema['Trazas de certificados'],
             reverse('admin:learning_auditlog_changelist'),
         )
 

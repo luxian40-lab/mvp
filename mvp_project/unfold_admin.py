@@ -148,7 +148,7 @@ UNFOLD = {
         },
         {
             "icon": "trending_up",
-            "title": _("Centro de Éxito"),
+            "title": _("Centro de Éxito (abandono)"),
             "link": "/admin/dashboard/?tab=retencion",
         },
         {
@@ -425,7 +425,7 @@ UNFOLD = {
                         "permission": _puede_modelo("core.view_configuracionglobal"),
                     },
                     {
-                        "title": _("Auditoría"),
+                        "title": _("Trazas de certificados"),
                         "icon": "policy",
                         "link": reverse_lazy("admin:learning_auditlog_changelist"),
                         "permission": _puede_modelo("core.view_auditlog"),
