@@ -290,10 +290,16 @@ UNFOLD = {
                 "collapsible": False,
                 "items": [
                     {
-                        "title": _("Líneas"),
+                        "title": _("Estado de líneas"),
                         "icon": "call",
                         "link": "/admin/lineas/",
                         "permission": _puede_modelo("core.view_campanameta"),
+                    },
+                    {
+                        "title": _("Líneas en base"),
+                        "icon": "settings_phone",
+                        "link": reverse_lazy("admin:core_lineawhatsapp_changelist"),
+                        "permission": _puede_modelo("core.view_lineawhatsapp"),
                     },
                     {
                         "title": _("Campañas"),
@@ -323,7 +329,7 @@ UNFOLD = {
                 ],
             },
             {
-                "title": _("Contenido"),
+                "title": _("Cursos"),
                 "separator": True,
                 "collapsible": False,
                 "items": [
@@ -341,6 +347,13 @@ UNFOLD = {
                         "permission": _puede_modelo("core.view_modulo"),
                         "badge": "mvp_project.unfold_admin.badge_modulos_borrador",
                     },
+                ],
+            },
+            {
+                "title": _("Asesoría"),
+                "separator": True,
+                "collapsible": False,
+                "items": [
                     {
                         "title": _("Conocimiento de agentes"),
                         "icon": "model_training",
@@ -404,6 +417,18 @@ UNFOLD = {
                         "icon": "monitor_heart",
                         "link": "/admin/infra/",
                         "permission": _es_staff,
+                    },
+                    {
+                        "title": _("Configuración global"),
+                        "icon": "tune",
+                        "link": reverse_lazy("admin:core_configuracionglobal_changelist"),
+                        "permission": _puede_modelo("core.view_configuracionglobal"),
+                    },
+                    {
+                        "title": _("Auditoría"),
+                        "icon": "policy",
+                        "link": reverse_lazy("admin:learning_auditlog_changelist"),
+                        "permission": _puede_modelo("core.view_auditlog"),
                     },
                 ],
             },
