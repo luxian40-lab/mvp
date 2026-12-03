@@ -708,8 +708,8 @@
                 <span class="prog-kpi__value">{{ programa_uso.registrados }}</span>
                 <p class="prog-kpi__hint">Fichas activas</p>
             </article>
-            <article class="prog-kpi__card" title="Personas con al menos un curso sin terminar.">
-                <span class="prog-kpi__label">En curso</span>
+            <article class="prog-kpi__card" title="Personas con curso sin terminar y avance real (fecha de avance o módulo cerrado). Igual que Analítica › Uso.">
+                <span class="prog-kpi__label">En curso (avance real)</span>
                 <span class="prog-kpi__value">{{ programa_uso.en_curso }}</span>
                 <p class="prog-kpi__hint">Sin terminar</p>
             </article>
@@ -718,8 +718,8 @@
                 <span class="prog-kpi__value">{{ programa_uso.certificados }}</span>
                 <p class="prog-kpi__hint">No anulados</p>
             </article>
-            <article class="prog-kpi__card" title="Registrados sin avance en ningún curso.">
-                <span class="prog-kpi__label">Abandono</span>
+            <article class="prog-kpi__card" title="Registrados sin avance en ningún curso (no es abandono a 2 semanas).">
+                <span class="prog-kpi__label">Tasa de no inicio</span>
                 <span class="prog-kpi__value">{% if programa_uso.abandono_pct is None %}—{% else %}{{ programa_uso.abandono_pct }}%{% endif %}</span>
                 <p class="prog-kpi__hint">{% if programa_uso.abandono_pct is not None %}{{ programa_uso.abandono_n }} de {{ programa_uso.registrados }}{% else %}Sin base{% endif %}</p>
             </article>
@@ -767,7 +767,7 @@
             <div class="pulso-mas-datos__body">
                 <div class="prog-charts">
                     <section class="prog-chart" aria-label="Activos por mes">
-                        <h3>Activos</h3>
+                        <h3>Activos por mes</h3>
                         <p class="muted">Avance o mensaje, por mes.</p>
                         <div class="prog-bars">
                             {% for bar in programa_uso.serie_activos %}
@@ -779,8 +779,8 @@
                             {% endfor %}
                         </div>
                     </section>
-                    <section class="prog-chart prog-chart--drop" aria-label="Abandonos por mes">
-                        <h3>Abandonos</h3>
+                    <section class="prog-chart prog-chart--drop" aria-label="Sin avance por mes">
+                        <h3>Sin avance por mes</h3>
                         <p class="muted">Se registraron ese mes y aún no avanzan.</p>
                         <div class="prog-bars">
                             {% for bar in programa_uso.serie_abandonos %}
@@ -1737,7 +1737,7 @@ function renderMeCardsEdu(d) {
     if (!el) return;
     el.innerHTML =
         meCardHtml('Finalizados / totales', (r.finalizados||0) + ' / ' + (r.total_inscritos||0), p.finalizacion + '% finalización', s.finalizacion, 'Meta finalización: ' + m.finalizacion + '%') +
-        meCardHtml('En curso', r.en_curso||0, p.en_curso + '% del total', 'gris', '') +
+        meCardHtml('En curso (≥1 módulo)', r.en_curso||0, p.en_curso + '% del total', 'gris', 'Inscripciones con al menos un módulo cerrado') +
         meCardHtml('No iniciados', r.no_iniciados||0, p.no_iniciados + '% · meta máx ' + m.max_no_iniciados + '%', s.no_iniciados, 'Meta máx no iniciados: ' + m.max_no_iniciados + '%') +
         meCardHtml('Mensajes enviados', r.mensajes_enviados||0, 'A no iniciados: ' + (r.mensajes_a_no_iniciados||0), s.mensajes_sin_inicio, '') +
         meCardHtml('Lecturas WhatsApp', (r.mensajes_read||0) + ' / ' + (r.mensajes_enviados||0), p.lectura + '% · meta ' + m.lecturas + '%', s.lectura, 'Meta lectura: ' + m.lecturas + '%') +
