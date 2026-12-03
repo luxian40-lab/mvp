@@ -685,7 +685,11 @@ def exportar_metricas_excel(request):
         row['telefono']: row['ultima']
         for row in whatsapp_q.values('telefono').annotate(ultima=Max('fecha'))
     }
-    progreso_por_est = {p.estudiante_id: p for p in progresos_q.order_by('-fecha_ultimo_avance')}
+    progresos_lista = list(progresos_q.order_by('-fecha_ultimo_avance'))
+    progreso_por_est = {p.estudiante_id: p for p in progresos_lista}
+    from core.analitica.avance_progreso import mapa_porcentaje_avance
+
+    avance_map = mapa_porcentaje_avance(p.id for p in progresos_lista)
     for est in estudiantes_q:
         prog = progreso_por_est.get(est.id)
         paso_wa = ''
@@ -713,7 +717,7 @@ def exportar_metricas_excel(request):
             ord_micro,
             snip_paso,
             eval_pend,
-            prog.porcentaje_avance() if prog else 0,
+            avance_map.get(prog.id, 0) if prog else 0,
             _avance_drip_pct(prog) if prog else 0,
             _excel_safe(est.fecha_registro),
         ])
