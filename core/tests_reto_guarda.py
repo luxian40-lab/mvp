@@ -86,6 +86,29 @@ class RetoGuardaTests(TestCase):
         send.assert_not_called()
         menu.assert_not_called()
 
+    def test_meta_en_reto_sigue_al_curso(self):
+        from django.http import HttpResponse
+
+        from core.views.webhook_meta import _aplicar_sandbox_menu
+
+        est = self._estudiante('esperando_respuesta_reto')
+        EstadoLinea.objects.create(
+            estudiante=est, phone_id=PHONE_ID, estado_chat='ACTIVO',
+            estado_onboarding='esperando_respuesta_reto', contexto_temporal={'tipo': 'reto_facilitador'},
+        )
+        self._habeas()
+        with patch('core.views.webhook_meta._procesar_twilio_webhook', return_value=HttpResponse('OK')) as curso:
+            resp = _aplicar_sandbox_menu({
+                'From': f'whatsapp:+{TEL}',
+                'To': 'whatsapp:+14155238886',
+                'Body': 'mi respuesta al reto',
+                'MessageSid': 'wamid.test.reto.meta.1',
+                '_eki_proveedor': 'meta',
+                '_eki_phone_number_id': PHONE_ID,
+            })
+        self.assertEqual(resp.status_code, 200)
+        curso.assert_called_once()
+
     def test_fuera_de_reto_el_router_de_asesoria_sigue_igual(self):
         est = self._estudiante('completado')
         EstadoLinea.objects.create(

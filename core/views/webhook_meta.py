@@ -116,6 +116,15 @@ def _aplicar_sandbox_menu_cuerpo(data):
             marcar_resultado('aula', ruta='aula')
             return HttpResponse('OK')
         ruta = dispatch_sandbox_menu(data)
+        if ruta is None and inbound_es_meta(data):
+            # La guarda del reto devuelve None para no caer en asesoría. En Meta
+            # nadie más recoge ese None: el curso tiene que atender la respuesta.
+            from core.agentes.nati import normalizar_telefono_whatsapp
+            from core.lineas.principal.reto_guarda import esta_en_reto_final
+
+            tel = normalizar_telefono_whatsapp(str(data.get('From') or ''))
+            if esta_en_reto_final(tel):
+                ruta = 'cursos'
         if ruta is None:
             return None
         if ruta == 'handled':
