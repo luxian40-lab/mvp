@@ -224,3 +224,111 @@ class CheckpointMiniExamenConSiguientePausadoTests(TestCase):
 
         self.est.refresh_from_db()
         self.assertNotEqual(self.est.estado_onboarding, 'esperando_respuesta_asistente')
+
+
+@override_settings(TWILIO_ACCOUNT_SID='', TWILIO_AUTH_TOKEN='')
+class UltimoPasoNoReenviaYAbreCheckpointTests(TestCase):
+    """El último paso de un checkpoint no se vuelve a mandar ni anula el reto."""
+
+    def setUp(self):
+        self.cliente = Cliente.objects.create(nombre='QA Loop Checkpoint', activo=True)
+        self.curso = Curso.objects.create(
+            nombre='QA Loop',
+            cliente=self.cliente,
+            activo=True,
+            usar_agentes_ia=True,
+            usar_gamificacion=True,
+            dias_espera_entre_modulos=0,
+            nombre_agente_asistente='Compañero',
+            nombre_agente_tutor='Formador',
+        )
+        self.est = Estudiante.objects.create(
+            cedula='QA-LOOP-001',
+            nombre='Tester Loop',
+            telefono='573026480629',
+            cliente=self.cliente,
+            activo=True,
+            acepto_terminos=True,
+            estado_chat='ACTIVO',
+            estado_onboarding='completado',
+        )
+        self.mod = Modulo.objects.create(
+            curso=self.curso,
+            numero=5,
+            titulo='Cierre',
+            descripcion='d',
+            contenido='legacy',
+            publicado_wa=True,
+            modo_entrega=Modulo.MODO_ENTREGA_PASOS,
+            facilitador_checkpoint=Modulo.FACILITADOR_CP_SI,
+        )
+        sec = SeccionModulo.objects.create(modulo=self.mod, orden=1, titulo='S')
+        PasoModulo.objects.create(
+            modulo=self.mod,
+            seccion=sec,
+            orden=1,
+            titulo='Ultimo',
+            contenido='MICRO_UNICO_NO_REPETIR',
+            activo=True,
+        )
+        self.prog = ProgresoEstudiante.objects.create(
+            estudiante=self.est,
+            curso=self.curso,
+            modulo_actual=self.mod,
+            paso_actual_modulo=1,
+        )
+
+    def test_entregar_ultimo_paso_cierra_y_no_salta(self):
+        from core.curso.module_steps import entregar_paso_indice
+
+        siguiente = Modulo.objects.create(
+            curso=self.curso,
+            numero=6,
+            titulo='NO_DEBE_ENTREGARSE',
+            descripcion='d',
+            contenido='SIGUIENTE_NO_TOCAR',
+            publicado_wa=True,
+            modo_entrega=Modulo.MODO_ENTREGA_PASOS,
+        )
+        sec2 = SeccionModulo.objects.create(modulo=siguiente, orden=1, titulo='S2')
+        PasoModulo.objects.create(
+            modulo=siguiente,
+            seccion=sec2,
+            orden=1,
+            titulo='Otro',
+            contenido='SIGUIENTE_NO_TOCAR',
+            activo=True,
+        )
+        entregar_paso_indice(self.prog, self.mod, 1)
+        self.prog.refresh_from_db()
+        self.assertEqual(self.prog.paso_actual_modulo, 1)
+        self.assertEqual(self.prog.modulo_actual_id, self.mod.id)
+        self.assertTrue(
+            ModuloCompletado.objects.filter(progreso=self.prog, modulo=self.mod).exists()
+        )
+
+        resp = get_response_for_intent(
+            'continuar_leccion',
+            self.est.nombre,
+            estudiante_id=self.est.id,
+            mensaje_original='listo',
+        )
+        self.assertNotIn('MICRO_UNICO_NO_REPETIR', resp)
+        self.assertNotIn('SIGUIENTE_NO_TOCAR', resp)
+        self.assertIn('Compañero', resp)
+        self.assertIn('Formador', resp)
+        self.est.refresh_from_db()
+        self.assertEqual(self.est.estado_onboarding, 'esperando_respuesta_asistente')
+
+    def test_listo_no_repite_el_micro_y_abre_reto(self):
+        ModuloCompletado.objects.create(progreso=self.prog, modulo=self.mod)
+        resp = get_response_for_intent(
+            'continuar_leccion',
+            self.est.nombre,
+            estudiante_id=self.est.id,
+            mensaje_original='listo',
+        )
+        self.assertNotIn('MICRO_UNICO_NO_REPETIR', resp)
+        self.assertIn('reto final', resp.lower())
+        self.est.refresh_from_db()
+        self.assertEqual(self.est.estado_onboarding, 'esperando_respuesta_asistente')
