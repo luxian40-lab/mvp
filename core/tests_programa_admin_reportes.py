@@ -54,6 +54,9 @@ class ProgramaEnReportesAdminTests(TestCase):
         html = resp.content.decode()
         self.assertIn('id="programa-kpi"', html)
         self.assertIn('Registrados', html)
+        self.assertIn('prog-kpi__label">Tasa de no inicio', html)
+        self.assertIn('prog-kpi__label">En curso (avance real)', html)
+        self.assertNotIn('prog-kpi__label">Abandono', html)
         # NPS del programa no se pinta aquí; sigue en Pulso.
         self.assertNotIn('prog-kpi__label">NPS', html)
         self.assertIn('NPS en Pulso', html)
