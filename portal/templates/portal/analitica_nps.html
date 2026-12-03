@@ -7,20 +7,18 @@
     <div>
         <h1>NPS</h1>
         <p class="muted">
-            Notas 1–10 al cerrar el curso ·
-            {% if cursos_nota.nps is None %}Sin dato aún
-            {% else %}NPS {% if cursos_nota.nps > 0 %}+{% endif %}{{ cursos_nota.nps }}
-            ({{ cursos_nota.n }} nota{{ cursos_nota.n|pluralize }})
-            {% endif %}
+            % promotores (9–10) menos % detractores (1–6) al cerrar curso — pasivos 7–8 fuera del cálculo.
+            {% if cursos_nota.nps is not None %}
+            Hoy: {% if cursos_nota.nps > 0 %}+{% endif %}{{ cursos_nota.nps }} ({{ cursos_nota.n }} nota{{ cursos_nota.n|pluralize }}).
+            {% else %}Sin notas en esta organización aún.{% endif %}
         </p>
     </div>
-    <a class="btn btn-outline" href="{% url 'portal_analitica' %}">← Analítica</a>
+    <a class="btn btn-outline" href="{% url 'portal_analitica' %}?s=uso">← Analítica › Uso</a>
 </div>
 
 <article class="panel" style="padding:18px;margin-bottom:20px;">
     <p class="muted" style="margin:0 0 14px;">
-        Tres bandas: promotores 9–10, pasivos 7–8, detractores 1–6.
-        Incluye notas de personas luego inactivas (un 10 al cerrar no desaparece).
+        Incluye notas de personas ya inactivas; un 10 al cerrar no desaparece (glosario B1 · P-N01).
     </p>
     <div class="ana-nps-bandas" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;">
         <div style="border:1px solid var(--borde);border-radius:14px;padding:14px 12px;text-align:center;background:rgba(47,158,68,0.08);">

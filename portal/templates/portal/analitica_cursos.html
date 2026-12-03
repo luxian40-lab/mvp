@@ -60,7 +60,7 @@
 <div class="page-title">
     <div>
         <h1>Métricas por curso</h1>
-        <p class="muted">Inicio, culminación y avance de {{ org.nombre }}, por línea de WhatsApp.</p>
+        <p class="muted">Exploración por curso y línea; denominadores en cada columna (B1).</p>
     </div>
     <a class="btn btn-outline" href="{% url 'portal_analitica' %}">← Analítica</a>
 </div>
@@ -150,10 +150,9 @@
 {% endfor %}
 
 <p class="mc-nota">
-    Aceptante: aceptó el curso. Inició: empezó el módulo inicial (fecha de avance, módulo cerrado o terminado;
-    recibir el primer mensaje no basta).
-    Las barras usan el % de cada columna (verde ≥70 %, amarillo ≥35 %, rojo debajo).
-    Avance: módulo promedio y % de módulos cerrados.
-    Un curso puede aparecer en más de una línea si ambas lo ofrecen.
+    <strong>Inscritos</strong> = filas de progreso en el curso;
+  <strong>inicio</strong> exige avance real en el módulo inicial (no solo el primer mensaje).
+    Barras: verde ≥70 %, amarillo ≥35 %, rojo debajo.
+    Un curso puede repetirse si varias líneas lo ofrecen.
 </p>
 {% endblock %}

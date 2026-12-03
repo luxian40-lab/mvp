@@ -46,7 +46,7 @@
     <div>
         <p class="muted" style="margin:0 0 6px;"><a href="{% url 'portal_analitica_cursos' %}">Métricas por curso</a></p>
         <h1>{{ curso.nombre }}</h1>
-        <p class="muted">{{ lista.total }} aceptante{{ lista.total|pluralize:"s" }} de {{ org.nombre }}. El nombre abre el avance de esa persona en este curso.</p>
+        <p class="muted">{{ lista.total }} aceptante{{ lista.total|pluralize:"s" }} — lista de avance por persona en este curso.</p>
     </div>
     <a class="btn btn-outline" href="{% url 'portal_analitica_cursos' %}">← Volver</a>
 </div>
