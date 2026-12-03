@@ -169,7 +169,6 @@ class ClienteAdmin(admin.ModelAdmin):
                 'email',
                 'telefono',
                 'activo',
-                'plan_linea_meta',
                 'logo_archivo',
                 'logo_url',
                 'quitar_logo',
@@ -179,7 +178,24 @@ class ClienteAdmin(admin.ModelAdmin):
             ),
             'description': mark_safe(
                 '<p>Identidad de la organización. El logo se ve en portal, listados y fichas. '
+                'El plan OP va en la pestaña Plan línea Meta. '
                 'Fondo de Aprende, drip y Nat van en pestañas.</p>'
+            ),
+        }),
+        ('Plan línea Meta', {
+            'classes': ['tab'],
+            'fields': ('plan_linea_meta',),
+            'description': mark_safe(
+                '<p>Plan por defecto de quienes no estén en un grupo con plan propio. '
+                'Vacío = plan del servidor (sin plan propio de la org: no abren cursos nuevos '
+                'ni usan el asesor desde este campo).</p>'
+                '<ul>'
+                '<li>OP1 — 1 curso al mes + asesor (60 preguntas)</li>'
+                '<li>OP2 — 2 cursos al mes + asesor (120 preguntas)</li>'
+                '<li>OP3 — asesor, 60 preguntas al mes</li>'
+                '</ul>'
+                '<p>Un grupo puede llevar otro plan. Una persona se cambia en '
+                '«Sesiones menú sandbox».</p>'
             ),
         }),
         ('Portal y acceso', {
@@ -215,7 +231,9 @@ class ClienteAdmin(admin.ModelAdmin):
                 'Marque cursos y agentes. De 2 a 10 cursos: carrusel. '
                 'Más de 10: lista. Los agentes siempre salen en lista. '
                 'El phone number id de avanzado es el de esta empresa, '
-                'no la línea 1 ni la 2 de producto. Esas están en Mensajería → Líneas.'
+                'no la línea 1 ni la 2 de producto. Esas pantallas están en '
+                'Mensajería → Estado de líneas (solo lectura de variables) y '
+                'Mensajería → Líneas en base (alta en BD; con el flag apagado no manda).'
             ),
             'fields': (
                 'cursos_eki',
@@ -241,7 +259,8 @@ class ClienteAdmin(admin.ModelAdmin):
             ),
             'description': (
                 'El phone number id es el número de esta empresa, no la línea 1 ni la 2 '
-                'de producto. Esas están en Mensajería → Líneas (/admin/lineas/).'
+                'de producto. Producto: Mensajería → Estado de líneas (/admin/lineas/) y '
+                'Mensajería → Líneas en base (LineaWhatsapp).'
             ),
         }),
         ('Certificados y drip', {
