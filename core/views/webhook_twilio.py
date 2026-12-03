@@ -57,6 +57,7 @@ def _turno_desde_post(post_data, canal):
 
 def _entrada_para_medir(post_data, turno):
     """Estado y línea al llegar el mensaje. None en callbacks de estado o con la medición apagada."""
+    from django.conf import settings
     from django.db import DatabaseError
 
     from core.conversacion.medicion import EntradaTurno
