@@ -231,6 +231,38 @@ def reset_progreso_pasos_modulo(progreso: ProgresoEstudiante, save: bool = True)
         )
 
 
+def anular_checkpoint_por_modulo_ya_cerrado(
+    estudiante, progreso, modulo, n_pasos: int, modulo_ya_completado: bool
+) -> bool:
+    """True si un módulo ya cerrado debe anular el reto.
+
+    El cierre automático del último paso puede marcar el módulo y dejar el
+    puntero en el último paso sin que el reto se haya planteado. Eso no anula:
+    el próximo Continuar abre el checkpoint.
+    """
+    if not modulo_ya_completado:
+        return False
+    from core.models import EstudianteEventoAprendizaje
+
+    reto_ya = EstudianteEventoAprendizaje.objects.filter(
+        estudiante=estudiante,
+        modulo=modulo,
+        tipo=EstudianteEventoAprendizaje.TIPO_RETO_PLANTEADO,
+    ).exists()
+    en_agente = (getattr(estudiante, 'estado_onboarding', None) or '') in (
+        'esperando_respuesta_asistente',
+        'esperando_respuesta_reto',
+    )
+    if (
+        n_pasos > 0
+        and (getattr(progreso, 'paso_actual_modulo', None) or 0) <= n_pasos
+        and not reto_ya
+        and not en_agente
+    ):
+        return False
+    return True
+
+
 def cerrar_modulo_tras_ultimo_paso_si_aplica(
     progreso: ProgresoEstudiante, modulo: Modulo
 ) -> bool:
@@ -262,13 +294,25 @@ def cerrar_modulo_tras_ultimo_paso_si_aplica(
     ):
         return False
 
+    from core.curso.helpers_examenes import es_modulo_checkpoint_reto_ia
+    from core.curso.modulo_publicacion import total_modulos_publicados_wa
+
+    usar_ia = bool(getattr(getattr(progreso, 'curso', None), 'usar_agentes_ia', True))
+    es_checkpoint = es_modulo_checkpoint_reto_ia(
+        modulo, total_modulos_publicados_wa(progreso.curso), usar_ia
+    )
+
     from core.models import ModuloCompletado
     from core.curso.modulo_publicacion import siguiente_modulo_publicado_wa
 
     ModuloCompletado.objects.get_or_create(progreso=progreso, modulo=modulo)
-    siguiente = siguiente_modulo_publicado_wa(
-        progreso.curso, modulo, progreso=progreso
-    )
+    # El contrato cierra el módulo al último paso. Si ese módulo tiene agentes,
+    # el puntero no salta: el próximo Continuar abre Compañero y Formador.
+    siguiente = None
+    if not es_checkpoint:
+        siguiente = siguiente_modulo_publicado_wa(
+            progreso.curso, modulo, progreso=progreso
+        )
     fields = [
         'paso_actual_modulo',
         'esperando_respuesta_evaluacion_paso',

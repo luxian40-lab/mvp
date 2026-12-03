@@ -92,9 +92,22 @@ def _avanzar_si_listo(
     if ya_completo_modulo and progreso.fecha_ultimo_avance:
         _blk = mensaje_bloqueo_avance_siguiente_modulo(estudiante, progreso, modulo_actual)
         if _blk:
-            from core.conversacion.avance_whatsapp import adaptar_mensaje_drip_bloqueo
+            from core.curso.module_steps import (
+                anular_checkpoint_por_modulo_ya_cerrado,
+                modulo_usa_pasos as _usa_pasos_blk,
+                pasos_activos_qs as _pasos_blk,
+            )
 
-            return adaptar_mensaje_drip_bloqueo(_blk, estudiante)
+            _n_blk = 0
+            if modulo_actual and _usa_pasos_blk(modulo_actual, progreso=progreso):
+                _n_blk = _pasos_blk(modulo_actual, progreso=progreso).count()
+            reto_ya_consumido = anular_checkpoint_por_modulo_ya_cerrado(
+                estudiante, progreso, modulo_actual, _n_blk, True
+            )
+            if reto_ya_consumido:
+                from core.conversacion.avance_whatsapp import adaptar_mensaje_drip_bloqueo
+
+                return adaptar_mensaje_drip_bloqueo(_blk, estudiante)
 
     from core.curso.inicio_curso import falta_primera_entrega, mensaje_primera_entrega
 
@@ -123,7 +136,7 @@ def _avanzar_si_listo(
             idx_p = 1
             progreso.paso_actual_modulo = 1
             progreso.save(update_fields=['paso_actual_modulo'])
-        if idx_p <= _n_pasos:
+        if idx_p <= _n_pasos and not (ya_completo_modulo and idx_p >= _n_pasos):
             try:
                 logger.info(
                     "📚 [pasos] listo → entregar paso | est=%s idx=%s n=%s",
@@ -707,11 +720,15 @@ def _cerrar_modulo_listo(usa_pasos, _n_pasos, progreso, modulo_actual, ModuloCom
 
     total_modulos = total_modulos_publicados_wa(progreso.curso)
     usar_ia_curso = bool(getattr(progreso.curso, 'usar_agentes_ia', True))
+    from core.curso.module_steps import anular_checkpoint_por_modulo_ya_cerrado
+
     decision_cp = evaluar_checkpoint_reto_ia(
         modulo_actual,
         total_modulos,
         usar_ia_curso,
-        modulo_ya_completado=modulo_ya_completado,
+        modulo_ya_completado=anular_checkpoint_por_modulo_ya_cerrado(
+            estudiante, progreso, modulo_actual, _n_pasos, modulo_ya_completado
+        ),
     )
     es_modulo_reto = decision_cp.es_reto
     try:
