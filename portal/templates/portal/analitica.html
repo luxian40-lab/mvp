@@ -219,7 +219,7 @@
                 <p>Cohorte de analítica (sin números de prueba).</p>
             </article>
             <article class="ana-box" title="Personas que iniciaron de verdad un curso y aún no lo terminan (fecha de avance o módulo cerrado). Aceptar el flujo no cuenta.">
-                <h3>En curso</h3>
+                <h3>En curso (avance real)</h3>
                 <p class="metric-number">{{ uso.en_curso }}</p>
                 <p>Iniciaron un curso y aún no lo terminan (organización o general de eki).</p>
             </article>
@@ -344,7 +344,7 @@
 
         <div class="ana-charts">
             <section class="ana-chart" aria-labelledby="ana-chart-activos">
-                <h3 id="ana-chart-activos">Activos</h3>
+                <h3 id="ana-chart-activos">Activos por mes</h3>
                 <p class="muted">Personas con avance o mensaje, por mes.</p>
                 <div class="ana-bars">
                     {% for bar in uso.serie_activos %}
@@ -357,7 +357,7 @@
                 </div>
             </section>
             <section class="ana-chart ana-chart--drop" aria-labelledby="ana-chart-drop">
-                <h3 id="ana-chart-drop">Abandonos</h3>
+                <h3 id="ana-chart-drop">Sin avance por mes</h3>
                 <p class="muted">Se registraron ese mes y todavía no avanzan.</p>
                 <div class="ana-bars">
                     {% for bar in uso.serie_abandonos %}

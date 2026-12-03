@@ -66,7 +66,7 @@ def _serie_chart_unfold(serie_chart: dict) -> tuple[str, str]:
     chart_data = json.dumps({
         'labels': labels,
         'datasets': [{
-            'label': 'Activos',
+            'label': 'Activos por mes',
             'data': values,
             'backgroundColor': 'var(--color-primary-500)',
             'borderColor': 'var(--color-primary-600)',
