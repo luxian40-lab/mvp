@@ -9,6 +9,7 @@ from core.analitica.ops_contrato import (
 )
 from core.models import Cliente, Curso, Estudiante, NotaCierreCurso, ProgresoEstudiante
 from portal.ops_analitica import activos_7d, glance_cliente, portfolio_clientes
+from portal.uso_plataforma import uso_plataforma
 
 
 class OpsContratoTests(SimpleTestCase):
@@ -17,6 +18,11 @@ class OpsContratoTests(SimpleTestCase):
         self.assertEqual(claves_glance(), claves_portfolio())
         self.assertIn('nps', METRICAS_OPS)
         self.assertIn('promotores', METRICAS_OPS['nps']['formula'])
+        self.assertIn('en_curso_avance_real', METRICAS_OPS)
+        self.assertEqual(
+            METRICAS_OPS['abandono_2s_pct']['denominador'],
+            'en_curso_avance_real',
+        )
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
@@ -64,3 +70,14 @@ class OpsPortfolioTests(TestCase):
         glance = glance_cliente(self.org)
         self.assertEqual(glance['kpis']['nps'], 100)
         self.assertEqual(glance['kpis']['nps_n'], 1)
+
+    def test_glance_en_curso_misma_fuente_que_uso_plataforma(self):
+        from django.utils import timezone
+
+        ProgresoEstudiante.objects.create(
+            estudiante=self.est, curso=self.curso, completado=False,
+            fecha_ultimo_avance=timezone.now(),
+        )
+        glance = glance_cliente(self.org)
+        uso = uso_plataforma(self.org)
+        self.assertEqual(glance['kpis']['en_curso'], uso['en_curso'])
