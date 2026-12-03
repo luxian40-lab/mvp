@@ -173,6 +173,24 @@ def eki_command_search_callback(request, search_term: str) -> list[SearchResult]
             '/admin/cobertura/',
             'map',
         )),
+        (('centro exito', 'centro éxito', 'retencion', 'retención', 'abandono'), _result(
+            'Centro de Éxito (abandono)',
+            'Riesgo pedagógico · no es conservación Ley 1581',
+            '/admin/dashboard/?tab=retencion',
+            'trending_up',
+        )),
+        (('conservacion', 'conservación', 'ley 1581', 'habeas datos logs'), _result(
+            'Conservación de datos (guía)',
+            'Plazos de logs · pantalla producto aún no existe',
+            '/admin/instrucciones/#conservacion-datos',
+            'policy',
+        )),
+        (('entregas', 'outbox', 'bandeja entrega', 'inciertos'), _result(
+            'Entregas / colas (pendiente)',
+            'Bandeja y OutboxEnvio sin pantalla admin · ver Manual',
+            '/admin/instrucciones/#conservacion-datos',
+            'inventory_2',
+        )),
     ]
     for keys, item in shortcuts:
         if any(k in q for k in keys):
