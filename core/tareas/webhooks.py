@@ -420,6 +420,12 @@ def continuar_entrega_marcada_async(self, canal: str, texto: str = '', desde_idx
         or ''
     )
     telefono = normalizar_telefono_whatsapp(str(telefono_raw)) or str(telefono_raw) or 'sin-telefono'
+    from core.lineas.entrega_generacion import entrega_vigente, fijar_generacion
+
+    fijar_generacion(kwargs.get('generacion'))
+    if not entrega_vigente(telefono, kwargs.get('generacion')):
+        logger.info('entrega_marcada_obsoleta tel=%s gen=%s', telefono, kwargs.get('generacion'))
+        return None
     try:
         with telefono_lock(telefono):
             if canal == 'meta':

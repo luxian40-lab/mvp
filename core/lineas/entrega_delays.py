@@ -48,9 +48,22 @@ def encolar_continuacion(
     from celery import current_app
 
     segundos = max(0, int(math.ceil(float(countdown or 0))))
+    from core.lineas.entrega_generacion import generacion_actual, generacion_de_este_turno
+
+    telefono = (
+        payload.get('telefono_limpio')
+        or payload.get('to')
+        or payload.get('msg_from')
+        or ''
+    )
+    generacion = payload.get('generacion')
+    if generacion is None:
+        generacion = generacion_de_este_turno()
+    if generacion is None:
+        generacion = generacion_actual(telefono)
     current_app.send_task(
         'core.tasks.continuar_entrega_marcada_async',
-        kwargs={'canal': canal, **payload},
+        kwargs={'canal': canal, **payload, 'generacion': generacion},
         countdown=segundos,
     )
 

@@ -106,6 +106,9 @@ def _procesar_twilio_webhook(post_data):
         if canal == CANAL_TWILIO and _es_status_callback_twilio(post_data):
             _registrar_estado_twilio_callback(post_data)
             return None
+        from core.lineas.entrega_generacion import abrir_turno_entrega
+
+        abrir_turno_entrega(getattr(turno, 'telefono', '') or post_data.get('From'))
         if canal == CANAL_META and _cortar_certificado_meta(post_data):
             return None
         if canal == CANAL_META and _cortar_habeas_meta(post_data):
