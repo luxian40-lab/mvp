@@ -225,7 +225,7 @@ html[data-theme="dark"] .home-metrics__more {
             <div><strong>Cursos activos:</strong> {{ total_cursos }}</div>
             <div><strong>Participantes:</strong> {{ total_estudiantes }}</div>
             {% if resumen_general %}
-            <div><strong>En curso:</strong> {{ resumen_general.en_curso|default:0 }} · <strong>Finalizados:</strong> {{ resumen_general.finalizados|default:0 }}</div>
+            <div title="Inscripciones no completadas con al menos un módulo cerrado. Analítica › Uso usa avance real."><strong>En curso (≥1 módulo):</strong> {{ resumen_general.en_curso|default:0 }} · <strong>Finalizados:</strong> {{ resumen_general.finalizados|default:0 }}</div>
             {% endif %}
           </div>
         </div>

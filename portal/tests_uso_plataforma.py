@@ -161,7 +161,7 @@ class UsoPlataformaTests(TestCase):
         self.assertIn('id="analitica-sub"', html)
         self.assertIn('Uso de plataforma', html)
         for etiqueta in (
-            'Registrados', 'En curso', 'Certificados', 'Tasa de no inicio',
+            'Registrados', 'En curso (avance real)', 'Certificados', 'Tasa de no inicio',
             'Tasa de abandono 2 semanas', 'Activos este mes',
             'Tasa de retorno', 'Uso del producto', 'Uso de agentes',
             'Tasa de inicio', 'Culminación sobre iniciadores', 'Culminación sobre aceptantes',
@@ -169,7 +169,8 @@ class UsoPlataformaTests(TestCase):
             self.assertIn(etiqueta, html)
         self.assertNotIn('Tasa de finalización', html)
         self.assertNotIn('Tiempo de respuesta', html)
-        self.assertIn('>Activos<', html)
+        self.assertIn('Activos por mes', html)
+        self.assertIn('Sin avance por mes', html)
         self.assertIn('20.0%', html)
         self.assertIn('/portal/analitica/nps/', html)
         hab = http.get('/portal/analitica/?s=habilidades')
