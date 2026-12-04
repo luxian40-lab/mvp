@@ -14,6 +14,7 @@ from core.admin.campana_meta_forms import (
     CampanaVistaFilter,
     ConfirmarEnvioForm,
 )
+from core.admin.campana_meta_tabs import tabs_campana_meta
 from core.admin.plantilla_meta_admin import PlantillaMetaAdmin  # noqa: F401
 from core.campanas.campana_audiencia import (
     ORIGENES,
@@ -46,41 +47,6 @@ __all__ = [
     'ConfirmarEnvioForm',
     'tabs_campana_meta',
 ]
-
-
-def tabs_campana_meta(request):
-    try:
-        ruta = reverse('admin:core_campanameta_changelist')
-    except Exception:
-        return []
-    if not (request.path or '').startswith(str(ruta)):
-        return []
-    from core.campanas.campana_audiencia import conteos_estado
-
-    conteos = conteos_estado(CampanaMeta.objects.all())
-    vista = request.GET.get('eki_cm') or ''
-    if vista not in conteos:
-        vista = ''
-
-    def item(clave, titulo):
-        enlace = str(ruta) if not clave else f'{ruta}?eki_cm={clave}'
-        return {
-            'title': f'{titulo} · {conteos[clave]}',
-            'link': enlace,
-            'active': vista == clave,
-            'has_permission': True,
-        }
-
-    return [{
-        'models': ['core.campanameta'],
-        'items': [
-            item('', 'Todas'),
-            item('borradores', 'Borradores'),
-            item('programadas', 'Programadas'),
-            item('enviadas', 'Enviadas'),
-            item('errores', 'Con errores'),
-        ],
-    }]
 
 
 def _ids(texto: str) -> list[int]:
