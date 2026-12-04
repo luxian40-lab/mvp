@@ -9,10 +9,12 @@ class ActivacionAgentesRetoTests(SimpleTestCase):
 		self.assertTrue(debe_activar_reto(numero_modulo=6, total_modulos=6, usar_agentes_ia_curso=True))
 
 	def test_curso_7_modulos_activa_en_6_y_7(self):
+		self.assertTrue(debe_activar_reto(numero_modulo=3, total_modulos=7, usar_agentes_ia_curso=True))
 		self.assertTrue(debe_activar_reto(numero_modulo=6, total_modulos=7, usar_agentes_ia_curso=True))
 		self.assertTrue(debe_activar_reto(numero_modulo=7, total_modulos=7, usar_agentes_ia_curso=True))
 
-	def test_curso_9_modulos_activa_en_6_9(self):
+	def test_curso_9_modulos_activa_en_6_y_final(self):
+		self.assertTrue(debe_activar_reto(numero_modulo=3, total_modulos=9, usar_agentes_ia_curso=True))
 		self.assertTrue(debe_activar_reto(numero_modulo=6, total_modulos=9, usar_agentes_ia_curso=True))
 		self.assertFalse(debe_activar_reto(numero_modulo=7, total_modulos=9, usar_agentes_ia_curso=True))
 		self.assertFalse(debe_activar_reto(numero_modulo=8, total_modulos=9, usar_agentes_ia_curso=True))
@@ -34,8 +36,7 @@ class ActivacionAgentesRetoTests(SimpleTestCase):
 	def test_modulo_3_siempre_activa_en_curso_largo(self):
 		self.assertTrue(debe_activar_reto(numero_modulo=3, total_modulos=10, usar_agentes_ia_curso=True))
 
-	def test_curso_10_modulos_checkpoints_3_6_9_10(self):
-		"""Cursos largos (>5): retos al cerrar 3, cada múltiplo de 3 >5 (no último), y último módulo."""
+	def test_curso_10_modulos_tiene_3_6_9_y_final(self):
 		self.assertFalse(debe_activar_reto(1, 10, True))
 		self.assertFalse(debe_activar_reto(2, 10, True))
 		self.assertTrue(debe_activar_reto(3, 10, True))

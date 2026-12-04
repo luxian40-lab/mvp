@@ -354,38 +354,33 @@ def debe_activar_checkpoint_reto_ia(numero_modulo: int, total_modulos: int, usar
     Punto único de verdad: tras qué módulos activar compañero + facilitadora (reto).
     Debe coincidir con la rama de examen en views (esperando_respuesta_modulo).
 
-    Regla de producto (manual v1.5): M1 y M2 sin agentes; primer checkpoint en M3 (Darío);
-    último módulo si el curso tiene ≥5; en cursos >5 módulos, cada múltiplo de 3 >5
-    (6, 9, 12…) salvo el último. Override por módulo: Modulo.facilitador_checkpoint.
+    Regla de producto: módulo 3 y el módulo final. Si el curso llega más allá
+    del 5, también el 6, el 9 y el 12, salvo cuando ese número ya es el final.
+    Crea y Vende no usa esta regla: sus módulos están marcados sí, uno por uno.
     """
-    if not usar_agentes_ia_curso:
+    if not usar_agentes_ia_curso or total_modulos < 1:
         return False
-    es_ultimo_modulo = numero_modulo == total_modulos and total_modulos >= 1
-    es_modulo_intermedio_post5 = (
+    es_final = numero_modulo == total_modulos
+    es_intermedio_largo = (
         total_modulos > 5
         and numero_modulo > 5
         and numero_modulo % 3 == 0
-        and not es_ultimo_modulo
+        and not es_final
     )
-    return (
-        numero_modulo == 3
-        or (numero_modulo == total_modulos and total_modulos >= 5)
-        or es_modulo_intermedio_post5
-    )
+    return numero_modulo == 3 or es_final or es_intermedio_largo
 
 
 def _regla_auto_aplicada(numero_modulo: int, total_modulos: int) -> str:
     """Nombre canónico de la regla numérica que disparó el checkpoint (modo Auto)."""
-    es_ultimo_modulo = numero_modulo == total_modulos and total_modulos >= 1
     if numero_modulo == 3:
         return 'auto_regla_m3'
-    if numero_modulo == total_modulos and total_modulos >= 5:
+    if numero_modulo == total_modulos and total_modulos >= 1:
         return 'auto_regla_ultimo'
     if (
         total_modulos > 5
         and numero_modulo > 5
         and numero_modulo % 3 == 0
-        and not es_ultimo_modulo
+        and numero_modulo != total_modulos
     ):
         return 'auto_regla_intermedio_post5'
     return 'auto_sin_match'
