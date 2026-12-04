@@ -36,8 +36,12 @@ def filas_reenganche_sin_modulo(
     if grupo_id:
         progreso_q = progreso_q.filter(estudiante__grupos__id=grupo_id).distinct()
 
+    from core.analitica.avance_progreso import mapa_porcentaje_avance
+
+    ordenados = list(progreso_q.order_by('estudiante__nombre', 'curso__nombre'))
+    avance_map = mapa_porcentaje_avance(p.id for p in ordenados)
     filas = []
-    for p in progreso_q.order_by('estudiante__nombre', 'curso__nombre'):
+    for p in ordenados:
         if modulo_objetivo and estudiante_llego_hasta_modulo(p, modulo_objetivo):
             continue
         est = p.estudiante
@@ -60,7 +64,7 @@ def filas_reenganche_sin_modulo(
             'estado': 'Completado' if p.completado else (
                 'En curso' if max_m > 0 else 'Sin avance'
             ),
-            'avance_pct': p.porcentaje_avance(),
+            'avance_pct': avance_map.get(p.id, 0),
         })
     return filas
 

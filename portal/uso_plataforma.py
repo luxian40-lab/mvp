@@ -87,6 +87,16 @@ def _ids_actividad(org, inicio, fin, ids_universo: set[int]):
     return avance | escritos
 
 
+def ids_en_curso_avance_real(ids_universo: set[int], org) -> set[int]:
+    """Personas en curso con avance real (canónico P-U02 / ops abandono 2s)."""
+    return _ids_en_curso(ids_universo, org)
+
+
+def contar_en_curso_avance_real(org) -> int:
+    ids_universo = set(estudiantes_analitica(org).values_list('id', flat=True))
+    return len(ids_en_curso_avance_real(ids_universo, org))
+
+
 def _ids_en_curso(ids_universo: set[int], org) -> set[int]:
     if not ids_universo:
         return set()

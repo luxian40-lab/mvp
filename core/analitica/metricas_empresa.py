@@ -236,7 +236,13 @@ def _posicion_modulo_dashboard(progreso) -> int | str:
 
     if progreso.completado:
         return 'completado'
-    mods_comp = progreso.modulos_completados.count() if hasattr(progreso, 'modulos_completados') else 0
+    mods_comp = getattr(progreso, 'mods_comp', None)
+    if mods_comp is None:
+        cache = getattr(progreso, '_prefetched_objects_cache', None) or {}
+        if 'modulos_completados' in cache:
+            mods_comp = len(cache['modulos_completados'])
+        else:
+            mods_comp = progreso.modulos_completados.count()
     if mods_comp == 0 and not progreso.modulo_actual_id:
         return 0
     if progreso.modulo_actual_id and progreso.modulo_actual:
@@ -276,7 +282,11 @@ def calcular_distribucion_por_modulo(progreso_q, curso) -> list[dict]:
             'avance_sum': 0,
         }
 
-    qs = progreso_q.select_related('modulo_actual', 'curso').prefetch_related('modulos_completados')
+    qs = (
+        progreso_q.select_related('modulo_actual', 'curso')
+        .annotate(mods_comp=Count('modulos_completados', distinct=True))
+        .prefetch_related('modulos_completados')
+    )
     for p in qs:
         pos = _posicion_modulo_dashboard(p)
         if pos not in buckets:
@@ -373,6 +383,7 @@ def calcular_metricas_empresa(
 
     total_inscritos = progreso_q.count()
     finalizados = progreso_q.filter(completado=True).count()
+    # Variante «En curso (≥1 módulo)» — distinta de uso_plataforma / ops abandono 2s.
     en_curso = progreso_q.filter(completado=False, n_mods__gt=0).count()
     no_iniciados = progreso_q.filter(completado=False, n_mods=0).count()
 

@@ -28,7 +28,23 @@ METRICAS_OPS: dict[str, dict] = {
     'abandono_2s_pct': {
         'label': 'Abandono 2 semanas',
         'universo': 'analitica',
-        'formula': 'en curso sin actividad 14d / en curso',
+        'formula': 'en curso (avance real) sin actividad 14d / en curso (avance real)',
+        'north_star': False,
+        'denominador': 'en_curso_avance_real',
+    },
+    'en_curso_avance_real': {
+        'label': 'En curso (avance real)',
+        'universo': 'analitica',
+        'formula': (
+            'personas con inscripción no completada y avance real '
+            '(fecha_ultimo_avance o módulo cerrado); portal.uso_plataforma.ids_en_curso_avance_real'
+        ),
+        'north_star': False,
+    },
+    'en_curso_inscripcion_modulo': {
+        'label': 'En curso (≥1 módulo)',
+        'universo': 'inscripciones',
+        'formula': 'inscripciones completado=False y modulos_completados>0 (metricas_empresa / hero)',
         'north_star': False,
     },
     'nps': {

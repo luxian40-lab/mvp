@@ -839,12 +839,16 @@ def estudiante_detalle(request, estudiante_id):
         .select_related('curso', 'modulo_actual')
         .order_by('curso__nombre')
     )
+    from core.analitica.avance_progreso import mapa_porcentaje_avance
+
+    progreso_ids = list(progresos.values_list('id', flat=True))
+    avance_map = mapa_porcentaje_avance(progreso_ids)
     progreso_filas = []
     for p in progresos:
         progreso_filas.append({
             'progreso': p,
             'max_modulo': max_modulo_alcanzado(p),
-            'avance_pct': p.porcentaje_avance(),
+            'avance_pct': avance_map.get(p.id, 0),
             'estado': (
                 'Completado' if p.completado
                 else ('En curso' if max_modulo_alcanzado(p) > 0 else 'Sin avance')
