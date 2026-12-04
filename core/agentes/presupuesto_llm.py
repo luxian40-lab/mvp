@@ -50,9 +50,11 @@ def _tope(cliente_id=None) -> Decimal:
 
 
 def leer_gasto(cliente_id=None, cuando: datetime | None = None) -> Decimal | None:
+    from redis.exceptions import RedisError
+
     try:
         bruto = _cliente().get(_clave(dia_bogota(cuando), cliente_id))
-    except Exception:
+    except (RedisError, ConnectionError, OSError, TimeoutError):
         logger.exception('llm_redis_caido')
         return None
     if bruto is None:
@@ -109,6 +111,8 @@ def modelo_segun_presupuesto(modelo: str, cliente_id=None) -> str:
 
 
 def anotar_gasto(usd, cliente_id=None) -> None:
+    from redis.exceptions import RedisError
+
     try:
         monto = float(usd or 0)
         if monto <= 0:
@@ -121,5 +125,5 @@ def anotar_gasto(usd, cliente_id=None) -> None:
         for clave in claves:
             cliente.incrbyfloat(clave, monto)
             cliente.expire(clave, _TTL_SEG)
-    except Exception:
+    except (RedisError, ConnectionError, OSError, TimeoutError):
         logger.exception('llm_redis_caido')
