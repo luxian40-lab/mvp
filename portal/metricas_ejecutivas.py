@@ -18,6 +18,9 @@ def _parse_date(value):
 
 
 def _filtros_base(org, curso_id=None, grupo_id=None, desde=None, hasta=None):
+    from portal.tenancy import filtros_curso_grupo_org
+
+    curso_id, grupo_id = filtros_curso_grupo_org(org, curso_id, grupo_id)
     desde_dt = _parse_date(desde)
     hasta_dt = _parse_date(hasta)
     if desde_dt and hasta_dt and desde_dt > hasta_dt:

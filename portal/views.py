@@ -1242,7 +1242,7 @@ def portal_curso_flujo(request, curso_id: int):
 
     curso = scoped_to_org(Curso.objects.all(), org).filter(pk=curso_id, activo=True).first()
     if not curso:
-        return redirect('/portal/cursos/')
+        raise Http404
 
     modulos = list(
         Modulo.objects.filter(curso=curso)
@@ -1277,7 +1277,7 @@ def portal_curso_agregar_modulo(request, curso_id: int):
 
     curso = scoped_to_org(Curso.objects.all(), org).filter(pk=curso_id).first()
     if not curso:
-        return redirect('/portal/cursos/')
+        raise Http404
 
     ultimo = Modulo.objects.filter(curso=curso).order_by('-numero').first()
     siguiente = int(ultimo.numero) + 1 if ultimo else 1
@@ -1591,11 +1591,15 @@ def portal_gamificacion(request):
     from core.gamificacion import Badge, BadgeEstudiante
     from core.gamificacion.modo import gamificacion_activa, get_modo_gamificacion, modo_usa_calificacion
 
-    curso_id = request.GET.get('curso')
-    curso_id_int = int(curso_id) if curso_id and str(curso_id).isdigit() else None
-    curso_sel = None
-    if curso_id_int:
-        curso_sel = Curso.objects.filter(pk=curso_id_int, cliente=org).first()
+    from .tenancy import filtros_curso_grupo_org
+
+    curso_raw = request.GET.get('curso')
+    curso_id_int, _ = filtros_curso_grupo_org(org, curso_raw, None)
+    curso_sel = (
+        Curso.objects.filter(pk=curso_id_int, cliente=org).first()
+        if curso_id_int
+        else None
+    )
 
     ranking_data = ranking_portal(org, curso_id=curso_id_int, limite=30)
     modo = get_modo_gamificacion(org)
