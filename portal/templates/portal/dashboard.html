@@ -84,6 +84,8 @@ html[data-theme="dark"] .home-metrics__more {
 .home-profile .muted { margin: 4px 0 0; font-size: 0.85rem; }
 .home-meta { margin-top: 12px; display: grid; gap: 6px; font-size: 0.86rem; }
 .home-meta strong { color: var(--purple-deep); font-weight: 600; }
+.home-hero-metrics { font-size: 0.86rem; line-height: 1.45; color: var(--texto-muted); }
+.home-hero-metrics a { font-weight: 600; }
 
 .home-door {
   position: relative;
@@ -225,7 +227,12 @@ html[data-theme="dark"] .home-metrics__more {
             <div><strong>Cursos activos:</strong> {{ total_cursos }}</div>
             <div><strong>Participantes:</strong> {{ total_estudiantes }}</div>
             {% if resumen_general %}
-            <div title="Inscripciones no completadas con al menos un módulo cerrado. Analítica › Uso usa avance real."><strong>En curso (≥1 módulo):</strong> {{ resumen_general.en_curso|default:0 }} · <strong>Finalizados:</strong> {{ resumen_general.finalizados|default:0 }}</div>
+            <div class="home-hero-metrics">
+              <strong>Avance (inscripciones):</strong>
+              {{ resumen_general.en_curso|default:0 }} en curso (≥1 módulo),
+              {{ resumen_general.finalizados|default:0 }} finalizados.
+              <a href="/portal/analitica/?s=uso" title="Analítica usa en curso con avance real, no solo módulo cerrado.">Analítica › Uso</a>
+            </div>
             {% endif %}
           </div>
         </div>
