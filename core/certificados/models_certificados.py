@@ -517,6 +517,7 @@ class PlantillaCertificado(models.Model):
         try:
             new_url = (self.archivo_plantilla_imagen.url or '').strip()
         except Exception:
+            logger.exception('cert_plantilla_sync_url_fail pk=%s', self.pk)
             return
         if not new_url:
             return
