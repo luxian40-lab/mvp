@@ -14,6 +14,7 @@ import logging
 import time
 import boto3
 from botocore.config import Config as BotoConfig
+from botocore.exceptions import ClientError
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +140,11 @@ def obtener_url_pdf_certificado(certificado) -> str | None:
             return url_publica_s3_key(name)
         return certificado.archivo_pdf.url
     except Exception:
+        logger.debug(
+            'obtener_url_pdf_certificado: fallback key S3 codigo=%s',
+            getattr(certificado, 'codigo_verificacion', ''),
+            exc_info=True,
+        )
         return url_publica_s3_key(str(certificado.archivo_pdf.name))
 
 
@@ -249,7 +255,7 @@ def _resolver_key_s3_cert(s3_client, bucket: str, s3_key: str) -> str | None:
     try:
         s3_client.head_object(Bucket=bucket, Key=s3_key)
         return s3_key
-    except Exception:
+    except ClientError:
         logger.warning('⚠️ S3 key no existe: %s, intentando variantes...', s3_key)
         variantes = [
             f"media/{s3_key}" if not s3_key.startswith("media/") else s3_key.replace("media/", "", 1),
@@ -260,7 +266,7 @@ def _resolver_key_s3_cert(s3_client, bucket: str, s3_key: str) -> str | None:
                 s3_client.head_object(Bucket=bucket, Key=v)
                 logger.info('✅ Encontrado en variante: %s', v)
                 return v
-            except Exception:
+            except ClientError:
                 continue
         return None
 
@@ -287,10 +293,9 @@ def obtener_url_certificado_twilio(certificado):
         return None
     except Exception as e:
         logger.error('❌ Error generando URL certificado: %s', e)
-        try:
+        if claves:
             return f"https://{bucket}.s3.{S3_REGION}.amazonaws.com/{claves[0]}"
-        except Exception:
-            return None
+        return None
 
 
 def _generar_certificado_simple(plantilla_url, nombre_estudiante, cedula, org_nombre, url_verificacion):
@@ -1202,6 +1207,11 @@ def verificar_certificado_publico(codigo_verificacion):
                 kwargs={'codigo_verificacion': certificado.codigo_verificacion},
             )
         except Exception:
+            logger.debug(
+                'verificacion_descarga_reverse_fallback codigo=%s',
+                certificado.codigo_verificacion,
+                exc_info=True,
+            )
             descarga_path = f"/descargar-certificado/{certificado.codigo_verificacion}/"
 
         org = (
@@ -1296,6 +1306,10 @@ def _ui_verificacion_desde_plantilla(certificado) -> dict:
     try:
         p = _plantilla_para_certificado(certificado)
     except Exception:
+        logger.exception(
+            'ui_verificacion_plantilla_fail codigo=%s',
+            getattr(certificado, 'codigo_verificacion', ''),
+        )
         return defaults
     if not p:
         return defaults

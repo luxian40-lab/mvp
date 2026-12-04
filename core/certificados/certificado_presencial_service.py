@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 
 from django.db import transaction
@@ -15,6 +16,8 @@ from core.certificados.certificado_service import (
 )
 from core.models import Cliente, Curso, Estudiante, Modulo, ModuloCompletado, Plantilla, ProgresoEstudiante
 from core.certificados.models_certificados import Certificado, PlantillaCertificado
+
+logger = logging.getLogger(__name__)
 
 
 def plantillas_twilio_whatsapp() -> list[Plantilla]:
@@ -318,6 +321,7 @@ def agregar_participante_certificado(
         )
         return est, 'creado'
     except Exception:
+        logger.exception('crear_estudiante_presencial_fail cedula=%s', cedula)
         return None, 'error'
 
 
@@ -385,6 +389,11 @@ def crear_certificado_presencial(
 
         return cert, estado
     except Exception:
+        logger.exception(
+            'crear_certificado_presencial_fail estudiante_id=%s curso_id=%s',
+            getattr(estudiante, 'pk', None),
+            getattr(curso, 'pk', None),
+        )
         return None, 'error'
 
 
@@ -562,6 +571,11 @@ def enviar_plantilla_inicial_certificado(
             )
             resumen['pendientes'] += 1
         except Exception:
+            logger.exception(
+                'enviar_plantilla_cert_presencial_fail est_id=%s curso_id=%s',
+                getattr(est, 'pk', None),
+                getattr(curso, 'pk', None),
+            )
             resumen['errores'] += 1
 
     return resumen
@@ -628,6 +642,10 @@ def enviar_whatsapp_certificados_existentes(
             else:
                 errores += 1
         except Exception:
+            logger.exception(
+                'reenvio_cert_whatsapp_fail cert_id=%s',
+                getattr(cert, 'pk', None),
+            )
             errores += 1
 
     total_sel = len(set(estudiante_ids))
@@ -772,6 +790,11 @@ def enviar_certificados_seleccion(
             elif enviar_whatsapp_certificado and emitir_certificado:
                 resumen['errores'] += 1
         except Exception:
+            logger.exception(
+                'emitir_presencial_lote_fail est_id=%s curso_id=%s',
+                getattr(est, 'pk', None),
+                getattr(curso, 'pk', None),
+            )
             resumen['errores'] += 1
 
     return resumen

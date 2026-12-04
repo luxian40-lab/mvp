@@ -480,7 +480,11 @@ def enviar_whatsapp(telefono: str, texto: str, mensaje_id_referencia: str = None
         resp = requests.post(url, json=payload, headers=headers, timeout=10)
         try:
             data = resp.json()
-        except Exception:
+        except ValueError:
+            logger.debug(
+                'enviar_whatsapp: respuesta Graph no JSON status=%s',
+                resp.status_code,
+            )
             data = {'raw': resp.text}
 
         if resp.status_code in (200, 201) and 'messages' in data:
@@ -499,7 +503,7 @@ def enviar_whatsapp(telefono: str, texto: str, mensaje_id_referencia: str = None
             return {'success': False, 'mensaje_id': None, 'response': err}
 
     except Exception as e:
-        # Error de conexión u otra excepción
+        logger.exception('enviar_whatsapp: fallo request Graph to=%s', telefono)
         log.estado = 'ERROR'
         log.save()
         return {'success': False, 'mensaje_id': None, 'response': str(e)}

@@ -357,7 +357,7 @@ def generar_certificado_imagen(certificado, plantilla):
                 font_nombre = ImageFont.load_default()
                 font_curso = font_nombre
                 font_fecha = font_nombre
-        except Exception:
+        except OSError:
             font_nombre = ImageFont.load_default()
             font_curso = font_nombre
             font_fecha = font_nombre
@@ -366,7 +366,7 @@ def generar_certificado_imagen(certificado, plantilla):
         try:
             hex_color = plantilla.color_primario.lstrip('#')
             text_color = tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
-        except Exception:
+        except (ValueError, TypeError, AttributeError):
             text_color = (44, 62, 80)  # #2C3E50
         
         # === SUPERPONER TEXTOS ===
@@ -384,7 +384,7 @@ def generar_certificado_imagen(certificado, plantilla):
         try:
             hex_sec = plantilla.color_secundario.lstrip('#')
             curso_color = tuple(int(hex_sec[i:i+2], 16) for i in (0, 2, 4))
-        except Exception:
+        except (ValueError, TypeError, AttributeError):
             curso_color = (52, 152, 219)  # #3498DB
         bbox_c = draw.textbbox((0, 0), nombre_curso, font=font_curso)
         text_w_c = bbox_c[2] - bbox_c[0]
@@ -405,7 +405,7 @@ def generar_certificado_imagen(certificado, plantilla):
         font_size_cod = int(ancho_img * 0.012)
         try:
             font_codigo = ImageFont.truetype(fuentes_posibles[0], font_size_cod)
-        except Exception:
+        except OSError:
             font_codigo = ImageFont.load_default()
         draw.text((int(ancho_img * 0.05), int(alto_img * 0.92)), codigo, fill=(150, 150, 150), font=font_codigo)
         
@@ -465,7 +465,7 @@ def generar_certificado_desde_plantilla_pdf(certificado, plantilla):
             g_val = int(hex_color[2:4], 16) / 255.0
             b_val = int(hex_color[4:6], 16) / 255.0
             c.setFillColorRGB(r_val, g_val, b_val)
-        except Exception:
+        except (ValueError, TypeError, AttributeError):
             c.setFillColor(colors.HexColor('#2C3E50'))
         
         # Tamaño de fuente proporcional al ancho de la página
@@ -483,7 +483,7 @@ def generar_certificado_desde_plantilla_pdf(certificado, plantilla):
             g2 = int(hex_sec[2:4], 16) / 255.0
             b2 = int(hex_sec[4:6], 16) / 255.0
             c.setFillColorRGB(r2, g2, b2)
-        except Exception:
+        except (ValueError, TypeError, AttributeError):
             c.setFillColor(colors.HexColor('#3498DB'))
         
         c.setFont("Helvetica", font_size_curso)
@@ -523,7 +523,7 @@ def generar_certificado_desde_plantilla_pdf(certificado, plantilla):
         
         try:
             os.remove(qr_path)
-        except Exception:
+        except OSError:
             logger.exception('certificado_qr_temp_remove_fail')
         
         c.showPage()
@@ -624,7 +624,7 @@ def generar_certificado_desde_plantilla_imagen(certificado, plantilla):
         try:
             hex_color = plantilla.color_primario.lstrip('#')
             text_color = tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
-        except Exception:
+        except (ValueError, TypeError, AttributeError):
             text_color = (44, 62, 80)
         
         # Nombre del estudiante — centrado al 50%
@@ -638,7 +638,7 @@ def generar_certificado_desde_plantilla_imagen(certificado, plantilla):
         try:
             hex_sec = plantilla.color_secundario.lstrip('#')
             curso_color = tuple(int(hex_sec[i:i+2], 16) for i in (0, 2, 4))
-        except Exception:
+        except (ValueError, TypeError, AttributeError):
             curso_color = (52, 152, 219)
         pos_y_curso = int(alto_img * 0.62)
         bbox_c = draw.textbbox((0, 0), certificado.curso.nombre, font=font_curso)
@@ -659,7 +659,7 @@ def generar_certificado_desde_plantilla_imagen(certificado, plantilla):
         font_size_cod = int(ancho_img * 0.012)
         try:
             font_codigo = ImageFont.truetype(fuentes_posibles[0], font_size_cod)
-        except Exception:
+        except OSError:
             font_codigo = ImageFont.load_default()
         draw.text((int(ancho_img * 0.05), int(alto_img * 0.92)), 
                   certificado.codigo_verificacion, fill=(150, 150, 150), font=font_codigo)
