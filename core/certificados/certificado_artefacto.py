@@ -21,7 +21,7 @@ def _setting_int(nombre: str, default: int) -> int:
     try:
         from django.conf import settings
         return int(getattr(settings, nombre, default) or default)
-    except Exception:
+    except (TypeError, ValueError):
         return default
 
 
