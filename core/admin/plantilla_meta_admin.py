@@ -20,6 +20,7 @@ from core.campanas.plantilla_meta_editor import (
     variables_para_formulario,
 )
 from core.campanas.plantilla_meta_reglas import bloqueo_envio, etiqueta_calidad
+from core.admin.plantilla_meta_admin_sync import texto_resumen_sincronizacion
 
 _ESTADO_LABEL = {
     'APPROVED': 'success',
@@ -277,16 +278,6 @@ class TarjetaPlantillaMetaInline(admin.TabularInline):
         'boton_ver_texto',
         'boton_info_texto',
         'info_url',
-    )
-
-
-def _texto_resumen(resumen: dict) -> str:
-    return (
-        f"Nuevas: {resumen.get('nuevas', 0)}. "
-        f"Actualizadas: {resumen.get('actualizadas', 0)}. "
-        f"Sin cambios: {resumen.get('sin_cambios', 0)}. "
-        f"Con error: {resumen.get('con_error', 0)}. "
-        f"No existen en Meta: {resumen.get('ausentes', 0)}."
     )
 
 
@@ -671,7 +662,11 @@ class PlantillaMetaAdmin(admin.ModelAdmin):
         if not resultado.get('ok'):
             self.message_user(request, resultado.get('message') or 'No se pudo leer Meta.', level=messages.ERROR)
         else:
-            self.message_user(request, _texto_resumen(resultado.get('resumen') or {}), level=messages.SUCCESS)
+            self.message_user(
+                request,
+                texto_resumen_sincronizacion(resultado.get('resumen') or {}),
+                level=messages.SUCCESS,
+            )
         return redirect('admin:core_plantillameta_changelist')
 
     @action(description='Enviar a aprobación', url_path='enviar-aprobacion', icon='publish', permissions=['change'])
