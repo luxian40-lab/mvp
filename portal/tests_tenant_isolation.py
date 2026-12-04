@@ -1,5 +1,6 @@
 """Aislamiento: un usuario de A no ve marcadores ZZB- de la organización B."""
 import io
+import json
 import re
 import uuid
 from datetime import date
@@ -24,6 +25,7 @@ from core.models import (
     Estudiante,
     EventoIA,
     Modulo,
+    NotaCierreCurso,
     PasoModulo,
     ProductoCatalogo,
     ProductoComercial,
@@ -167,6 +169,11 @@ class AislamientoPortalTests(TestCase):
         )
         WhatsappLog.objects.create(
             telefono=_TEL_B, mensaje='ZZB-WA-MSG', tipo='INCOMING', estudiante=self.est_b,
+        )
+        NotaCierreCurso.objects.create(
+            estudiante=self.est_b,
+            curso=self.curso_b,
+            nota=9,
         )
         SandboxCanalSesion.objects.create(telefono=_TEL_B, modo='nat')
         EventoIA.objects.create(
@@ -322,6 +329,82 @@ class AislamientoPortalTests(TestCase):
             if resp.status_code in (403, 404):
                 self.assertNotIn(_MARCA, _texto(resp), url)
                 continue
+            self.assertNotIn(_MARCA, _texto(resp), url)
+
+    def _sin_marca_b(self, http, url, metodo='get', data=None, content_type=None):
+        if metodo == 'post':
+            kwargs = {}
+            if content_type:
+                kwargs['content_type'] = content_type
+            if data is not None:
+                kwargs['data'] = data
+            resp = http.post(url, **kwargs)
+        else:
+            resp = http.get(url)
+        if resp.status_code in (403, 404):
+            self.assertNotIn(_MARCA, _texto(resp), url)
+            return resp
+        cuerpo = _texto(resp)
+        self.assertNotIn(_MARCA, cuerpo, url)
+        self.assertNotIn(_TEL_B, cuerpo, url)
+        self.assertNotIn('ZZB-NOMBRE-001', cuerpo, url)
+        return resp
+
+    def test_analitica_y_metricas_query_org_b_sin_fuga(self):
+        """Filtros ?curso/?grupo de otra org en analítica no deben exponer B."""
+        q = f'curso={self.curso_b.pk}&grupo={self.grupo_b.pk}'
+        consultas = (
+            f'/portal/metricas/?{q}',
+            f'/portal/retencion/?{q}',
+            f'/portal/gamificacion/?curso={self.curso_b.pk}',
+            f'/portal/analitica/',
+            f'/portal/analitica/?s=retencion',
+            f'/portal/analitica/?s=uso',
+            f'/portal/analitica/nps/',
+            f'/portal/analitica/cursos/',
+            f'/portal/cobertura/',
+            f'/portal/cobertura/datos.json?curso={self.curso_b.pk}',
+            f'/portal/reportes/?{q}',
+            f'/portal/empleabilidad/?{q}',
+        )
+        for url in consultas:
+            for rol in ('admin', 'profesor', 'viewer'):
+                self._sin_marca_b(self._entrar(rol), url)
+
+    def test_analitica_curso_inscritos_ajeno_sin_fuga(self):
+        for rol in ('admin', 'profesor', 'viewer'):
+            http = self._entrar(rol)
+            url = f'/portal/analitica/cursos/{self.curso_b.pk}/'
+            resp = http.get(url)
+            self.assertIn(resp.status_code, (403, 404), url)
+            self._sin_marca_b(http, url)
+
+    def test_retencion_agente_json_filtros_b_no_filtran(self):
+        http = self._entrar('admin')
+        cuerpo = json.dumps({
+            'pregunta': 'resumen',
+            'curso': self.curso_b.pk,
+            'grupo': self.grupo_b.pk,
+        })
+        with patch('portal.agente_retencion._llamar_openai', return_value='ok-iso'):
+            resp = http.post(
+                '/portal/retencion/agente/',
+                data=cuerpo,
+                content_type='application/json',
+            )
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotIn(_MARCA, resp.content.decode('utf-8', errors='replace'))
+
+    def test_eki_ops_multi_org_cliente_no_ve_metricas_globales(self):
+        """Cliente B2B no accede al hub ops ni ve nombres de otra org."""
+        http = self._entrar('admin')
+        for url in (
+            '/portal/ops/',
+            '/portal/ops/metricas/',
+            f'/portal/ops/metricas/?org={self.org_b.pk}',
+            '/portal/ops/metricas/exportar/',
+        ):
+            resp = http.get(url)
             self.assertNotIn(_MARCA, _texto(resp), url)
 
     def test_studio_b2b_curso_b_no_aparece_ni_inscribe(self):

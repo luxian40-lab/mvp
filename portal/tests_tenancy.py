@@ -5,8 +5,9 @@ from django.core.exceptions import PermissionDenied
 from django.test import Client, TestCase, override_settings
 
 from core.models import Cliente, Curso, Estudiante
+from portal.middleware import PORTAL_SESSION_KEY
 from portal.models import PortalUsuario
-from portal.tenancy import assert_same_org, scoped_to_org
+from portal.tenancy import assert_same_org, filtros_curso_grupo_org, scoped_to_org
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
@@ -18,6 +19,8 @@ class TenancyIsolationTests(TestCase):
             email='ten-a@test.com',
             telefono='573001111101',
             activo=True,
+            fecha_fin_suscripcion='2099-12-31',
+            tipo_proyecto='cursos',
             portal_productos='cursos',
         )
         self.org_b = Cliente.objects.create(
@@ -26,6 +29,8 @@ class TenancyIsolationTests(TestCase):
             email='ten-b@test.com',
             telefono='573001111102',
             activo=True,
+            fecha_fin_suscripcion='2099-12-31',
+            tipo_proyecto='cursos',
             portal_productos='cursos',
         )
         self.est_a = Estudiante.objects.create(
@@ -54,10 +59,14 @@ class TenancyIsolationTests(TestCase):
             cliente=self.org_b,
             activo=True,
         )
-        self.admin_a = User.objects.create_user('ten_admin_a', 'a@t.com', 'pass')
-        PortalUsuario.objects.create(user=self.admin_a, organizacion=self.org_a, rol='admin')
+        self.admin_a = User.objects.create_user('ten_admin_a', 'a@t.com', 'pass1234')
+        pu_a = PortalUsuario.objects.create(
+            user=self.admin_a, organizacion=self.org_a, rol='admin',
+        )
         self.http = Client()
-        self.http.post('/portal/login/', {'username': 'ten_admin_a', 'password': 'pass'})
+        session = self.http.session
+        session[PORTAL_SESSION_KEY] = pu_a.pk
+        session.save()
 
     def test_scoped_to_org_filtra_estudiantes(self):
         qs = scoped_to_org(Estudiante.objects.all(), self.org_a)
@@ -70,11 +79,27 @@ class TenancyIsolationTests(TestCase):
         with self.assertRaises(PermissionDenied):
             assert_same_org(self.curso_b, self.org_a)
 
-    def test_portal_cliente_no_ve_curso_ajeno_en_lista(self):
-        r = self.http.get('/portal/cursos/')
-        self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'Curso A')
-        self.assertNotContains(r, 'Curso B')
+    def test_filtros_curso_grupo_descartan_ajenos(self):
+        from core.analitica.models_extras import GrupoEstudiantes
+
+        grupo_b = GrupoEstudiantes.objects.create(
+            nombre='Grupo B', cliente=self.org_b, activo=True,
+        )
+        c_ok, _ = filtros_curso_grupo_org(self.org_a, self.curso_a.pk, None)
+        c_bad, g_bad = filtros_curso_grupo_org(
+            self.org_a, self.curso_b.pk, grupo_b.pk,
+        )
+        self.assertEqual(c_ok, self.curso_a.pk)
+        self.assertIsNone(c_bad)
+        self.assertIsNone(g_bad)
+
+    def test_portal_cliente_no_accede_flujo_curso_ajeno(self):
+        r_ok = self.http.get(f'/portal/cursos/{self.curso_a.pk}/flujo/')
+        self.assertEqual(r_ok.status_code, 200)
+        self.assertContains(r_ok, 'Curso A')
+        r_bad = self.http.get(f'/portal/cursos/{self.curso_b.pk}/flujo/')
+        self.assertEqual(r_bad.status_code, 404)
+        self.assertNotIn(b'Curso B', r_bad.content)
 
     def test_portal_estudiante_ajeno_404(self):
         r = self.http.get(f'/portal/estudiantes/{self.est_b.pk}/')

@@ -346,6 +346,13 @@ def calcular_metricas_empresa(
     desde_dt = _parse_fecha(desde)
     hasta_dt = _parse_fecha(hasta) or timezone.localdate()
 
+    if cliente_id and (curso_id or grupo_id):
+        from portal.tenancy import filtros_curso_grupo_org
+
+        curso_id, grupo_id = filtros_curso_grupo_org(
+            cliente_id, curso_id, grupo_id
+        )
+
     cliente = None
     if cliente_id:
         cliente = Cliente.objects.filter(pk=cliente_id).first()

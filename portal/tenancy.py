@@ -79,3 +79,26 @@ def eki_ops_may_cross_org(request) -> bool:
     from portal.authz import es_eki_ops
 
     return es_eki_ops(request)
+
+
+def filtros_curso_grupo_org(org, curso_raw=None, grupo_raw=None) -> tuple[int | None, int | None]:
+    """Sanea curso/grupo de query: solo IDs que pertenecen a la org del portal."""
+    from core.analitica.models_extras import GrupoEstudiantes
+    from core.models import Curso
+
+    oid = org_id_of(org)
+    if oid is None:
+        return None, None
+
+    curso_id_int = int(curso_raw) if curso_raw is not None and str(curso_raw).isdigit() else None
+    grupo_id_int = int(grupo_raw) if grupo_raw is not None and str(grupo_raw).isdigit() else None
+
+    if curso_id_int is not None and not Curso.objects.filter(
+        pk=curso_id_int, cliente_id=oid
+    ).exists():
+        curso_id_int = None
+    if grupo_id_int is not None and not GrupoEstudiantes.objects.filter(
+        pk=grupo_id_int, cliente_id=oid, activo=True
+    ).exists():
+        grupo_id_int = None
+    return curso_id_int, grupo_id_int

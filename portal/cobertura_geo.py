@@ -26,6 +26,11 @@ def estudiantes_cobertura_queryset(org, curso_id: int | None = None):
 
     qs = Estudiante.objects.filter(cliente=org, activo=True)
     if curso_id:
+        from portal.tenancy import filtros_curso_grupo_org
+
+        curso_id, _ = filtros_curso_grupo_org(org, curso_id, None)
+        if not curso_id:
+            return qs.none()
         qs = qs.filter(
             id__in=ProgresoEstudiante.objects.filter(curso_id=curso_id).values('estudiante_id'),
         )

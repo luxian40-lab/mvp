@@ -2,6 +2,9 @@
 
 
 def ranking_portal(org, curso_id=None, limite=15):
+    from portal.tenancy import filtros_curso_grupo_org
+
+    curso_id, _ = filtros_curso_grupo_org(org, curso_id, None)
     from core.gamificacion import PerfilGamificacion
     from core.gamificacion.modo import (
         MODO_CALIFICACION,

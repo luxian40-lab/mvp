@@ -123,13 +123,9 @@ def respuesta_excel_plantilla(
 
 
 def validar_filtros_export(org, curso_id, grupo_id) -> tuple[int | None, int | None]:
-    curso_id_int = int(curso_id) if curso_id and str(curso_id).isdigit() else None
-    grupo_id_int = int(grupo_id) if grupo_id and str(grupo_id).isdigit() else None
-    if curso_id_int and not Curso.objects.filter(pk=curso_id_int, cliente_id=org.pk).exists():
-        curso_id_int = None
-    if grupo_id_int and not org.grupos_estudiantes.filter(pk=grupo_id_int, activo=True).exists():
-        grupo_id_int = None
-    return curso_id_int, grupo_id_int
+    from portal.tenancy import filtros_curso_grupo_org
+
+    return filtros_curso_grupo_org(org, curso_id, grupo_id)
 
 
 def respuesta_excel_avance_estudiantes(
