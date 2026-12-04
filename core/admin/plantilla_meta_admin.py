@@ -8,7 +8,11 @@ from django.utils.html import format_html
 from unfold.decorators import action, display
 from unfold.forms import BaseDialogForm
 
-from core.campanas.models_campana_meta import CampanaMeta, PlantillaMeta, TIPOS_PLANTILLA, TarjetaPlantillaMeta, variables_en
+from core.admin.plantilla_meta_admin_inlines import (
+    CampanasDePlantillaInline,
+    TarjetaPlantillaMetaInline,
+)
+from core.campanas.models_campana_meta import CampanaMeta, PlantillaMeta, TIPOS_PLANTILLA, variables_en
 from core.campanas.plantilla_meta_editor import (
     SOLO_LECTURA,
     app_id_listo,
@@ -123,54 +127,6 @@ class EnviarPruebaPlantillaForm(BaseDialogForm):
         if not limpio.get('linea'):
             self.add_error('linea', 'No hay una línea de Meta configurada.')
         return limpio
-
-
-class CampanasDePlantillaInline(admin.TabularInline):
-    model = CampanaMeta
-    extra = 0
-    can_delete = False
-    show_change_link = True
-    fields = ('nombre', 'estado_en_linea', 'embudo_en_linea')
-    readonly_fields = ('nombre', 'estado_en_linea', 'embudo_en_linea')
-    tab = True
-    verbose_name = 'Campaña'
-    verbose_name_plural = 'Campañas'
-
-    def has_add_permission(self, request, obj=None):
-        return False
-
-    def estado_en_linea(self, obj):
-        from core.campanas.campana_audiencia import estado_campana
-
-        if not obj or not obj.pk:
-            return '—'
-        return estado_campana(obj)[1]
-    estado_en_linea.short_description = 'Estado'
-
-    def embudo_en_linea(self, obj):
-        from core.campanas.campana_audiencia import embudo, texto_embudo
-
-        if not obj or not obj.pk:
-            return '—'
-        datos = embudo(obj)
-        return f'{texto_embudo(datos)} · Fallidos {datos["fallidos"]}'
-    embudo_en_linea.short_description = 'Resultado'
-
-    def get_queryset(self, request):
-        return super().get_queryset(request).select_related('plantilla')
-
-
-class TarjetaPlantillaMetaInline(admin.TabularInline):
-    model = TarjetaPlantillaMeta
-    extra = 0
-    fields = (
-        'orden',
-        'titulo',
-        'cuerpo',
-        'boton_ver_texto',
-        'boton_info_texto',
-        'info_url',
-    )
 
 
 @admin.register(PlantillaMeta)
