@@ -3,6 +3,7 @@ from . import views
 from . import views_eki_ops
 from . import views_analitica
 from . import views_nat
+from . import views_retencion
 from . import curso_editor_api
 from . import course_engine_views
 from . import autoria_views
@@ -39,8 +40,8 @@ urlpatterns = [
     path('ops/api/pasos/<int:paso_id>/', curso_editor_api.api_paso_detalle, name='portal_ops_api_paso'),
     path('metricas/', views_analitica.metricas_empresa, name='portal_metricas'),
     path('margen/', views.portal_margen, name='portal_margen'),
-    path('retencion/', views.portal_retencion, name='portal_retencion'),
-    path('retencion/agente/', views.portal_retencion_agente, name='portal_retencion_agente'),
+    path('retencion/', views_retencion.portal_retencion, name='portal_retencion'),
+    path('retencion/agente/', views_retencion.portal_retencion_agente, name='portal_retencion_agente'),
     path('gamificacion/', views.portal_gamificacion, name='portal_gamificacion'),
     path('empleabilidad/', views.portal_empleabilidad, name='portal_empleabilidad'),
     path('cobertura/', views.portal_cobertura, name='portal_cobertura'),

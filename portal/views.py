@@ -12,7 +12,6 @@ from core.models import (
     CampanaUnica,
     Curso,
     Estudiante,
-    MetaMetricaEmpresa,
     Modulo,
     ProgresoEstudiante,
     RespuestaCampanaUnica,
@@ -22,7 +21,6 @@ from core.certificados.models_certificados import Certificado
 from core.campanas.campana_respuestas import destinatarios_efectivos_qs
 from core.analitica.models_extras import GrupoEstudiantes
 from core.curso.drip_schedule import max_modulo_alcanzado
-from core.analitica.metricas_empresa import calcular_metricas_empresa
 from .authz import requiere_portal_admin
 from .curso_flujo_service import embudo_curso_portal
 from .capabilities import (
@@ -40,13 +38,7 @@ from .gei_config import (
 )
 from .nat_documentos import crear_documento_nat, listar_documentos_nat
 from .metricas_ejecutivas import detalle_estudiantes_learning, resumen_ejecutivo_portal
-from .retencion_service import analitica_retencion_portal
-from .agente_retencion import responder_agente_retencion
-from .inscritos_curso import curso_de_la_org, inscritos_curso
-from .metricas_curso import metricas_cursos
 from .ranking_portal import ranking_portal
-from .uso_ia_agentes import uso_ia_por_persona
-from .uso_plataforma import uso_plataforma
 from .exports import (
     filas_reenganche_sin_modulo,
     respuesta_excel_avance_estudiantes,
@@ -1197,96 +1189,6 @@ def portal_certificados(request):
 
 @portal_login_required
 @requiere_modulo('cursos')
-def portal_retencion(request):
-    org = _portal_org(request)
-    if not org:
-        return redirect('/portal/login/')
-
-    cursos, grupos = _filtros_portal_cursos_grupos(org)
-    curso_id_int = _curso_filtro_portal(request, org, cursos)
-    # Primera visita: precargar un curso para que el embudo muestre módulos.
-    if curso_id_int is None and 'curso' not in request.GET:
-        primero = cursos.first()
-        if primero:
-            curso_id_int = primero.pk
-    grupo_id = request.GET.get('grupo') or None
-    grupo_id_int = int(grupo_id) if grupo_id and str(grupo_id).isdigit() else None
-    if grupo_id_int and not grupos.filter(pk=grupo_id_int).exists():
-        grupo_id_int = None
-
-    desde = request.GET.get('desde') or ''
-    hasta = request.GET.get('hasta') or ''
-
-    data = analitica_retencion_portal(
-        org,
-        curso_id=curso_id_int,
-        grupo_id=grupo_id_int,
-        desde=desde or None,
-        hasta=hasta or None,
-    )
-
-    return render(request, 'portal/retencion.html', {
-        'org': org,
-        'data': data,
-        'cursos': cursos,
-        'grupos': grupos,
-        'filtros': {
-            'curso_id': curso_id_int,
-            'grupo_id': grupo_id_int,
-            'desde': desde,
-            'hasta': hasta,
-        },
-    })
-
-
-@portal_login_required
-@requiere_modulo('cursos')
-def portal_retencion_agente(request):
-    """Agente de retención (Centro de Éxito). No es Nat."""
-    if request.method != 'POST':
-        return JsonResponse({'error': 'POST requerido'}, status=405)
-
-    org = _portal_org(request)
-    if not org:
-        return JsonResponse({'error': 'no auth'}, status=401)
-
-    try:
-        body = json.loads(request.body.decode('utf-8') or '{}')
-    except json.JSONDecodeError:
-        body = {}
-    pregunta = (body.get('pregunta') or request.POST.get('pregunta') or '').strip()
-
-    cursos, grupos = _filtros_portal_cursos_grupos(org)
-    curso_id = body.get('curso') or request.GET.get('curso')
-    curso_id_int = int(curso_id) if curso_id and str(curso_id).isdigit() else None
-    if curso_id_int and not cursos.filter(pk=curso_id_int).exists():
-        curso_id_int = None
-    grupo_id = body.get('grupo') or request.GET.get('grupo')
-    grupo_id_int = int(grupo_id) if grupo_id and str(grupo_id).isdigit() else None
-    if grupo_id_int and not grupos.filter(pk=grupo_id_int).exists():
-        grupo_id_int = None
-
-    data = analitica_retencion_portal(
-        org,
-        curso_id=curso_id_int,
-        grupo_id=grupo_id_int,
-        desde=(body.get('desde') or None),
-        hasta=(body.get('hasta') or None),
-    )
-    out = responder_agente_retencion(pregunta, data)
-    return JsonResponse(out)
-
-
-def _curso_filtro_portal(request, org, cursos):
-    curso_id = request.GET.get('curso') or None
-    curso_id_int = int(curso_id) if curso_id and str(curso_id).isdigit() else None
-    if curso_id_int and not cursos.filter(pk=curso_id_int).exists():
-        curso_id_int = None
-    return curso_id_int
-
-
-@portal_login_required
-@requiere_modulo('cursos')
 def portal_gamificacion(request):
     org = _portal_org(request)
     if not org:
@@ -2331,4 +2233,24 @@ def portal_margen(request):
         'stats': stats,
         'dias': dias,
     })
+
+
+# Reexportes (R6): compatibilidad con `from portal.views import …`.
+from .views_analitica import (  # noqa: E402,F401
+    metricas_empresa,
+    portal_analitica,
+    portal_analitica_curso_inscritos,
+    portal_analitica_cursos,
+    portal_analitica_nps,
+)
+from .views_nat import (  # noqa: E402,F401
+    portal_nat,
+    portal_nat_documentos,
+    portal_nat_ops,
+    portal_nat_ops_export,
+)
+from .views_retencion import (  # noqa: E402,F401
+    portal_retencion,
+    portal_retencion_agente,
+)
 
