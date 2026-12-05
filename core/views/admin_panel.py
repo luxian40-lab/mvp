@@ -86,13 +86,6 @@ from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resu
 
 
 
-def _guardar_sesion_curso_ia(request, estructura, cliente_id, fuente_nombre, modelo_ia, texto_fuente=''):
-    request.session['estructura_curso'] = estructura
-    request.session['cliente_id'] = str(cliente_id)
-    request.session['archivo_nombre'] = fuente_nombre or 'prompt-ia'
-    request.session['modelo_usado'] = modelo_ia
-    request.session['texto_fuente_curso'] = (texto_fuente or '')[:12000]
-    request.session.modified = True
 
 
 @staff_member_required
