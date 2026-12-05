@@ -149,3 +149,47 @@ def generando_curso_ia(request):
     if not job_id:
         return redirect('subir_documento_curso')
     return render(request, 'admin/generando_curso_ia.html', {'job_id': job_id})
+
+def api_estado_curso_ia(request):
+    """Polling JSON del job de generación IA."""
+    from django.core.cache import cache
+    from django.http import JsonResponse
+    from core.tasks import _curso_ia_cache_key
+
+    job_id = request.GET.get('job_id') or request.session.get('curso_ia_job_id')
+    if not job_id:
+        return JsonResponse({'status': 'missing'}, status=404)
+    data = cache.get(_curso_ia_cache_key(job_id)) or {'status': 'pending'}
+    if data.get('status') == 'ok':
+        pending = request.session.get('curso_ia_pending') or {}
+        estructura = data.get('estructura')
+        if estructura and pending.get('cliente_id'):
+            historial = list(request.session.get('chat_curso_ia') or [])
+            historial.append({
+                'rol': 'assistant',
+                'texto': f'Generé «{estructura.get("titulo", "Curso")}» con {len(estructura.get("modulos", []))} módulos.',
+            })
+            request.session['chat_curso_ia'] = historial[-20:]
+            _guardar_sesion_curso_ia(
+                request,
+                estructura,
+                pending['cliente_id'],
+                pending.get('fuente', 'prompt-ia'),
+                pending.get('modelo_ia', 'gpt-4o-mini'),
+                pending.get('texto', ''),
+            )
+            request.session.pop('curso_ia_job_id', None)
+            request.session.pop('curso_ia_pending', None)
+            return JsonResponse({
+                'status': 'ok',
+                'redirect': '/admin/vista-previa-curso-ia/',
+                'titulo': estructura.get('titulo'),
+                'modulos': len(estructura.get('modulos', [])),
+            })
+    if data.get('status') == 'error':
+        request.session.pop('curso_ia_job_id', None)
+        request.session.pop('curso_ia_pending', None)
+    return JsonResponse({
+        'status': data.get('status', 'pending'),
+        'error': data.get('error'),
+    })
