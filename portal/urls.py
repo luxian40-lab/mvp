@@ -1,6 +1,9 @@
 from django.urls import path
 from . import views
 from . import views_eki_ops
+from . import views_analitica
+from . import views_nat
+from . import views_retencion
 from . import curso_editor_api
 from . import course_engine_views
 from . import autoria_views
@@ -35,10 +38,10 @@ urlpatterns = [
     path('ops/api/secciones/<int:seccion_id>/', curso_editor_api.api_seccion_detalle, name='portal_ops_api_seccion'),
     path('ops/api/secciones/<int:seccion_id>/pasos/', curso_editor_api.api_pasos_crear, name='portal_ops_api_pasos_crear'),
     path('ops/api/pasos/<int:paso_id>/', curso_editor_api.api_paso_detalle, name='portal_ops_api_paso'),
-    path('metricas/', views.metricas_empresa, name='portal_metricas'),
+    path('metricas/', views_analitica.metricas_empresa, name='portal_metricas'),
     path('margen/', views.portal_margen, name='portal_margen'),
-    path('retencion/', views.portal_retencion, name='portal_retencion'),
-    path('retencion/agente/', views.portal_retencion_agente, name='portal_retencion_agente'),
+    path('retencion/', views_retencion.portal_retencion, name='portal_retencion'),
+    path('retencion/agente/', views_retencion.portal_retencion_agente, name='portal_retencion_agente'),
     path('gamificacion/', views.portal_gamificacion, name='portal_gamificacion'),
     path('empleabilidad/', views.portal_empleabilidad, name='portal_empleabilidad'),
     path('cobertura/', views.portal_cobertura, name='portal_cobertura'),
@@ -52,10 +55,10 @@ urlpatterns = [
     path('gei/<int:ficha_id>/', views.portal_gei_detalle, name='portal_gei_detalle'),
     path('gei/formularios/', views.portal_gei_formularios, name='portal_gei_formularios'),
     path('gei/formularios/<int:formulario_id>/', views.portal_gei_formulario_editar, name='portal_gei_formulario_editar'),
-    path('nat/', views.portal_nat, name='portal_nat'),
-    path('nat/ops/', views.portal_nat_ops, name='portal_nat_ops'),
-    path('nat/ops/exportar/', views.portal_nat_ops_export, name='portal_nat_ops_export'),
-    path('nat/documentos/', views.portal_nat_documentos, name='portal_nat_documentos'),
+    path('nat/', views_nat.portal_nat, name='portal_nat'),
+    path('nat/ops/', views_nat.portal_nat_ops, name='portal_nat_ops'),
+    path('nat/ops/exportar/', views_nat.portal_nat_ops_export, name='portal_nat_ops_export'),
+    path('nat/documentos/', views_nat.portal_nat_documentos, name='portal_nat_documentos'),
     path('biblioteca/', views.portal_biblioteca, name='portal_biblioteca'),
     path('biblioteca/nuevo/', views.portal_biblioteca_crear, name='portal_biblioteca_crear'),
     path('biblioteca/<int:item_id>/editar/', views.portal_biblioteca_editar, name='portal_biblioteca_editar'),
@@ -83,12 +86,12 @@ urlpatterns = [
     path('estudiantes/exportar/avance/', views.exportar_avance_excel, name='portal_exportar_avance'),
     path('reportes/', views.portal_reportes, name='portal_reportes'),
     path('estudiantes/<int:estudiante_id>/', views.estudiante_detalle, name='portal_estudiante_detalle'),
-    path('analitica/', views.portal_analitica, name='portal_analitica'),
-    path('analitica/nps/', views.portal_analitica_nps, name='portal_analitica_nps'),
-    path('analitica/cursos/', views.portal_analitica_cursos, name='portal_analitica_cursos'),
+    path('analitica/', views_analitica.portal_analitica, name='portal_analitica'),
+    path('analitica/nps/', views_analitica.portal_analitica_nps, name='portal_analitica_nps'),
+    path('analitica/cursos/', views_analitica.portal_analitica_cursos, name='portal_analitica_cursos'),
     path(
         'analitica/cursos/<int:curso_id>/',
-        views.portal_analitica_curso_inscritos,
+        views_analitica.portal_analitica_curso_inscritos,
         name='portal_analitica_curso_inscritos',
     ),
     path('soporte/', views.portal_soporte_hub, name='portal_soporte'),
