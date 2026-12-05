@@ -56,6 +56,7 @@ def _build_panel_snapshot_uncached() -> dict[str, Any]:
             emitido=True, fecha_emision__gte=hace_7
         ).count()
     except Exception:
+        logger.exception('panel_snapshot_certificados_kpi_fail')
         certs = 0
         certs_ayer = 0
         certs_7d = 0
@@ -74,6 +75,7 @@ def _build_panel_snapshot_uncached() -> dict[str, Any]:
             .count()
         )
     except Exception:
+        logger.exception('panel_snapshot_campanas_7d_enviolog_fail')
         campanas_7d = Campana.objects.filter(
             ejecutada=True
         ).filter(
