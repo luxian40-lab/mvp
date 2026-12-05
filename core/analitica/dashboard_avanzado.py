@@ -22,6 +22,10 @@ from core.models import (
 from core.analitica.models_extras import GrupoEstudiantes
 from core.gamificacion import BadgeEstudiante
 from core.analitica.dashboard_avanzado_excel import exportar_metricas_excel  # noqa: F401
+from core.analitica.dashboard_avanzado_scopes import (
+    construir_dashboard_metricas_scopes,
+    parse_dashboard_metricas_filtros,
+)
 
 try:
     from core.puentes import FichaGEI, SesionFormulario
@@ -34,42 +38,18 @@ except ImportError:
 def dashboard_metricas(request):
     """Dashboard excepcional con métricas completas de control"""
 
-    # ========== PARÁMETROS DE TIEMPO ==========
-    cliente_filtro_raw = (request.GET.get('cliente') or '').strip()
-    cliente_filtro = int(cliente_filtro_raw) if cliente_filtro_raw.isdigit() else None
-    grupo_filtro_raw = (request.GET.get('grupo') or '').strip()
-    grupo_filtro = int(grupo_filtro_raw) if grupo_filtro_raw.isdigit() else None
-    ahora_tz = dj_tz.now()
-    hace_1_dia = ahora_tz - timedelta(days=1)
-    hace_7_dias = ahora_tz - timedelta(days=7)
-    hace_30_dias = ahora_tz - timedelta(days=30)
-    hace_90_dias = ahora_tz - timedelta(days=90)
-
-    # ========== SCOPES (filtro por empresa) ==========
-    clientes_q = Cliente.objects.all()
-    if cliente_filtro:
-        clientes_q = clientes_q.filter(id=cliente_filtro)
-
-    estudiantes_q = Estudiante.objects.all()
-    if cliente_filtro:
-        estudiantes_q = estudiantes_q.filter(cliente_id=cliente_filtro)
-    if grupo_filtro:
-        estudiantes_q = estudiantes_q.filter(grupos__id=grupo_filtro).distinct()
-
-    progresos_q = ProgresoEstudiante.objects.all()
-    if cliente_filtro:
-        progresos_q = progresos_q.filter(estudiante__cliente_id=cliente_filtro)
-    if grupo_filtro:
-        progresos_q = progresos_q.filter(estudiante__grupos__id=grupo_filtro).distinct()
-
-    telefonos_estudiantes = list(
-        estudiantes_q.exclude(telefono__isnull=True).exclude(telefono='').values_list('telefono', flat=True)
-    )
-    whatsapp_q = WhatsappLog.objects.all()
-    if cliente_filtro:
-        whatsapp_q = whatsapp_q.filter(
-            Q(telefono__in=telefonos_estudiantes) | Q(estudiante__cliente_id=cliente_filtro)
-        ).distinct()
+    scopes = construir_dashboard_metricas_scopes(*parse_dashboard_metricas_filtros(request))
+    cliente_filtro = scopes.cliente_filtro
+    grupo_filtro = scopes.grupo_filtro
+    ahora_tz = scopes.ahora_tz
+    hace_1_dia = scopes.hace_1_dia
+    hace_7_dias = scopes.hace_7_dias
+    hace_30_dias = scopes.hace_30_dias
+    hace_90_dias = scopes.hace_90_dias
+    clientes_q = scopes.clientes_q
+    estudiantes_q = scopes.estudiantes_q
+    progresos_q = scopes.progresos_q
+    whatsapp_q = scopes.whatsapp_q
 
     # ========== 1. MÉTRICAS DE CLIENTES ==========
     total_clientes = clientes_q.count()
