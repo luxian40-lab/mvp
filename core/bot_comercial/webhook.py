@@ -18,6 +18,8 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
+_ERRORES_HOOK_NAT = (DatabaseError, ImportError, OSError, RuntimeError, TypeError, ValueError)
+
 _NAT_RESPUESTA: ContextVar[str] = ContextVar('nat_respuesta', default='')
 _NAT_SIN_PREGUNTA: ContextVar[bool] = ContextVar('nat_sin_pregunta', default=False)
 
@@ -38,12 +40,8 @@ def _call_with_timeout(func, timeout_sec: int, label: str = 'op'):
         return fut.result(timeout=timeout_sec)
     except concurrent.futures.TimeoutError:
         logger.warning('Nat %s: timeout %ss — se usa fallback (thread huérfano)', label, timeout_sec)
-        pool.shutdown(wait=False, cancel_futures=True)
         return None
-    except Exception:
-        pool.shutdown(wait=False, cancel_futures=True)
-        raise
-    else:
+    finally:
         pool.shutdown(wait=False, cancel_futures=True)
 
 
@@ -126,7 +124,8 @@ def _extraer_texto_archivo_simple(ruta_archivo: str, *, xlsx_max_rows=None) -> s
 
             mr = xlsx_max_rows if xlsx_max_rows is not None else None
             return (RAGClienteCurso._extraer_xlsx(ruta_archivo, max_rows=mr) or '').strip()[:120000]
-    except Exception:
+    except (OSError, ImportError, ValueError, KeyError, TypeError):
+        logger.exception('nat_extraer_texto_archivo_fail ext=%s', ext)
         return ""
     return ""
 
@@ -180,7 +179,7 @@ def _contexto_fallback_desde_documentos(
             break
         try:
             ruta = doc.archivo.path
-        except Exception:
+        except (OSError, ValueError, AttributeError):
             ruta = doc._descargar_temp()
         if not ruta:
             continue
@@ -258,22 +257,26 @@ def _contexto_fallback_web_agro(pregunta: str, max_chars: int = 1800) -> str:
 
     try:
         timeout = float(getattr(settings, 'BOT_COMERCIAL_WEB_FALLBACK_TIMEOUT', 6.0) or 6.0)
-    except Exception:
+    except (TypeError, ValueError):
         timeout = 6.0
     try:
         max_fuentes = int(getattr(settings, 'BOT_COMERCIAL_WEB_FALLBACK_MAX_FUENTES', 4) or 4)
-    except Exception:
+    except (TypeError, ValueError):
         max_fuentes = 4
 
     query_base = _normalizar_consulta_web(pregunta)
     if not query_base:
         return ""
 
+    import json
     import re
     from html import unescape
     from urllib.parse import quote_plus
 
+    import requests
+
     fuentes = []
+    _errores_web = (requests.RequestException, ValueError, KeyError, TypeError, json.JSONDecodeError)
     vistos = set()
 
     # 1) Base académica abierta (Crossref) como aproximación a literatura técnica.
@@ -321,7 +324,7 @@ def _contexto_fallback_web_agro(pregunta: str, max_chars: int = 1800) -> str:
                 'resumen': resumen or f"Referencia técnica {anio or ''} {revista}".strip(),
                 'url': url or (f"https://doi.org/{doi}" if doi else ''),
             })
-    except Exception as e:
+    except _errores_web as e:
         logger.info("🌐 Fallback académico no disponible: %s", e)
 
     # 2) Internet general: DuckDuckGo Instant Answer.
@@ -377,7 +380,7 @@ def _contexto_fallback_web_agro(pregunta: str, max_chars: int = 1800) -> str:
             })
             if len(fuentes) >= max_fuentes * 2:
                 break
-    except Exception as e:
+    except _errores_web as e:
         logger.info("🌐 Fallback internet no disponible: %s", e)
 
     # 3) Respaldo Wikipedia ES cuando no hay suficiente info externa.
@@ -417,7 +420,7 @@ def _contexto_fallback_web_agro(pregunta: str, max_chars: int = 1800) -> str:
                 })
                 if len(fuentes) >= max_fuentes * 2:
                     break
-        except Exception as e:
+        except _errores_web as e:
             logger.info("🌐 Fallback Wikipedia no disponible: %s", e)
 
     if not fuentes:
@@ -501,7 +504,7 @@ def _emit_kill_switch_evento(pregunta: str, respuesta: str, cliente=None) -> Non
                 'llm_llamado': False,
             },
         )
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('nat_emit_kill_switch_fail')
 
 
@@ -599,7 +602,7 @@ def _bot_comercial_respuesta_catalogo(
             )
             if bloque_clima:
                 bloque_ctx_prompt += f"{bloque_clima}\n\n"
-        except Exception:
+        except _ERRORES_HOOK_NAT:
             logger.exception('Nat Open-Meteo: error al obtener clima')
         bloque_modo = armar_instruccion_modo(routing.modo, routing.escala_premium)
         bloque_consulta = (
@@ -650,7 +653,7 @@ def _bot_comercial_respuesta_catalogo(
 
             if sandbox_meta_activo():
                 max_out = min(max_out, max_tokens_linea_meta())
-        except Exception:
+        except _ERRORES_HOOK_NAT:
             logger.exception('nat_sandbox_max_tokens_fail')
         from core.agentes.presupuesto_llm import debe_degradar
 
@@ -701,11 +704,11 @@ def _bot_comercial_respuesta_catalogo(
                 canal='whatsapp_comercial',
                 metadata=meta_evt,
             )
-        except Exception:
+        except _ERRORES_HOOK_NAT:
             logger.exception('nat_emit_ia_triggered_fail')
         return texto
-    except Exception as e:
-        logger.warning(f"⚠️ Bot Comercial LLM fallback: {e}")
+    except (ImportError, OSError, RuntimeError, TypeError, ValueError) as e:
+        logger.exception("Bot Comercial LLM fallback: %s", e)
         if contexto_rag:
             return (
                 "Le comparto lo que encontré en la información oficial de eki:\n\n"
@@ -752,7 +755,7 @@ def _bot_comercial_historial_reciente(telefono: str, max_turnos: int = 6, max_ch
         corte = memoria_corte_nat(telefono)
         if corte is not None:
             logs_qs = logs_qs.filter(fecha__gte=corte)
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('nat_memoria_corte_fail')
 
     logs = list(logs_qs.order_by('-fecha')[: (max_turnos * 3)])

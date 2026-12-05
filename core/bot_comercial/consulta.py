@@ -4,8 +4,11 @@ from __future__ import annotations
 import logging
 
 from django.conf import settings
+from django.db import DatabaseError
 
 logger = logging.getLogger(__name__)
+
+_ERRORES_HOOK_NAT = (DatabaseError, ImportError, OSError, RuntimeError, TypeError, ValueError)
 
 
 def _respuesta_saludo(cliente_nati) -> str:
@@ -24,7 +27,7 @@ def _respuesta_menu(cliente_nati, ctx_agro) -> str:
         from core.agentes.nat_diagnostico import reiniciar_diagnostico
 
         reiniciar_diagnostico(ctx_agro)
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('nat_reiniciar_diagnostico_fail')
     return armar_saludo_menu(cliente_nati)
 
@@ -59,7 +62,7 @@ def _diagnostico_previo(entrada: dict, diagnostico_vision: str, vision_util: boo
             pass
         elif es_orientacion(msg_body) and not dano_presente(msg_body):
             llevar_entendio = True
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('nat_diagnostico_previo_fail')
     return texto_respuesta, llevar_entendio
 
@@ -141,7 +144,7 @@ def _precios_y_rag_vectorial(entrada: dict, consulta: str, cliente_ids_consulta:
                             chunks=chunks,
                             metadata={'origen': 'rag_comercial', 'canal_rag': canal},
                         )
-                    except Exception:
+                    except _ERRORES_HOOK_NAT:
                         logger.exception('nat_emit_rag_fail')
                     break
             return ctx, chunks
@@ -154,7 +157,7 @@ def _precios_y_rag_vectorial(entrada: dict, consulta: str, cliente_ids_consulta:
                 contexto_rag, rag_chunks = '', []
             else:
                 contexto_rag, rag_chunks = rag_result
-        except Exception:
+        except (ImportError, OSError, RuntimeError, TypeError, ValueError):
             logger.exception(
                 "Nat RAG vectorial falló; se continúa con fallback liviano (evitar SIGKILL)"
             )
@@ -176,7 +179,7 @@ def _precios_y_rag_vectorial(entrada: dict, consulta: str, cliente_ids_consulta:
             )
             if contexto_rag:
                 logger.info("🧠 RAG fallback documental usado | contexto_chars=%s", len(contexto_rag))
-        except Exception:
+        except (ImportError, OSError, RuntimeError, TypeError, ValueError):
             logger.exception("Nat RAG fallback documental falló")
     return contexto_rag, rag_chunks, contexto_precios_db
 
@@ -198,7 +201,7 @@ def _rutar_y_web(entrada: dict, consulta: str, diagnostico_vision: str,
             consulta,
             contexto_rag or '',
         )
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('Nat Agrosavia live falló; se continúa sin esa fuente')
         agrosavia_meta = {}
 
@@ -281,7 +284,7 @@ def _respuesta_consulta_libre(entrada: dict) -> dict:
         from core.agentes.nat_cuota import evaluar_cuota_nat, mensaje_cuota_agotada
 
         cuota_excedida, cuota_usados, cuota_max = evaluar_cuota_nat(telefono_limpio)
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('nat_cuota_fail')
         cuota_excedida, cuota_usados, cuota_max = False, 0, 0
     if cuota_excedida:

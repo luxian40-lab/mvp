@@ -3,10 +3,15 @@ from __future__ import annotations
 
 import logging
 
+from django.db import DatabaseError
+
 from core.canal.envios import enviar_whatsapp_twilio
 from core.models import WhatsappLog
 
 logger = logging.getLogger(__name__)
+
+_ERRORES_HOOK_NAT = (DatabaseError, ImportError, OSError, RuntimeError, TypeError, ValueError)
+_ERRORES_ENTREGA_NAT = _ERRORES_HOOK_NAT
 
 
 def _candidata_hitl(
@@ -47,7 +52,7 @@ def _candidata_hitl(
             chunks_rag=rag_chunks,
             trace_id=trace_uuid,
         )
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('nat_hitl_candidata_fail')
 
 
@@ -74,7 +79,7 @@ def _senal_shadow(
             estudiante=est_shadow,
             ctx_agro=ctx_agro,
         )
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.debug('senal_shadow hook omitido', exc_info=True)
 
 
@@ -115,7 +120,7 @@ def _enviar_fotos_producto(
                     item.get('nombre'),
                     item.get('response'),
                 )
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('Nat: no se pudieron enviar fotos de producto')
 
 
@@ -185,7 +190,7 @@ def entregar_respuesta_nat(
                 canal='whatsapp_comercial',
                 agente='nati',
             )
-        except Exception:
+        except _ERRORES_HOOK_NAT:
             logger.exception('nat_emit_mensaje_enviado_fail')
 
         WhatsappLog.objects.create(
@@ -206,5 +211,5 @@ def entregar_respuesta_nat(
             mensaje_usuario=msg_body or consulta,
             respuesta_bot=texto_respuesta,
         )
-    except Exception as e:
+    except _ERRORES_ENTREGA_NAT as e:
         logger.exception('Error respondiendo bot comercial: %s', e)

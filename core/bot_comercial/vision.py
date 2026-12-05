@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import logging
 
+import requests
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
@@ -58,8 +59,6 @@ def url_vision_desde_twilio(media_url: str, media_type: str) -> str:
     account_sid = getattr(settings, 'TWILIO_ACCOUNT_SID', '') or ''
     auth_token = getattr(settings, 'TWILIO_AUTH_TOKEN', '') or ''
     try:
-        import requests
-
         kwargs = {'timeout': 25}
         if account_sid and auth_token:
             kwargs['auth'] = (account_sid, auth_token)
@@ -75,8 +74,12 @@ def url_vision_desde_twilio(media_url: str, media_type: str) -> str:
         mime = _mime_imagen(media_type or resp.headers.get('Content-Type', ''))
         b64 = base64.b64encode(raw).decode('ascii')
         return f'data:{mime};base64,{b64}'
-    except Exception as exc:
-        logger.warning('Nat visión: no se pudo descargar media Twilio: %s', exc)
+    except (
+        OSError,
+        ValueError,
+        requests.RequestException,
+    ) as exc:
+        logger.exception('Nat visión: no se pudo descargar media Twilio: %s', exc)
         return ''
 
 
@@ -154,8 +157,8 @@ def diagnosticar_imagen_cultivo(media_url: str, media_type: str, cliente=None) -
             **chat_completion_token_kwargs(vision_model, 420, 0.2),
         )
         return (resp.choices[0].message.content or '').strip()
-    except Exception as exc:
-        logger.warning('Nat visión no disponible: %s', exc)
+    except (ImportError, OSError, RuntimeError, TypeError, ValueError) as exc:
+        logger.exception('Nat visión no disponible: %s', exc)
         return (
             "Recibí su foto, pero no pude completar el análisis visual ahora. "
             "Describa los síntomas y el cultivo, por favor."

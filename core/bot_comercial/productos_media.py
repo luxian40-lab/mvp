@@ -41,7 +41,8 @@ def _url_cruda_imagen(producto) -> str:
         return ''
     try:
         url = (img.url or '').strip()
-    except Exception:
+    except (OSError, ValueError, AttributeError):
+        logger.exception('nat_producto_url_campo_fail')
         return ''
     if not url:
         return ''
@@ -63,7 +64,7 @@ def _url_cruda_imagen(producto) -> str:
                 abs_url = 'https://' + abs_url[len('http://'):]
             if abs_url.startswith('https://'):
                 return abs_url
-    except Exception:
+    except (TypeError, ValueError, AttributeError):
         logger.exception('nat_producto_url_abs_fail')
     return ''
 
@@ -87,16 +88,13 @@ def _asegurar_url_publica_whatsapp(url: str) -> str:
             _subir_bytes_s3,
             normalizar_media_url_s3,
         )
-    except Exception:
+    except ImportError:
+        logger.exception('nat_producto_twilio_media_import_fail')
         return url
 
     clean = normalizar_media_url_s3(url) or url
     # Ya en bucket eki con path conocido: aún así republicamos si puede ser privado
-    try:
-        raw = _descargar_bytes(clean, timeout=45)
-    except Exception as exc:
-        logger.warning('Nat producto: no se pudo leer imagen | %s', exc)
-        return clean
+    raw = _descargar_bytes(clean, timeout=45)
 
     if not raw or len(raw) < 32:
         return clean
@@ -127,6 +125,7 @@ def _asegurar_url_publica_whatsapp(url: str) -> str:
     try:
         import boto3
         from botocore.config import Config
+        from botocore.exceptions import ClientError
 
         client = boto3.client(
             's3',
@@ -134,8 +133,10 @@ def _asegurar_url_publica_whatsapp(url: str) -> str:
         )
         client.head_object(Bucket='eki-produccion', Key=key)
         return cached
-    except Exception:
-        logger.exception('nat_producto_s3_head_fail')
+    except ClientError:
+        logger.debug('nat_producto_s3_head_miss key=%s', key)
+    except (ImportError, OSError, RuntimeError, TypeError, ValueError):
+        logger.exception('nat_producto_s3_head_fail key=%s', key)
 
     subida = _subir_bytes_s3(key, raw, ctype)
     if subida:
