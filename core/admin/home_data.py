@@ -9,7 +9,7 @@ import re
 from datetime import datetime, time, timedelta
 
 from django.core.cache import cache
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
@@ -155,8 +155,12 @@ def construir_inicio(user) -> dict:
 
 
 def _armar(user, ahora, saludo: str, fecha: str) -> dict:
-    from core.models import Curso, Estudiante, Modulo, ProgresoEstudiante, WhatsappLog
-    from core.canal.models_meta_webhook import MetaWebhookEvento
+    from core.admin.home_data_armar_acciones import armar_acciones_inicio
+    from core.admin.home_data_armar_conteos import conteos_operacionales_inicio
+    from core.admin.home_data_armar_estudiante import metricas_estudiante_inicio
+    from core.admin.home_data_armar_fallos import contar_envios_fallidos_24h
+    from core.admin.home_data_armar_respuesta import respuesta_inicio_armada
+    from core.admin.home_data_armar_webhook import metricas_webhook_inicio
 
     puede_est = _puede(user, 'core.view_estudiante')
     puede_cert = _puede(user, 'core.view_certificado')
@@ -172,92 +176,21 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
         ahora.tzinfo,
     )
 
-    activas = 0
-    sin_progreso = 0
-    completaron = 0
-    avance = 0
-    if puede_est:
-        activas = Estudiante.objects.filter(activo=True).count()
-        sin_progreso = (
-            Estudiante.objects.filter(activo=True)
-            .annotate(np=Count('progresos'))
-            .filter(np=0)
-            .count()
-        )
-        completaron = (
-            ProgresoEstudiante.objects.filter(
-                completado=True,
-                fecha_completado__gte=inicio_mes,
-            )
-            .values('estudiante_id')
-            .distinct()
-            .count()
-        )
-        avance = _avance_promedio()
-
-    envios_fallidos = 0
-    if puede_log:
-        envios_fallidos = (
-            WhatsappLog.objects.filter(tipo='SENT', fecha__gte=hace_24)
-            .filter(
-                Q(estado__iexact='failed')
-                | Q(estado__iexact='undelivered')
-                | Q(estado__iexact='error')
-                | (Q(error_codigo__isnull=False) & ~Q(error_codigo=''))
-            )
-            .count()
-        )
-
-    errores_24 = 0
-    sin_respuesta = 0
-    sin_respuesta_24 = 0
-    errores = []
-    if puede_wh:
-        agg = MetaWebhookEvento.objects.aggregate(
-            errores_24=Count(
-                'id',
-                filter=Q(resultado='error', recibido_en__gte=hace_24),
-            ),
-            sin_respuesta=Count(
-                'id',
-                filter=Q(resultado='recibido', recibido_en__lte=hace_5),
-            ),
-            sin_respuesta_24=Count(
-                'id',
-                filter=Q(
-                    resultado='recibido',
-                    recibido_en__lte=hace_5,
-                    recibido_en__gte=hace_24,
-                ),
-            ),
-        )
-        errores_24 = int(agg['errores_24'] or 0)
-        sin_respuesta = int(agg['sin_respuesta'] or 0)
-        sin_respuesta_24 = int(agg['sin_respuesta_24'] or 0)
-        errores = _errores_recientes()
-
-    certs = 0
-    if puede_cert:
-        from core.certificados.models_certificados import Certificado
-
-        certs = Certificado.objects.filter(
-            emitido=True,
-            enviado_whatsapp=False,
-        ).count()
-
-    plantillas = 0
-    if puede_plantilla:
-        from core.campanas.models_campana_meta import PlantillaMeta
-
-        plantillas = PlantillaMeta.objects.filter(estado='PENDING').count()
-
-    borradores = 0
-    if puede_modulo:
-        borradores = (
-            Modulo.objects.filter(publicado_wa=False, curso__activo=True)
-            .exclude(curso__modo_aula=Curso.MODO_AULA_CLASES)
-            .count()
-        )
+    activas, sin_progreso, completaron, avance = metricas_estudiante_inicio(
+        puede_est=puede_est,
+        inicio_mes=inicio_mes,
+    )
+    envios_fallidos = contar_envios_fallidos_24h(puede_log=puede_log, hace_24=hace_24)
+    errores_24, sin_respuesta, sin_respuesta_24, errores = metricas_webhook_inicio(
+        puede_wh=puede_wh,
+        hace_24=hace_24,
+        hace_5=hace_5,
+    )
+    certs, plantillas, borradores = conteos_operacionales_inicio(
+        puede_cert=puede_cert,
+        puede_plantilla=puede_plantilla,
+        puede_modulo=puede_modulo,
+    )
 
     mensajes = _mensajes_14_dias() if puede_log else _serie_vacia(ahora)
     lineas = _lineas_locales(
@@ -266,93 +199,38 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
         puede_log=puede_log,
         puede_wh=puede_wh,
     )
-
-    acciones = []
-    if puede_cert and certs:
-        acciones.append({
-            'clave': 'certs',
-            'tono': 'ambar',
-            'titulo': 'Certificados por enviar por WhatsApp',
-            'conteo': certs,
-            'contexto': 'Emitidos y todavía no salen por WhatsApp.',
-            'url': '/admin/envio-certificados/',
-        })
-    if puede_est and sin_progreso:
-        acciones.append({
-            'clave': 'sin_progreso',
-            'tono': 'ambar',
-            'titulo': 'Sin progreso',
-            'conteo': sin_progreso,
-            'contexto': 'Personas activas sin ningún curso empezado.',
-            'url': '/admin/core/estudiante/?eki_progreso=sin',
-        })
-    if puede_wh and sin_respuesta:
-        acciones.append({
-            'clave': 'sin_respuesta',
-            'tono': 'ambar',
-            'titulo': 'Mensajes recibidos sin respuesta',
-            'conteo': sin_respuesta,
-            'contexto': 'Llegaron hace más de 5 minutos y siguen en recibido.',
-            'url': '/admin/core/metawebhookevento/?resultado__exact=recibido',
-        })
-    if puede_plantilla and plantillas:
-        acciones.append({
-            'clave': 'plantillas',
-            'tono': 'azul',
-            'titulo': 'Plantillas pendientes en Meta',
-            'conteo': plantillas,
-            'contexto': 'Estado Pendiente. Meta aún no las aprueba.',
-            'url': '/admin/core/plantillameta/?estado__exact=PENDING',
-        })
-    if puede_modulo and borradores:
-        acciones.append({
-            'clave': 'borradores',
-            'tono': 'gris',
-            'titulo': 'Módulos en borrador',
-            'conteo': borradores,
-            'contexto': 'Cursos activos. El campo no los recibe hasta publicarlos.',
-            'url': '/admin/core/modulo/?publicado_wa__exact=0',
-        })
-
-    return {
-        'saludo': saludo,
-        'fecha_linea': fecha,
-        'actualizado': ahora.strftime('%H:%M'),
-        'twilio_mes': _twilio_mes(),
-        'cifras': [
-            {'clave': 'activas', 'label': 'Personas activas', 'valor': str(activas)},
-            {'clave': 'avance', 'label': 'Avance promedio', 'valor': f'{avance}%'},
-            {
-                'clave': 'completaron',
-                'label': 'Completaron este mes',
-                'valor': str(completaron),
-            },
-            {
-                'clave': 'fallos',
-                'label': 'Fallos en 24 h',
-                'valor': str(envios_fallidos + errores_24),
-                'tooltip': _TOOLTIP_FALLOS,
-            },
-        ],
-        'acciones': acciones[:6],
-        'lineas': lineas,
-        'chart_data': mensajes['chart_data'],
-        'chart_options': mensajes['chart_options'],
-        'mensajes_nota': mensajes['nota'],
-        'errores': errores,
-        'errores_tabla': {
-            'headers': ['Hora', 'Qué pasó', 'Teléfono', 'Línea'],
-            'rows': [
-                {'cols': [e['hora'], e['que'], e['sufijo'], e['linea']]}
-                for e in errores
-            ],
-        },
-        'errores_url': '/admin/core/metawebhookevento/?resultado__exact=error',
-        'badges': {
-            'plantillas': plantillas if puede_plantilla else 0,
-            'modulos': borradores if puede_modulo else 0,
-        },
-    }
+    acciones = armar_acciones_inicio(
+        puede_cert=puede_cert,
+        certs=certs,
+        puede_est=puede_est,
+        sin_progreso=sin_progreso,
+        puede_wh=puede_wh,
+        sin_respuesta=sin_respuesta,
+        puede_plantilla=puede_plantilla,
+        plantillas=plantillas,
+        puede_modulo=puede_modulo,
+        borradores=borradores,
+    )
+    return respuesta_inicio_armada(
+        saludo=saludo,
+        fecha=fecha,
+        ahora=ahora,
+        twilio_mes=_twilio_mes(),
+        tooltip_fallos=_TOOLTIP_FALLOS,
+        activas=activas,
+        avance=avance,
+        completaron=completaron,
+        envios_fallidos=envios_fallidos,
+        errores_24=errores_24,
+        acciones=acciones,
+        lineas=lineas,
+        mensajes=mensajes,
+        errores=errores,
+        plantillas=plantillas,
+        borradores=borradores,
+        puede_plantilla=puede_plantilla,
+        puede_modulo=puede_modulo,
+    )
 
 
 def _lineas_locales(*, mensajes_hoy, sin_respuesta_24, puede_log: bool, puede_wh: bool) -> list[dict]:
@@ -451,62 +329,6 @@ def _serie_vacia(ahora) -> dict:
         'chart_options': '{}',
         'nota': '',
     }
-
-
-def _errores_recientes() -> list[dict]:
-    from core.canal.models_meta_webhook import MetaWebhookEvento
-
-    filas = []
-    for ev in MetaWebhookEvento.objects.filter(resultado='error').order_by('-recibido_en')[:5]:
-        cuando = timezone.localtime(ev.recibido_en) if ev.recibido_en else None
-        telefono = ev.telefono or ''
-        sufijo = telefono[-4:] if telefono else '—'
-        que = (ev.error or ev.tipo or 'Error de webhook').strip()
-        filas.append({
-            'hora': cuando.strftime('%H:%M') if cuando else '—',
-            'que': que[:80],
-            'sufijo': sufijo,
-            'linea': 'Sin dato',
-        })
-    return filas
-
-
-def _avance_promedio() -> int:
-    """Porcentaje medio. Denominador = módulos publicados en WhatsApp (o todos, si el curso es de clases)."""
-    from core.models import ProgresoEstudiante
-
-    filas = list(
-        ProgresoEstudiante.objects.annotate(
-            total=Count(
-                'curso__modulos',
-                filter=Q(curso__modo_aula='clases') | Q(curso__modulos__publicado_wa=True),
-                distinct=True,
-            ),
-            hechos=Count(
-                'modulos_completados',
-                filter=(
-                    Q(curso__modo_aula='clases')
-                    | Q(modulos_completados__modulo__publicado_wa=True)
-                ),
-                distinct=True,
-            ),
-        )
-        .filter(total__gt=0)
-        .values_list('hechos', 'total')
-    )
-    if not filas:
-        agg = ProgresoEstudiante.objects.aggregate(
-            total=Count('id'),
-            done=Count('id', filter=Q(completado=True)),
-        )
-        total = int(agg['total'] or 0)
-        if not total:
-            return 0
-        return int(round(int(agg['done'] or 0) / total * 100))
-    ratios = [hechos / total for hechos, total in filas if total]
-    if not ratios:
-        return 0
-    return int(round(sum(ratios) / len(ratios) * 100))
 
 
 def _graph_linea(phone_id: str) -> dict:
