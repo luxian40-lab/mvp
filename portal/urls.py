@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 from . import views_eki_ops
+from . import views_analitica
 from . import views_nat
 from . import curso_editor_api
 from . import course_engine_views
@@ -36,7 +37,7 @@ urlpatterns = [
     path('ops/api/secciones/<int:seccion_id>/', curso_editor_api.api_seccion_detalle, name='portal_ops_api_seccion'),
     path('ops/api/secciones/<int:seccion_id>/pasos/', curso_editor_api.api_pasos_crear, name='portal_ops_api_pasos_crear'),
     path('ops/api/pasos/<int:paso_id>/', curso_editor_api.api_paso_detalle, name='portal_ops_api_paso'),
-    path('metricas/', views.metricas_empresa, name='portal_metricas'),
+    path('metricas/', views_analitica.metricas_empresa, name='portal_metricas'),
     path('margen/', views.portal_margen, name='portal_margen'),
     path('retencion/', views.portal_retencion, name='portal_retencion'),
     path('retencion/agente/', views.portal_retencion_agente, name='portal_retencion_agente'),
@@ -84,12 +85,12 @@ urlpatterns = [
     path('estudiantes/exportar/avance/', views.exportar_avance_excel, name='portal_exportar_avance'),
     path('reportes/', views.portal_reportes, name='portal_reportes'),
     path('estudiantes/<int:estudiante_id>/', views.estudiante_detalle, name='portal_estudiante_detalle'),
-    path('analitica/', views.portal_analitica, name='portal_analitica'),
-    path('analitica/nps/', views.portal_analitica_nps, name='portal_analitica_nps'),
-    path('analitica/cursos/', views.portal_analitica_cursos, name='portal_analitica_cursos'),
+    path('analitica/', views_analitica.portal_analitica, name='portal_analitica'),
+    path('analitica/nps/', views_analitica.portal_analitica_nps, name='portal_analitica_nps'),
+    path('analitica/cursos/', views_analitica.portal_analitica_cursos, name='portal_analitica_cursos'),
     path(
         'analitica/cursos/<int:curso_id>/',
-        views.portal_analitica_curso_inscritos,
+        views_analitica.portal_analitica_curso_inscritos,
         name='portal_analitica_curso_inscritos',
     ),
     path('soporte/', views.portal_soporte_hub, name='portal_soporte'),
