@@ -193,3 +193,104 @@ def api_estado_curso_ia(request):
         'status': data.get('status', 'pending'),
         'error': data.get('error'),
     })
+
+def vista_previa_curso_ia(request):
+    """Paso 2: revisión humana, edición y regeneración por módulo."""
+    from django.contrib import messages
+    from django.shortcuts import redirect
+    from ..models import Cliente
+    from ..utils_ia import guardar_curso_desde_estructura, regenerar_modulo_en_estructura
+
+    estructura = request.session.get('estructura_curso')
+    cliente_id = request.session.get('cliente_id')
+    archivo_nombre = request.session.get('archivo_nombre', 'prompt-ia')
+    modelo_usado = request.session.get('modelo_usado', 'gpt-4o-mini')
+    texto_fuente = request.session.get('texto_fuente_curso', '')
+
+    if not estructura or not cliente_id:
+        messages.error(request, 'No hay borrador de curso. Genera uno primero.')
+        return redirect('subir_documento_curso')
+
+    try:
+        cliente = Cliente.objects.get(id=cliente_id)
+    except Cliente.DoesNotExist:
+        messages.error(request, 'Organización no encontrada')
+        return redirect('subir_documento_curso')
+
+    context = {
+        'estructura': estructura,
+        'estructura_json': json.dumps(estructura, ensure_ascii=False, indent=2),
+        'cliente': cliente,
+        'archivo_nombre': archivo_nombre,
+        'modelo_usado': modelo_usado,
+        'total_modulos': len(estructura.get('modulos', [])),
+        'total_lecciones': sum(len(m.get('lecciones', [])) for m in estructura.get('modulos', [])),
+        'historial_chat': request.session.get('chat_curso_ia') or [],
+    }
+
+    if request.method == 'POST':
+        accion = request.POST.get('accion')
+
+        if accion == 'guardar':
+            try:
+                estructura['titulo'] = request.POST.get('titulo', estructura['titulo'])
+                estructura['descripcion'] = request.POST.get('descripcion', estructura['descripcion'])
+                estructura['duracion_estimada'] = request.POST.get(
+                    'duracion_estimada', estructura.get('duracion_estimada', '4 semanas')
+                )
+                estructura['nivel'] = request.POST.get('nivel', estructura.get('nivel', 'Intermedio'))
+                estructura['puntos_por_leccion'] = int(
+                    request.POST.get('puntos_por_leccion', estructura.get('puntos_por_leccion', 50))
+                )
+                curso = guardar_curso_desde_estructura(estructura, cliente, archivo_nombre)
+                for key in (
+                    'estructura_curso', 'cliente_id', 'archivo_nombre',
+                    'modelo_usado', 'texto_fuente_curso', 'chat_curso_ia',
+                ):
+                    request.session.pop(key, None)
+                messages.success(
+                    request,
+                    f'Curso «{curso.nombre}» creado (inactivo). Revísalo en el admin antes de activar.',
+                )
+                return redirect(f'/admin/core/curso/{curso.id}/change/')
+            except Exception as e:
+                context['error'] = f'Error al guardar: {e}'
+                logger.error(f'Error guardando curso IA: {e}', exc_info=True)
+
+        elif accion == 'regenerar_modulo':
+            try:
+                idx = int(request.POST.get('modulo_indice', 0))
+                instrucciones = (request.POST.get('instrucciones_regenerar') or '').strip()
+                estructura = regenerar_modulo_en_estructura(
+                    estructura,
+                    idx,
+                    texto_fuente=texto_fuente,
+                    instrucciones=instrucciones,
+                    modelo=modelo_usado,
+                )
+                request.session['estructura_curso'] = estructura
+                historial = list(request.session.get('chat_curso_ia') or [])
+                historial.append({
+                    'rol': 'assistant',
+                    'texto': f'Regeneré el módulo {idx + 1}: {estructura["modulos"][idx].get("nombre", "")}',
+                })
+                request.session['chat_curso_ia'] = historial[-20:]
+                messages.success(request, f'Módulo {idx + 1} regenerado.')
+                return redirect('vista_previa_curso_ia')
+            except Exception as e:
+                context['error'] = f'No se pudo regenerar: {e}'
+
+        elif accion == 'cancelar':
+            for key in (
+                'estructura_curso', 'cliente_id', 'archivo_nombre',
+                'modelo_usado', 'texto_fuente_curso', 'chat_curso_ia',
+            ):
+                request.session.pop(key, None)
+            messages.info(request, 'Creación cancelada')
+            return redirect('subir_documento_curso')
+
+        context['estructura'] = estructura
+        context['estructura_json'] = json.dumps(estructura, ensure_ascii=False, indent=2)
+        context['total_modulos'] = len(estructura.get('modulos', []))
+
+    return render(request, 'admin/vista_previa_curso_ia.html', context)
