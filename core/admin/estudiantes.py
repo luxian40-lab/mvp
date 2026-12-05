@@ -779,6 +779,7 @@ class EstudianteAdmin(
             extra_context['eki_est_ordenes'] = ordenes_studio(obj)
         return super().change_view(request, object_id, form_url, extra_context=extra_context)
 
+    def total_mensajes(self, obj):
         """Cuenta cuántos mensajes ha enviado el estudiante"""
         count = WhatsappLog.objects.filter(telefono=obj.telefono).count()
         return format_html(
@@ -786,8 +787,8 @@ class EstudianteAdmin(
             count
         )
     total_mensajes.short_description = "💬 Total"
-    
-    # ========================================
+
+    @admin.action(description='📊 Exportar estudiantes con cursos a Excel')
     def exportar_estudiantes_por_curso(self, request, queryset):
         """Exporta estudiantes con información detallada de cursos"""
         from openpyxl import Workbook
