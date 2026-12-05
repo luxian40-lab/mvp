@@ -1,7 +1,10 @@
 """Panel ejecutivo = Inicio del admin (/admin/)."""
 from __future__ import annotations
 
+import logging
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import redirect
@@ -26,6 +29,7 @@ def _relativo(dt) -> str:
     try:
         return f'Hace {timesince(dt, timezone.now()).split(",")[0]}'
     except Exception:
+        logger.exception('panel_relativo_timesince_fail')
         return ''
 
 
@@ -122,6 +126,7 @@ def _gasto_llm_panel() -> dict:
             'por_estudiante': f'{por_est:.6f}',
         }
     except Exception:
+        logger.exception('panel_gasto_llm_fail')
         return {}
 
 
