@@ -285,7 +285,7 @@
   "core/admin/estudiantes.py::EstudianteAdmin.exportar_plantilla_importacion": 172,
   "core/admin/estudiantes.py::EstudianteAdmin.importar_estudiantes_view": 220,
   "core/admin/estudiantes.py::EstudianteAdmin.invitar_a_grupo_whatsapp": 151,
-  "core/admin/home_data.py::_armar": 199,
+  "core/admin/home_data.py::_armar": 77,
   "core/admin_vistas/admin_command_search.py::eki_command_search_callback": 173,
   "core/admin_vistas/api.py::api_integracion_educativa_metricas": 244,
   "core/admin_vistas/snapshot_ecosistema.py::_build_ecosistema": 313,
