@@ -28,6 +28,7 @@ from .admin_panel_descargar_reportes import descargar_reportes
 from .admin_panel_probar_twilio import probar_twilio_view
 from .admin_panel_calendario import calendario_campanas_view
 from .admin_panel_conversaciones import conversaciones_view
+from .admin_panel_chat_prueba import chat_prueba_api, chat_prueba_view
 from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resumen_data
 
 
@@ -64,9 +65,6 @@ from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resu
 
 
 @staff_member_required
-def chat_prueba_view(request):
-    """Vista para probar la IA sin necesidad de WhatsApp/ngrok"""
-    return render(request, 'admin/chat_prueba.html')
 
 
 @staff_member_required
