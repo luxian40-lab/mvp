@@ -9,7 +9,7 @@ import re
 from datetime import datetime, time, timedelta
 
 from django.core.cache import cache
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
@@ -155,12 +155,12 @@ def construir_inicio(user) -> dict:
 
 
 def _armar(user, ahora, saludo: str, fecha: str) -> dict:
+    from core.admin.home_data_armar_acciones import armar_acciones_inicio
+    from core.admin.home_data_armar_conteos import conteos_operacionales_inicio
     from core.admin.home_data_armar_estudiante import metricas_estudiante_inicio
     from core.admin.home_data_armar_fallos import contar_envios_fallidos_24h
+    from core.admin.home_data_armar_respuesta import respuesta_inicio_armada
     from core.admin.home_data_armar_webhook import metricas_webhook_inicio
-    from core.admin.home_data_armar_conteos import conteos_operacionales_inicio
-    from core.admin.home_data_armar_acciones import armar_acciones_inicio
-    from core.models import WhatsappLog
 
     puede_est = _puede(user, 'core.view_estudiante')
     puede_cert = _puede(user, 'core.view_certificado')
@@ -180,15 +180,12 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
         puede_est=puede_est,
         inicio_mes=inicio_mes,
     )
-
     envios_fallidos = contar_envios_fallidos_24h(puede_log=puede_log, hace_24=hace_24)
-
     errores_24, sin_respuesta, sin_respuesta_24, errores = metricas_webhook_inicio(
         puede_wh=puede_wh,
         hace_24=hace_24,
         hace_5=hace_5,
     )
-
     certs, plantillas, borradores = conteos_operacionales_inicio(
         puede_cert=puede_cert,
         puede_plantilla=puede_plantilla,
@@ -202,7 +199,6 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
         puede_log=puede_log,
         puede_wh=puede_wh,
     )
-
     acciones = armar_acciones_inicio(
         puede_cert=puede_cert,
         certs=certs,
@@ -215,45 +211,26 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
         puede_modulo=puede_modulo,
         borradores=borradores,
     )
-    return {
-        'saludo': saludo,
-        'fecha_linea': fecha,
-        'actualizado': ahora.strftime('%H:%M'),
-        'twilio_mes': _twilio_mes(),
-        'cifras': [
-            {'clave': 'activas', 'label': 'Personas activas', 'valor': str(activas)},
-            {'clave': 'avance', 'label': 'Avance promedio', 'valor': f'{avance}%'},
-            {
-                'clave': 'completaron',
-                'label': 'Completaron este mes',
-                'valor': str(completaron),
-            },
-            {
-                'clave': 'fallos',
-                'label': 'Fallos en 24 h',
-                'valor': str(envios_fallidos + errores_24),
-                'tooltip': _TOOLTIP_FALLOS,
-            },
-        ],
-        'acciones': acciones[:6],
-        'lineas': lineas,
-        'chart_data': mensajes['chart_data'],
-        'chart_options': mensajes['chart_options'],
-        'mensajes_nota': mensajes['nota'],
-        'errores': errores,
-        'errores_tabla': {
-            'headers': ['Hora', 'Qué pasó', 'Teléfono', 'Línea'],
-            'rows': [
-                {'cols': [e['hora'], e['que'], e['sufijo'], e['linea']]}
-                for e in errores
-            ],
-        },
-        'errores_url': '/admin/core/metawebhookevento/?resultado__exact=error',
-        'badges': {
-            'plantillas': plantillas if puede_plantilla else 0,
-            'modulos': borradores if puede_modulo else 0,
-        },
-    }
+    return respuesta_inicio_armada(
+        saludo=saludo,
+        fecha=fecha,
+        ahora=ahora,
+        twilio_mes=_twilio_mes(),
+        tooltip_fallos=_TOOLTIP_FALLOS,
+        activas=activas,
+        avance=avance,
+        completaron=completaron,
+        envios_fallidos=envios_fallidos,
+        errores_24=errores_24,
+        acciones=acciones,
+        lineas=lineas,
+        mensajes=mensajes,
+        errores=errores,
+        plantillas=plantillas,
+        borradores=borradores,
+        puede_plantilla=puede_plantilla,
+        puede_modulo=puede_modulo,
+    )
 
 
 def _lineas_locales(*, mensajes_hoy, sin_respuesta_24, puede_log: bool, puede_wh: bool) -> list[dict]:
