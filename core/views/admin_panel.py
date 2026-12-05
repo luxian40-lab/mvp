@@ -26,6 +26,7 @@ from .admin_panel_redirects import dashboard_view, importar_estudiantes, instruc
 from .admin_panel_importar_prospectos import importar_prospectos
 from .admin_panel_descargar_reportes import descargar_reportes
 from .admin_panel_probar_twilio import probar_twilio_view
+from .admin_panel_calendario import calendario_campanas_view
 from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resumen_data
 
 
@@ -56,30 +57,6 @@ from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resu
 
 
 @staff_member_required
-def calendario_campanas_view(request):
-    """Vista de calendario de campañas programadas"""
-    from django.utils import timezone
-    
-    ahora = timezone.now()
-    
-    # Campañas pendientes (programadas pero no ejecutadas)
-    campanas_pendientes = Campana.objects.filter(
-        fecha_programada__isnull=False,
-        ejecutada=False
-    ).order_by('fecha_programada')
-    
-    # Campañas ejecutadas que tenían programación
-    campanas_ejecutadas = Campana.objects.filter(
-        fecha_programada__isnull=False,
-        ejecutada=True
-    ).order_by('-fecha_programada')[:10]
-    
-    context = {
-        'campanas_pendientes': campanas_pendientes,
-        'campanas_ejecutadas': campanas_ejecutadas,
-    }
-    
-    return render(request, 'admin/calendario_campanas.html', context)
 
 
 @staff_member_required
