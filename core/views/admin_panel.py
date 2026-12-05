@@ -29,6 +29,7 @@ from .admin_panel_probar_twilio import probar_twilio_view
 from .admin_panel_calendario import calendario_campanas_view
 from .admin_panel_conversaciones import conversaciones_view
 from .admin_panel_chat_prueba import chat_prueba_api, chat_prueba_view
+from .admin_panel_test_email import test_email_gmail_view
 from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resumen_data
 
 
@@ -71,24 +72,6 @@ from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resu
 
 
 @staff_member_required
-def test_email_gmail_view(request):
-    """Vista para probar la configuración de Gmail"""
-    from ..email_test import test_gmail_connection, format_email_status_html
-    
-    context = {
-        'title': 'Probar Conexión Gmail',
-        'status_html': format_email_status_html(),
-        'resultado': None
-    }
-    
-    if request.method == 'POST':
-        success, message = test_gmail_connection()
-        context['resultado'] = {
-            'success': success,
-            'message': message
-        }
-    
-    return render(request, 'admin/test_email.html', context)
 
 
 # ========================================
