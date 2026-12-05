@@ -1,7 +1,7 @@
 # Informe R6 — `core/admin/home_data.py` (Inicio admin)
 
 **Rama:** `slice/r6-home-data-extract`  
-**Tip rama:** `2873fa1e`  
+**Tip rama:** `ea4d2c97`  
 **Base:** `origin/main` (`0d3c01f0`)  
 **Alcance:** solo movimiento de builders de `_armar`; sin cambio de cifras ni contratos del Inicio.
 
