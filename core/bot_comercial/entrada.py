@@ -10,9 +10,12 @@ import logging
 import re
 
 from django.conf import settings
+from django.db import DatabaseError
 from django.utils import timezone
 
 from core.models import Cliente, WhatsappLog
+
+_ERRORES_HOOK_NAT = (DatabaseError, ImportError, OSError, RuntimeError, TypeError, ValueError)
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +91,7 @@ def _registrar_incoming(
                 telefono=telefono_limpio,
                 canal='whatsapp_comercial',
             )
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('nat_emit_webhook_recibido_fail')
 
 
@@ -103,7 +106,7 @@ def _memoria_y_saludo(telefono_limpio: str, msg_body: str, msg_normalizado: str)
         if SandboxCanalSesion.objects.filter(telefono=telefono_limpio, modo='nat').exists():
             memoria_turnos = max(memoria_turnos, 28)
             memoria_chars = max(memoria_chars, 6000)
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('nat_memoria_sandbox_fail')
 
     historial_chat = _bot_comercial_historial_reciente(
@@ -123,7 +126,7 @@ def _memoria_y_saludo(telefono_limpio: str, msg_body: str, msg_normalizado: str)
         from core.agentes.nat_diagnostico import mensaje_es_solo_saludo
 
         es_saludo = mensaje_es_solo_saludo(msg_body)
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('nat_mensaje_es_solo_saludo_fail')
         es_saludo = bool(
             re.match(
@@ -143,8 +146,8 @@ def _cliente_y_sesion(msg_to: str, telefono_limpio: str):
     if not cliente_nati and cliente_id_cfg:
         try:
             cliente_nati = Cliente.objects.filter(id=cliente_id_cfg, activo=True).first()
-        except Exception as e:
-            logger.warning(
+        except (DatabaseError, TypeError, ValueError) as e:
+            logger.exception(
                 "Bot comercial: no se pudo cargar Cliente id=%s para Nat: %s",
                 cliente_id_cfg, e,
             )
@@ -176,7 +179,7 @@ def _contexto_agro_entrada(telefono_limpio: str, sesion_comercial, cliente_nati,
                     formatear_bloque_contexto_para_prompt(ctx_agro),
                 ) if x
             )
-    except Exception:
+    except _ERRORES_HOOK_NAT:
         logger.exception('nat_contexto_agro_fail')
     return ctx_agro, bloque_contexto_agro
 
