@@ -158,7 +158,8 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
     from core.admin.home_data_armar_estudiante import metricas_estudiante_inicio
     from core.admin.home_data_armar_fallos import contar_envios_fallidos_24h
     from core.admin.home_data_armar_webhook import metricas_webhook_inicio
-    from core.models import Curso, Estudiante, Modulo, WhatsappLog
+    from core.admin.home_data_armar_conteos import conteos_operacionales_inicio
+    from core.models import WhatsappLog
 
     puede_est = _puede(user, 'core.view_estudiante')
     puede_cert = _puede(user, 'core.view_certificado')
@@ -187,28 +188,11 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
         hace_5=hace_5,
     )
 
-    certs = 0
-    if puede_cert:
-        from core.certificados.models_certificados import Certificado
-
-        certs = Certificado.objects.filter(
-            emitido=True,
-            enviado_whatsapp=False,
-        ).count()
-
-    plantillas = 0
-    if puede_plantilla:
-        from core.campanas.models_campana_meta import PlantillaMeta
-
-        plantillas = PlantillaMeta.objects.filter(estado='PENDING').count()
-
-    borradores = 0
-    if puede_modulo:
-        borradores = (
-            Modulo.objects.filter(publicado_wa=False, curso__activo=True)
-            .exclude(curso__modo_aula=Curso.MODO_AULA_CLASES)
-            .count()
-        )
+    certs, plantillas, borradores = conteos_operacionales_inicio(
+        puede_cert=puede_cert,
+        puede_plantilla=puede_plantilla,
+        puede_modulo=puede_modulo,
+    )
 
     mensajes = _mensajes_14_dias() if puede_log else _serie_vacia(ahora)
     lineas = _lineas_locales(
