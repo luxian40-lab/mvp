@@ -156,6 +156,7 @@ def construir_inicio(user) -> dict:
 
 def _armar(user, ahora, saludo: str, fecha: str) -> dict:
     from core.admin.home_data_armar_estudiante import metricas_estudiante_inicio
+    from core.admin.home_data_armar_fallos import contar_envios_fallidos_24h
     from core.models import Curso, Estudiante, Modulo, ProgresoEstudiante, WhatsappLog
     from core.canal.models_meta_webhook import MetaWebhookEvento
 
@@ -178,18 +179,7 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
         inicio_mes=inicio_mes,
     )
 
-    envios_fallidos = 0
-    if puede_log:
-        envios_fallidos = (
-            WhatsappLog.objects.filter(tipo='SENT', fecha__gte=hace_24)
-            .filter(
-                Q(estado__iexact='failed')
-                | Q(estado__iexact='undelivered')
-                | Q(estado__iexact='error')
-                | (Q(error_codigo__isnull=False) & ~Q(error_codigo=''))
-            )
-            .count()
-        )
+    envios_fallidos = contar_envios_fallidos_24h(puede_log=puede_log, hace_24=hace_24)
 
     errores_24 = 0
     sin_respuesta = 0
