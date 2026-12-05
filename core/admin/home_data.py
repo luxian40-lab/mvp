@@ -157,8 +157,8 @@ def construir_inicio(user) -> dict:
 def _armar(user, ahora, saludo: str, fecha: str) -> dict:
     from core.admin.home_data_armar_estudiante import metricas_estudiante_inicio
     from core.admin.home_data_armar_fallos import contar_envios_fallidos_24h
-    from core.models import Curso, Estudiante, Modulo, ProgresoEstudiante, WhatsappLog
-    from core.canal.models_meta_webhook import MetaWebhookEvento
+    from core.admin.home_data_armar_webhook import metricas_webhook_inicio
+    from core.models import Curso, Estudiante, Modulo, WhatsappLog
 
     puede_est = _puede(user, 'core.view_estudiante')
     puede_cert = _puede(user, 'core.view_certificado')
@@ -181,33 +181,11 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
 
     envios_fallidos = contar_envios_fallidos_24h(puede_log=puede_log, hace_24=hace_24)
 
-    errores_24 = 0
-    sin_respuesta = 0
-    sin_respuesta_24 = 0
-    errores = []
-    if puede_wh:
-        agg = MetaWebhookEvento.objects.aggregate(
-            errores_24=Count(
-                'id',
-                filter=Q(resultado='error', recibido_en__gte=hace_24),
-            ),
-            sin_respuesta=Count(
-                'id',
-                filter=Q(resultado='recibido', recibido_en__lte=hace_5),
-            ),
-            sin_respuesta_24=Count(
-                'id',
-                filter=Q(
-                    resultado='recibido',
-                    recibido_en__lte=hace_5,
-                    recibido_en__gte=hace_24,
-                ),
-            ),
-        )
-        errores_24 = int(agg['errores_24'] or 0)
-        sin_respuesta = int(agg['sin_respuesta'] or 0)
-        sin_respuesta_24 = int(agg['sin_respuesta_24'] or 0)
-        errores = _errores_recientes()
+    errores_24, sin_respuesta, sin_respuesta_24, errores = metricas_webhook_inicio(
+        puede_wh=puede_wh,
+        hace_24=hace_24,
+        hace_5=hace_5,
+    )
 
     certs = 0
     if puede_cert:
@@ -424,24 +402,6 @@ def _serie_vacia(ahora) -> dict:
         'chart_options': '{}',
         'nota': '',
     }
-
-
-def _errores_recientes() -> list[dict]:
-    from core.canal.models_meta_webhook import MetaWebhookEvento
-
-    filas = []
-    for ev in MetaWebhookEvento.objects.filter(resultado='error').order_by('-recibido_en')[:5]:
-        cuando = timezone.localtime(ev.recibido_en) if ev.recibido_en else None
-        telefono = ev.telefono or ''
-        sufijo = telefono[-4:] if telefono else '—'
-        que = (ev.error or ev.tipo or 'Error de webhook').strip()
-        filas.append({
-            'hora': cuando.strftime('%H:%M') if cuando else '—',
-            'que': que[:80],
-            'sufijo': sufijo,
-            'linea': 'Sin dato',
-        })
-    return filas
 
 
 def _graph_linea(phone_id: str) -> dict:
