@@ -92,12 +92,6 @@ from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resu
 
 
 @staff_member_required
-def generando_curso_ia(request):
-    """Pantalla de espera mientras Celery genera la estructura (evita 504)."""
-    job_id = request.session.get('curso_ia_job_id')
-    if not job_id:
-        return redirect('subir_documento_curso')
-    return render(request, 'admin/generando_curso_ia.html', {'job_id': job_id})
 
 
 @staff_member_required
