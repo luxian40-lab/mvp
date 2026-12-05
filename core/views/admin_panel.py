@@ -22,6 +22,7 @@ from .admin_panel_analitica_helpers import (
 )
 
 from .admin_panel_bot_comercial import bot_comercial_admin_view
+from .admin_panel_redirects import dashboard_view, importar_estudiantes, instrucciones_view
 from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resumen_data
 
 
@@ -29,16 +30,6 @@ from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resu
 
 
 @staff_member_required
-def dashboard_view(request):
-    """Redirige al dashboard de métricas completo (contexto histórico incompleto aquí rompía la plantilla)."""
-    from django.shortcuts import redirect
-    from django.urls import reverse
-
-    target = reverse('dashboard_metrics')
-    qs = request.META.get('QUERY_STRING', '')
-    if qs:
-        return redirect(f'{target}?{qs}')
-    return redirect(target)
 
 
 # ---------- Vista de instrucciones ----------

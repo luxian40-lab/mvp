@@ -1,0 +1,14 @@
+"""Redirects y vistas ligeras del admin panel."""
+from django.contrib.admin.views.decorators import staff_member_required
+from django.shortcuts import redirect, render
+
+def dashboard_view(request):
+    """Redirige al dashboard de métricas completo (contexto histórico incompleto aquí rompía la plantilla)."""
+    from django.shortcuts import redirect
+    from django.urls import reverse
+
+    target = reverse('dashboard_metrics')
+    qs = request.META.get('QUERY_STRING', '')
+    if qs:
+        return redirect(f'{target}?{qs}')
+    return redirect(target)
