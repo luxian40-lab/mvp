@@ -155,6 +155,7 @@ def construir_inicio(user) -> dict:
 
 
 def _armar(user, ahora, saludo: str, fecha: str) -> dict:
+    from core.admin.home_data_armar_estudiante import metricas_estudiante_inicio
     from core.models import Curso, Estudiante, Modulo, ProgresoEstudiante, WhatsappLog
     from core.canal.models_meta_webhook import MetaWebhookEvento
 
@@ -172,28 +173,10 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
         ahora.tzinfo,
     )
 
-    activas = 0
-    sin_progreso = 0
-    completaron = 0
-    avance = 0
-    if puede_est:
-        activas = Estudiante.objects.filter(activo=True).count()
-        sin_progreso = (
-            Estudiante.objects.filter(activo=True)
-            .annotate(np=Count('progresos'))
-            .filter(np=0)
-            .count()
-        )
-        completaron = (
-            ProgresoEstudiante.objects.filter(
-                completado=True,
-                fecha_completado__gte=inicio_mes,
-            )
-            .values('estudiante_id')
-            .distinct()
-            .count()
-        )
-        avance = _avance_promedio()
+    activas, sin_progreso, completaron, avance = metricas_estudiante_inicio(
+        puede_est=puede_est,
+        inicio_mes=inicio_mes,
+    )
 
     envios_fallidos = 0
     if puede_log:
@@ -469,44 +452,6 @@ def _errores_recientes() -> list[dict]:
             'linea': 'Sin dato',
         })
     return filas
-
-
-def _avance_promedio() -> int:
-    """Porcentaje medio. Denominador = módulos publicados en WhatsApp (o todos, si el curso es de clases)."""
-    from core.models import ProgresoEstudiante
-
-    filas = list(
-        ProgresoEstudiante.objects.annotate(
-            total=Count(
-                'curso__modulos',
-                filter=Q(curso__modo_aula='clases') | Q(curso__modulos__publicado_wa=True),
-                distinct=True,
-            ),
-            hechos=Count(
-                'modulos_completados',
-                filter=(
-                    Q(curso__modo_aula='clases')
-                    | Q(modulos_completados__modulo__publicado_wa=True)
-                ),
-                distinct=True,
-            ),
-        )
-        .filter(total__gt=0)
-        .values_list('hechos', 'total')
-    )
-    if not filas:
-        agg = ProgresoEstudiante.objects.aggregate(
-            total=Count('id'),
-            done=Count('id', filter=Q(completado=True)),
-        )
-        total = int(agg['total'] or 0)
-        if not total:
-            return 0
-        return int(round(int(agg['done'] or 0) / total * 100))
-    ratios = [hechos / total for hechos, total in filas if total]
-    if not ratios:
-        return 0
-    return int(round(sum(ratios) / len(ratios) * 100))
 
 
 def _graph_linea(phone_id: str) -> dict:
