@@ -48,6 +48,7 @@ def _panel_snapshot_cobertura_y_actividad(
         ]
         depts_con_estudiantes = mapa['departamentos_distintos']
     except Exception:
+        logger.exception('panel_snapshot_cobertura_global_fail')
         dept_rows = list(
             Estudiante.objects.filter(activo=True)
             .exclude(departamento__isnull=True)
