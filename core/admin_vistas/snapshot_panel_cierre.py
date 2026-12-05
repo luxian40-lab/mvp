@@ -90,6 +90,7 @@ def _panel_snapshot_armar_respuesta(
 
         twilio_txt, _tono = twilio_balance_badge()
     except Exception:
+        logger.exception('snapshot_panel_twilio_balance_fail')
         twilio_txt = ''
 
     alertas = _build_alertas_ops(
