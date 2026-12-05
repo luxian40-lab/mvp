@@ -38,6 +38,8 @@ def publicar_evento(
     payload: dict[str, Any] | None = None,
     org_id: int | None = None,
     territory_id: str = '',
+    municipio: str = '',
+    departamento: str = '',
     actor_tipo: str = 'system',
     actor_id: str | int | None = None,
     occurred_at=None,
@@ -47,6 +49,11 @@ def publicar_evento(
 ) -> Any:
     """Escribe en outbox. No bloquea el webhook si falla el lake."""
     from core.models import EventOutbox
+    from core.territorio.divipola import resolver_territory_id
+
+    tid = (territory_id or '').strip()
+    if not tid and (municipio or '').strip():
+        tid = resolver_territory_id(municipio, departamento)
 
     event_id = uuid.uuid4()
     row = EventOutbox.objects.create(
@@ -55,7 +62,7 @@ def publicar_evento(
         schema_version=SCHEMA_VERSION,
         occurred_at=occurred_at or timezone.now(),
         org_id=org_id,
-        territory_id=(territory_id or '')[:32],
+        territory_id=tid[:32],
         actor_pseudo=seudonimizar_actor(actor_tipo, actor_id),
         session_or_trace_id=(session_or_trace_id or '')[:64],
         payload=payload or {},
@@ -138,7 +145,9 @@ def flush_outbox_pendientes(limit: int = 100) -> int:
 def registrar_senal_territorial(
     *,
     tipo: str,
-    territory_id: str,
+    territory_id: str = '',
+    municipio: str = '',
+    departamento: str = '',
     org_id: int | None = None,
     confianza: float = 0.7,
     fuente: str = 'manual',
@@ -148,8 +157,11 @@ def registrar_senal_territorial(
 ):
     """Señal tipada (familia reporte territorial). Emite outbox + fila SenalTerritorial."""
     from core.models import SenalTerritorial
+    from core.territorio.divipola import resolver_territory_id
 
     tid = (territory_id or '').strip()
+    if not tid and (municipio or '').strip():
+        tid = resolver_territory_id(municipio, departamento)
     if not tid:
         raise ValueError('territory_id requerido')
     tipo_n = (tipo or '').strip().lower()

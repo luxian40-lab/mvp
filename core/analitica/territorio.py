@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from core.puentes import UbicacionResuelta, aplicar_ubicacion_dane, resolver_ubicacion
+from core.territorio.divipola import resolver_territory_id  # noqa: F401  reexport Arco A
 
 
 def resolver_territorio(municipio: str, departamento: str = '') -> UbicacionResuelta:
