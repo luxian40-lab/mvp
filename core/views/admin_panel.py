@@ -30,6 +30,12 @@ from .admin_panel_calendario import calendario_campanas_view
 from .admin_panel_conversaciones import conversaciones_view
 from .admin_panel_chat_prueba import chat_prueba_api, chat_prueba_view
 from .admin_panel_test_email import test_email_gmail_view
+from .admin_panel_curso_ia import (
+    api_estado_curso_ia,
+    generando_curso_ia,
+    subir_documento_curso,
+    vista_previa_curso_ia,
+)
 from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resumen_data
 
 
@@ -78,19 +84,6 @@ from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resu
 # VISTAS PARA GENERACIÓN DE CURSOS CON IA
 # ========================================
 
-def _contexto_crear_curso_ia(request):
-    from ..models import Cliente
-    from ..utils_ia import MODELO_IA_DEFAULT, modelos_ia_habilitados
-
-    historial = request.session.get('chat_curso_ia') or []
-    modelos = modelos_ia_habilitados()
-    return {
-        'clientes': Cliente.objects.filter(activo=True).order_by('nombre'),
-        'modelos_ia': modelos,
-        'modelos_ia_disponibles': bool(modelos),
-        'historial_chat': historial,
-        'modelo_actual': request.session.get('modelo_usado', MODELO_IA_DEFAULT),
-    }
 
 
 def _guardar_sesion_curso_ia(request, estructura, cliente_id, fuente_nombre, modelo_ia, texto_fuente=''):
