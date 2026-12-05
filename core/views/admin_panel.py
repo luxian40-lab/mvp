@@ -34,9 +34,6 @@ from .admin_panel_dashboard import dashboard_unificado, dashboard_unificado_resu
 
 # ---------- Vista de instrucciones ----------
 @staff_member_required
-def instrucciones_view(request):
-    """Vista para mostrar el instructivo completo de eki."""
-    return render(request, 'admin/instrucciones.html')
 
 
 # ---------- Vista de importación de prospectos B2B ----------

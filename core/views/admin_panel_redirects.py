@@ -12,3 +12,7 @@ def dashboard_view(request):
     if qs:
         return redirect(f'{target}?{qs}')
     return redirect(target)
+
+def instrucciones_view(request):
+    """Vista para mostrar el instructivo completo de eki."""
+    return render(request, 'admin/instrucciones.html')
