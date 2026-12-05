@@ -132,11 +132,6 @@ def importar_prospectos(request):
 
 # ---------- Vista de importación de estudiantes ----------
 @staff_member_required
-def importar_estudiantes(request):
-    """Compat: redirige al importador LatAm del ModelAdmin (fuente de verdad)."""
-    from django.shortcuts import redirect
-
-    return redirect('admin:core_estudiante_importar')
 
 
 

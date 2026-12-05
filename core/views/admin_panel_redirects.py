@@ -16,3 +16,9 @@ def dashboard_view(request):
 def instrucciones_view(request):
     """Vista para mostrar el instructivo completo de eki."""
     return render(request, 'admin/instrucciones.html')
+
+def importar_estudiantes(request):
+    """Compat: redirige al importador LatAm del ModelAdmin (fuente de verdad)."""
+    from django.shortcuts import redirect
+
+    return redirect('admin:core_estudiante_importar')
