@@ -15,7 +15,7 @@
 | `cef77609` | `dashboard_avanzado_metricas_mensajeria.py` | Bloque 3 mensajería + 3B GEI |
 | `ffac3ea9` | `dashboard_avanzado_metricas_operaciones.py` | Bloques 4–10 (campañas … series temporales) |
 | `ffac3ea9` | `dashboard_avanzado_metricas_contexto.py` | Alertas/KPIs + dict de contexto template |
-| `cef77609` | `dashboard_avanzado.py` (fachada) | `dashboard_metricas` orquesta módulos |
+| `cef77609` + `ffac3ea9` | `dashboard_avanzado.py` (fachada) | Orquestación final (aplicar `ffac3ea9` tras `cef77609`; la fachada importa módulos de operaciones/contexto) |
 
 **Callers:** `core/urls/admin_urls.py` sigue importando `exportar_metricas_excel` desde `core.analitica.dashboard_avanzado` (re-export).
 
