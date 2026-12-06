@@ -2,6 +2,7 @@ from django.urls import path
 from . import views
 from . import views_eki_ops
 from . import views_gei
+from . import views_campanas
 from . import views_analitica
 from . import views_nat
 from . import views_retencion
@@ -74,8 +75,8 @@ urlpatterns = [
     path('precios/', views.portal_precios, name='portal_precios'),
     path('precios/nuevo/', views.portal_precios_crear, name='portal_precios_crear'),
     path('precios/<int:item_id>/editar/', views.portal_precios_editar, name='portal_precios_editar'),
-    path('campanas/', views.campanas_lista, name='portal_campanas'),
-    path('campanas/<int:campana_id>/', views.campana_detalle, name='portal_campana_detalle'),
+    path('campanas/', views_campanas.campanas_lista, name='portal_campanas'),
+    path('campanas/<int:campana_id>/', views_campanas.campana_detalle, name='portal_campana_detalle'),
     path('conversaciones/', views.portal_conversaciones, name='portal_conversaciones'),
     path('timeline/', views.portal_timeline, name='portal_timeline'),
     path('usuarios/', views.portal_usuarios, name='portal_usuarios'),

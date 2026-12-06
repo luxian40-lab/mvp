@@ -9,16 +9,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from core.models import (
-    CampanaUnica,
     Curso,
     Estudiante,
     Modulo,
     ProgresoEstudiante,
-    RespuestaCampanaUnica,
     SolicitudSoporte,
 )
 from core.certificados.models_certificados import Certificado
-from core.campanas.campana_respuestas import destinatarios_efectivos_qs
 from core.analitica.models_extras import GrupoEstudiantes
 from core.curso.drip_schedule import max_modulo_alcanzado
 from .authz import requiere_portal_admin
@@ -364,56 +361,6 @@ def dashboard(request):
 def _modulo_facilitador_ia(org):
     mods = modulos_portal(org)
     return mods.get('cursos') or mods.get('gei')
-
-
-@portal_login_required
-@requiere_modulo('cursos')
-def campanas_lista(request):
-    org = _portal_org(request)
-    if not org:
-        return redirect('/portal/login/')
-
-    campanas = []
-    for c in CampanaUnica.objects.filter(cliente=org).order_by('-fecha_creacion'):
-        campanas.append({
-            'obj': c,
-            'dest_count': destinatarios_efectivos_qs(c).count(),
-        })
-
-    return render(request, 'portal/campanas.html', {
-        'org': org,
-        'campanas': campanas,
-        'portal_es_admin': getattr(request, 'portal_es_admin', False),
-    })
-
-
-@portal_login_required
-@requiere_modulo('cursos')
-def campana_detalle(request, campana_id):
-    org = _portal_org(request)
-    if not org:
-        return redirect('/portal/login/')
-
-    campana = get_object_or_404(CampanaUnica, pk=campana_id, cliente=org)
-    respuestas = (
-        RespuestaCampanaUnica.objects.filter(campana=campana)
-        .select_related('estudiante')
-        .order_by('-fecha_respuesta')
-    )
-    resp_si = [r for r in respuestas if r.respuesta == 'si']
-    resp_no = [r for r in respuestas if r.respuesta == 'no']
-    dest_count = destinatarios_efectivos_qs(campana).count()
-    pct_si = round(100 * len(resp_si) / dest_count, 1) if dest_count else 0
-
-    return render(request, 'portal/campana_detalle.html', {
-        'org': org,
-        'campana': campana,
-        'dest_count': dest_count,
-        'resp_si': resp_si,
-        'resp_no': resp_no,
-        'pct_si': pct_si,
-        'puede_gestionar': getattr(request, 'portal_es_admin', False),
-    })
 
 
 def _filtros_portal_cursos_grupos(org):
@@ -1921,5 +1868,9 @@ from .views_gei import (  # noqa: E402,F401
     portal_gei_parametros,
     portal_gei_sandbox,
     portal_gei_sandbox_editar,
+)
+from .views_campanas import (  # noqa: E402,F401
+    campana_detalle,
+    campanas_lista,
 )
 
