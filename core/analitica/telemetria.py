@@ -62,12 +62,12 @@ def registrar_evento(
             from django.conf import settings as _settings
 
             if getattr(_settings, 'EVENT_ENGINE_EMIT_TELEMETRIA', True):
-                from core.agentes.event_engine import publicar_evento
+                from core.analitica.hecho_outbox import emitir_hecho_outbox
                 from core.analitica.territorio import obtener_territory_id_estudiante
 
                 tid = obtener_territory_id_estudiante(estudiante, persistir=True)
                 org_pk = getattr(cli, 'pk', None) if cli is not None else None
-                publicar_evento(
+                emitir_hecho_outbox(
                     event_type=f'aprendizaje.{tipo}',
                     payload={
                         'telemetria_id': ev.pk,
@@ -77,9 +77,12 @@ def registrar_evento(
                     },
                     org_id=org_pk,
                     territory_id=tid,
+                    municipio=getattr(estudiante, 'municipio', '') or '',
+                    departamento=getattr(estudiante, 'departamento', '') or '',
                     actor_tipo='estudiante',
                     actor_id=getattr(estudiante, 'pk', None),
                     pii_class='internal',
+                    idempotency_key=f'telemetria:{ev.pk}',
                 )
         except Exception:
             logger.debug('telemetria: emit event_engine omitido', exc_info=True)

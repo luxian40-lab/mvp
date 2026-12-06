@@ -46,6 +46,7 @@ def publicar_evento(
     pii_class: str = 'internal',
     correlation_ids: list | None = None,
     session_or_trace_id: str = '',
+    event_id: uuid.UUID | None = None,
 ) -> Any:
     """Escribe en outbox. No bloquea el webhook si falla el lake."""
     from core.models import EventOutbox
@@ -55,9 +56,9 @@ def publicar_evento(
     if not tid and (municipio or '').strip():
         tid = resolver_territory_id(municipio, departamento)
 
-    event_id = uuid.uuid4()
+    eid = event_id or uuid.uuid4()
     row = EventOutbox.objects.create(
-        event_id=event_id,
+        event_id=eid,
         event_type=event_type,
         schema_version=SCHEMA_VERSION,
         occurred_at=occurred_at or timezone.now(),
@@ -73,7 +74,7 @@ def publicar_evento(
         try:
             _flush_outbox_row_to_lake(row)
         except Exception:
-            logger.exception('data_lake_flush_failed event_id=%s', event_id)
+            logger.exception('data_lake_flush_failed event_id=%s', eid)
     return row
 
 
@@ -177,7 +178,9 @@ def registrar_senal_territorial(
         occurred_at=occurred_at or timezone.now(),
         metadata=metadata or {},
     )
-    publicar_evento(
+    from core.analitica.hecho_outbox import emitir_hecho_outbox
+
+    emitir_hecho_outbox(
         event_type=f'reporte.{tipo_n}',
         payload={'senal_id': senal.pk, 'fuente': fuente, 'confianza': senal.confianza},
         org_id=org_id,
@@ -186,6 +189,7 @@ def registrar_senal_territorial(
         actor_id=actor_id,
         occurred_at=senal.occurred_at,
         pii_class='aggregate_ok',
+        idempotency_key=f'senal:{senal.pk}',
     )
     try:
         partes = tipo_n.split('.')
