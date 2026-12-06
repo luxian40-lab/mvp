@@ -1,34 +1,18 @@
 """Export Excel del dashboard de métricas admin (extracto R6)."""
-import io
-import re
-from collections import defaultdict
 from datetime import timedelta
 
 import openpyxl
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Q
-from django.http import HttpResponse
 from django.utils import timezone as dj_tz
 
+from core.analitica.dashboard_avanzado_excel_bot import rellenar_hoja_bot_comercial_metricas
 from core.analitica.dashboard_avanzado_excel_estudiantes import rellenar_hoja_estudiantes_metricas
+from core.analitica.dashboard_avanzado_excel_progreso import rellenar_hoja_progreso_metricas
 from core.analitica.dashboard_avanzado_excel_resumen import rellenar_hoja_resumen_metricas
-from core.models import (
-    Cliente,
-    Estudiante,
-    PerfilGamificacion,
-    ProgresoEstudiante,
-    WhatsappLog,
-)
-
-
-def _excel_safe(value):
-    """openpyxl no soporta datetime con timezone."""
-    if hasattr(value, "tzinfo") and getattr(value, "tzinfo", None) is not None:
-        try:
-            return dj_tz.localtime(value).replace(tzinfo=None)
-        except Exception:
-            return value.replace(tzinfo=None)
-    return value
+from core.analitica.dashboard_avanzado_excel_respuesta import respuesta_workbook_metricas_excel
+from core.analitica.dashboard_avanzado_excel_whatsapp import rellenar_hoja_whatsapp_logs_metricas
+from core.models import Estudiante, ProgresoEstudiante, WhatsappLog
 
 
 @staff_member_required
@@ -63,83 +47,8 @@ def exportar_metricas_excel(request):
     rellenar_hoja_resumen_metricas(
         wb, grupo_id=grupo_id, estudiantes_q=estudiantes_q, whatsapp_q=whatsapp_q, progresos_q=progresos_q
     )
-
     rellenar_hoja_estudiantes_metricas(wb, estudiantes_q=estudiantes_q, whatsapp_q=whatsapp_q, progresos_q=progresos_q)
-
-    ws_prog = wb.create_sheet("Progreso por Curso")
-    ws_prog.append(
-        [
-            "Estudiante",
-            "Teléfono",
-            "Curso",
-            "Módulo actual",
-            "Completado",
-            "Fecha completado",
-            "Puntos acumulados",
-        ]
-    )
-    puntos_por_est = {
-        p.estudiante_id: p.puntos_totales for p in PerfilGamificacion.objects.filter(estudiante_id__in=progresos_q.values_list('estudiante_id', flat=True))
-    }
-    for p in progresos_q:
-        ws_prog.append([
-            p.estudiante.nombre if p.estudiante_id else '',
-            (p.estudiante.telefono or '').strip() if p.estudiante_id else '',
-            p.curso.nombre if p.curso_id else '',
-            p.modulo_actual.numero if p.modulo_actual_id else '',
-            "Sí" if p.completado else "No",
-            _excel_safe(p.fecha_completado),
-            puntos_por_est.get(p.estudiante_id, 0),
-        ])
-
-    ws_wa = wb.create_sheet("WhatsApp Logs (ultimos 30 dias)")
-    ws_wa.append(["Fecha", "Teléfono", "Tipo", "Estado", "Mensaje (truncado 100 chars)", "Error detalle"])
-    for log in whatsapp_q.filter(fecha__gte=hace_30).order_by('-fecha')[:5000]:
-        ws_wa.append([_excel_safe(log.fecha), log.telefono, log.tipo, log.estado, (log.mensaje or '')[:100], (log.error_detalle or '')[:200]])
-
-    ws_bot = wb.create_sheet("Bot Comercial")
-    ws_bot.append(["Fecha", "Teléfono", "Pregunta", "Respuesta (truncado)", "Fuente RAG"])
-    incomings = list(
-        whatsapp_q.filter(agente_usado='BOT_COMERCIAL', tipo='INCOMING').order_by('-fecha')[:2000]
-    )
-    sents = list(
-        whatsapp_q.filter(agente_usado='BOT_COMERCIAL', tipo='SENT').order_by('-fecha')[:2000]
-    )
-    # Emparejamiento simple por teléfono + cercanía temporal
-    sents_por_tel = defaultdict(list)
-    for s in sents:
-        sents_por_tel[s.telefono].append(s)
-    for inc in incomings:
-        resp = next((s for s in sents_por_tel.get(inc.telefono, []) if s.fecha >= inc.fecha), None)
-        fuente = 'RAG' if resp and ('información oficial' in (resp.mensaje or '').lower() or 'base técnica' in (resp.mensaje or '').lower()) else ''
-        ws_bot.append([
-            _excel_safe(inc.fecha),
-            inc.telefono,
-            (inc.mensaje or '')[:200],
-            (resp.mensaje or '')[:240] if resp else '',
-            fuente,
-        ])
-
-    cliente_nombre = "todos"
-    if cliente_id:
-        c = Cliente.objects.filter(id=cliente_id).first()
-        if c:
-            cliente_nombre = re.sub(r'[^a-zA-Z0-9_-]+', '_', c.nombre.strip())[:40] or "cliente"
-    grupo_tag = "todos_grupos"
-    if grupo_id:
-        g = GrupoEstudiantes.objects.filter(id=grupo_id).first()
-        if g:
-            grupo_tag = re.sub(r'[^a-zA-Z0-9_-]+', '_', g.nombre.strip())[:40] or f"grupo_{grupo_id}"
-        else:
-            grupo_tag = f"grupo_{grupo_id}"
-    fecha_str = ahora.strftime("%Y%m%d_%H%M")
-    filename = f"eki_metricas_{cliente_nombre}_{grupo_tag}_{fecha_str}.xlsx"
-    output = io.BytesIO()
-    wb.save(output)
-    output.seek(0)
-    response = HttpResponse(
-        output.getvalue(),
-        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
-    return response
+    rellenar_hoja_progreso_metricas(wb, progresos_q=progresos_q)
+    rellenar_hoja_whatsapp_logs_metricas(wb, whatsapp_q=whatsapp_q, hace_30=hace_30)
+    rellenar_hoja_bot_comercial_metricas(wb, whatsapp_q=whatsapp_q)
+    return respuesta_workbook_metricas_excel(wb, cliente_id=cliente_id, grupo_id=grupo_id, ahora=ahora)
