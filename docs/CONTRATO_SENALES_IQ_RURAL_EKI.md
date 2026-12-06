@@ -52,7 +52,7 @@ Esto complementa el k-anonimato del conteo total; no sustituye la correlación e
 | Componente | Uso en v0 |
 |------------|-----------|
 | `SenalTerritorial` | Conteo principal y dimensión densidad |
-| `EventOutbox` | Hechos con `territory_id` y `pii_class` compatible |
+| `EventOutbox` | Hechos con `territory_id` y `pii_class` compatible; emisión homogénea vía `core.analitica.hecho_outbox.emitir_hecho_outbox` |
 | `AlertaTerritorial` | Sin cambios; correlación v0 intacta |
 | Event Engine nuevo | **Fuera de alcance** |
 | Data Lake / serving nuevo | **Fuera de alcance** |
