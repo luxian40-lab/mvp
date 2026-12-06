@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 from . import views_eki_ops
+from . import views_gei
 from . import views_analitica
 from . import views_nat
 from . import views_retencion
@@ -48,13 +49,13 @@ urlpatterns = [
     path('cobertura/datos.json', views.portal_cobertura_api, name='portal_cobertura_api'),
     path('cobertura/departamentos.geojson', views.portal_cobertura_geojson, name='portal_cobertura_geojson'),
     path('cobertura/municipios.geojson', views.portal_cobertura_municipios_geojson, name='portal_cobertura_municipios_geojson'),
-    path('gei/', views.portal_gei, name='portal_gei'),
-    path('gei/exportar/', views.portal_gei_exportar, name='portal_gei_exportar'),
-    path('gei/sandbox/', views.portal_gei_sandbox, name='portal_gei_sandbox'),
-    path('gei/sandbox/<int:ficha_id>/', views.portal_gei_sandbox_editar, name='portal_gei_sandbox_editar'),
-    path('gei/<int:ficha_id>/', views.portal_gei_detalle, name='portal_gei_detalle'),
-    path('gei/formularios/', views.portal_gei_formularios, name='portal_gei_formularios'),
-    path('gei/formularios/<int:formulario_id>/', views.portal_gei_formulario_editar, name='portal_gei_formulario_editar'),
+    path('gei/', views_gei.portal_gei, name='portal_gei'),
+    path('gei/exportar/', views_gei.portal_gei_exportar, name='portal_gei_exportar'),
+    path('gei/sandbox/', views_gei.portal_gei_sandbox, name='portal_gei_sandbox'),
+    path('gei/sandbox/<int:ficha_id>/', views_gei.portal_gei_sandbox_editar, name='portal_gei_sandbox_editar'),
+    path('gei/<int:ficha_id>/', views_gei.portal_gei_detalle, name='portal_gei_detalle'),
+    path('gei/formularios/', views_gei.portal_gei_formularios, name='portal_gei_formularios'),
+    path('gei/formularios/<int:formulario_id>/', views_gei.portal_gei_formulario_editar, name='portal_gei_formulario_editar'),
     path('nat/', views_nat.portal_nat, name='portal_nat'),
     path('nat/ops/', views_nat.portal_nat_ops, name='portal_nat_ops'),
     path('nat/ops/exportar/', views_nat.portal_nat_ops_export, name='portal_nat_ops_export'),
@@ -80,7 +81,7 @@ urlpatterns = [
     path('usuarios/', views.portal_usuarios, name='portal_usuarios'),
     path('feedback/', views.portal_feedback, name='portal_feedback'),
     path('conocimiento/', views.portal_conocimiento, name='portal_conocimiento'),
-    path('gei/parametros/', views.portal_gei_parametros, name='portal_gei_parametros'),
+    path('gei/parametros/', views_gei.portal_gei_parametros, name='portal_gei_parametros'),
     path('estudiantes/', views.estudiantes, name='portal_estudiantes'),
     path('estudiantes/exportar/', views.exportar_estudiantes_excel, name='portal_exportar_estudiantes'),
     path('estudiantes/exportar/avance/', views.exportar_avance_excel, name='portal_exportar_avance'),
