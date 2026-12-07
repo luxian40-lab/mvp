@@ -460,6 +460,10 @@ class WhatsappLog(models.Model):
                 fields=['estudiante', 'agente_usado', 'fecha'],
                 name='core_wlog_est_ag_fec_idx',
             ),
+            models.Index(
+                fields=['canal', 'tipo', 'fecha'],
+                name='core_wlog_canal_tipo_fec',
+            ),
         ]
 
 
