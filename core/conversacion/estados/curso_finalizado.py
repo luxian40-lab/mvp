@@ -6,11 +6,26 @@ from core.conversacion.contexto import Contexto, Respuesta
 
 logger = logging.getLogger('core.views.webhook_twilio')
 
+AVISO_ASESOR_TRAS_CURSO = (
+    "Si quiere seguir con un asesor, escriba *asesor*."
+)
+_PEDIR_ASESOR = frozenset({
+    'asesor', 'asesora', 'asesoria', 'asesoría', 'agentes', 'agente',
+})
+
+
+def _pide_asesor(texto: str) -> bool:
+    return (texto or '').strip().lower() in _PEDIR_ASESOR
+
 
 def manejar(contexto: Contexto) -> Respuesta:
     estudiante = contexto.estudiante
     texto_respuesta = contexto.texto_respuesta
     logger.info(f"🚫 Curso finalizado — sin interacción post-certificado")
+    if _pide_asesor(contexto.msg_body):
+        from core.sandbox_menu import TEXTO_AGENTES
+
+        return Respuesta(texto=TEXTO_AGENTES)
     # Check if student has a new active course
     from core.models import ProgresoEstudiante
     nuevo_progreso = ProgresoEstudiante.objects.filter(
@@ -30,14 +45,16 @@ def manejar(contexto: Contexto) -> Respuesta:
             texto_respuesta = (
                 "✅ *Tu progreso del curso ya finalizó y tu certificado fue enviado.*\n\n"
                 "Cuando tu organización te inscriba en un nuevo curso, te notificaremos. "
-                "¡Gracias por tu participación! 🎓"
+                "¡Gracias por tu participación! 🎓\n\n"
+                f"{AVISO_ASESOR_TRAS_CURSO}"
             )
         else:
             texto_respuesta = (
                 "✅ *Tu progreso del curso ya finalizó.*\n\n"
                 "Su certificado está listo; si no lo ve en este chat, escriba *certificado* "
                 "o espere el reenvío de su organización.\n\n"
-                "Cuando le inscriban en un nuevo curso, le avisamos. ¡Gracias! 🎓"
+                "Cuando le inscriban en un nuevo curso, le avisamos. ¡Gracias! 🎓\n\n"
+                f"{AVISO_ASESOR_TRAS_CURSO}"
             )
     return Respuesta(texto=texto_respuesta)
 

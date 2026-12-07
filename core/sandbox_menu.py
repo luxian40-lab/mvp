@@ -731,6 +731,48 @@ def _message_id(payload: Any) -> str:
         return ''
 
 
+def _curso_ya_terminado(telefono: str) -> bool:
+    from core.canal.utils_telefono import estudiante_por_telefono
+
+    est = estudiante_por_telefono(telefono)
+    return bool(est and (getattr(est, 'estado_onboarding', '') or '') == 'curso_finalizado')
+
+
+def _asesor_tras_curso(decision: SandboxRouteDecision, from_n: str) -> str:
+    """El curso ya cerró: la lista de asesores sí abre, en la línea 1 y en la 2."""
+    if decision.action in ('show_agentes', 'show_asesoria', 'repreguntar_asesoria'):
+        _set_modo(_get_or_create_sesion(decision.telefono_usuario), MODO_AGENTES)
+        try:
+            enviar_texto_sandbox(
+                decision.telefono_usuario, from_n, TEXTO_AGENTES, agente='sandbox_agentes',
+            )
+        except Exception:
+            logger.exception('sandbox_asesor_tras_curso_fail tel=%s', decision.telefono_usuario)
+        return 'handled'
+    if decision.action == 'nat' and (decision.reset_nat or decision.saludo_entrada):
+        try:
+            from core.agentes.sandbox_agentes import presentacion_agente
+
+            if decision.reset_nat:
+                marcar_corte_memoria_nat(decision.telefono_usuario)
+            enviar_texto_sandbox(
+                decision.telefono_usuario,
+                from_n,
+                presentacion_agente('nat', reinicio=decision.reset_nat),
+                agente='sandbox_nat',
+            )
+        except Exception:
+            logger.exception('sandbox_nat_tras_curso_fail tel=%s', decision.telefono_usuario)
+        return 'handled'
+    if decision.action == 'nat':
+        return 'nat'
+    if decision.action in ('coach', 'ia_campo', 'ventas', 'finanzas', 'cafe'):
+        from core.lineas.principal.asesores import _manejar_agente_extra
+
+        return _manejar_agente_extra(decision, '', '')
+    return 'handled'
+
+
 def _despachar_curso_directo(decision: SandboxRouteDecision, from_n: str) -> str:
     """Línea de curso lineal: sin carrusel ni agentes. Todo el cuerpo va al curso."""
     from core.lineas.variante import TEXTO_LINEA_MODO_TWILIO
@@ -738,6 +780,8 @@ def _despachar_curso_directo(decision: SandboxRouteDecision, from_n: str) -> str
     if decision.action in _ACCIONES_ASESOR or decision.action in (
         'nat', 'coach', 'ia_campo', 'ventas', 'finanzas', 'cafe',
     ):
+        if _curso_ya_terminado(decision.telefono_usuario):
+            return _asesor_tras_curso(decision, from_n)
         _set_modo(_get_or_create_sesion(decision.telefono_usuario), MODO_MENU)
         try:
             enviar_texto_sandbox(

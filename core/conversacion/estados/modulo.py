@@ -270,6 +270,8 @@ def _texto_cierre_curso_modulo(estudiante, progreso, modulo_actual, mensaje_resp
 
 
 def _texto_certificado_modulo(estudiante, progreso, mensaje_respuesta) -> str:
+    from core.conversacion.estados.curso_finalizado import AVISO_ASESOR_TRAS_CURSO
+
     estudiante.estado_onboarding = 'curso_finalizado'
     estudiante.save(update_fields=['estado_onboarding'])
 
@@ -277,7 +279,8 @@ def _texto_certificado_modulo(estudiante, progreso, mensaje_respuesta) -> str:
         f"{mensaje_respuesta}\n\n"
         f"🎓 *¡FELICITACIONES!*\n\n"
         f"Ha completado el curso: *{progreso.curso.nombre}*\n\n"
-        f"🏆 Su certificado se está generando..."
+        f"🏆 Su certificado se está generando...\n\n"
+        f"{AVISO_ASESOR_TRAS_CURSO}"
     )
     msg_cert_img = ""
     try:

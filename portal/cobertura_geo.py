@@ -35,14 +35,46 @@ def estudiantes_cobertura_queryset(org, curso_id: int | None = None):
             id__in=ProgresoEstudiante.objects.filter(curso_id=curso_id).values('estudiante_id'),
         )
     else:
-        curso_ids = Curso.objects.filter(cliente=org, activo=True).values_list('pk', flat=True)
-        if curso_ids:
-            qs = qs.filter(
-                id__in=ProgresoEstudiante.objects.filter(curso_id__in=curso_ids).values('estudiante_id'),
-            ).distinct()
-        else:
-            qs = qs.none()
+        qs = qs.filter(
+            id__in=ProgresoEstudiante.objects.filter(estudiante__cliente=org).values('estudiante_id'),
+        ).distinct()
     return qs
+
+
+def _listas_municipio(muni_clave_counter, sin_mapa, agrupado_muni):
+    por_municipio_list = []
+    for clave, cnt in muni_clave_counter.most_common():
+        row = _centroides_municipios().get(clave, {})
+        por_municipio_list.append({
+            'clave': clave,
+            'municipio': row.get('municipio', ''),
+            'departamento': row.get('departamento', ''),
+            'cantidad': cnt,
+        })
+    top_municipios = [
+        {'municipio': f"{m['municipio']}, {m['departamento']}", 'cantidad': m['cantidad']}
+        for m in por_municipio_list
+    ]
+    for nombre, cnt in sin_mapa.most_common():
+        top_municipios.append({'municipio': nombre, 'cantidad': cnt})
+    top_municipios = top_municipios[:15]
+    marcadores_municipio = sorted(
+        [
+            {
+                'clave': clave,
+                'municipio': v['municipio'],
+                'departamento': v['departamento'],
+                'lat': v['lat'],
+                'lng': v['lng'],
+                'cantidad': v['cantidad'],
+                'nombres': v['nombres'],
+            }
+            for clave, v in agrupado_muni.items()
+            if v.get('lat') is not None
+        ],
+        key=lambda x: -x['cantidad'],
+    )
+    return por_municipio_list, top_municipios, marcadores_municipio
 
 
 def _cursos_por_estudiante(org, estudiante_ids: list[int]) -> dict[int, list[str]]:
@@ -106,6 +138,7 @@ def resumen_cobertura_geografica(
     dept_counter: Counter[str] = Counter()
     dept_clave_counter: Counter[str] = Counter()
     muni_clave_counter: Counter[str] = Counter()
+    sin_mapa: Counter[str] = Counter()
     puntos: list[dict[str, Any]] = []
     agrupado_muni: dict[str, dict[str, Any]] = defaultdict(
         lambda: {'cantidad': 0, 'nombres': [], 'municipio': '', 'departamento': '', 'lat': None, 'lng': None},
@@ -146,6 +179,8 @@ def resumen_cobertura_geografica(
             bucket['cantidad'] += 1
             if len(bucket['nombres']) < 12:
                 bucket['nombres'].append(est.nombre)
+        elif raw_m:
+            sin_mapa[raw_m] += 1
 
         if include_puntos:
             puntos.append({
@@ -173,36 +208,8 @@ def resumen_cobertura_geografica(
         for dep, cnt in dept_counter.most_common()
     ]
 
-    por_municipio_list = []
-    for clave, cnt in muni_clave_counter.most_common():
-        row = _centroides_municipios().get(clave, {})
-        por_municipio_list.append({
-            'clave': clave,
-            'municipio': row.get('municipio', ''),
-            'departamento': row.get('departamento', ''),
-            'cantidad': cnt,
-        })
-
-    top_municipios = [
-        {'municipio': f"{m['municipio']}, {m['departamento']}", 'cantidad': m['cantidad']}
-        for m in por_municipio_list[:15]
-    ]
-
-    marcadores_municipio = sorted(
-        [
-            {
-                'clave': clave,
-                'municipio': v['municipio'],
-                'departamento': v['departamento'],
-                'lat': v['lat'],
-                'lng': v['lng'],
-                'cantidad': v['cantidad'],
-                'nombres': v['nombres'],
-            }
-            for clave, v in agrupado_muni.items()
-            if v.get('lat') is not None
-        ],
-        key=lambda x: -x['cantidad'],
+    por_municipio_list, top_municipios, marcadores_municipio = _listas_municipio(
+        muni_clave_counter, sin_mapa, agrupado_muni,
     )
 
     if org is None:
@@ -224,7 +231,7 @@ def resumen_cobertura_geografica(
         'con_municipio': con_muni,
         'con_municipio_mapeado': con_muni_mapeado,
         'departamentos_distintos': len(dept_counter),
-        'municipios_distintos': len(muni_clave_counter),
+        'municipios_distintos': len(muni_clave_counter) + len(sin_mapa),
         'por_departamento': por_departamento,
         'por_departamento_clave': dict(dept_clave_counter),
         'por_municipio_clave': dict(muni_clave_counter),

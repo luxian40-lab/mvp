@@ -10,7 +10,7 @@ Los totales se cuentan por inscripción (persona y curso), así suman lo mismo q
 """
 from __future__ import annotations
 
-from django.db.models import Q
+from django.db.models import Count, Q
 
 from core.analitica.nps_cierre import nps_nota_cierre
 from core.lineas.modelo import LineaWhatsapp
@@ -196,12 +196,16 @@ def metricas_cursos(org) -> dict:
         fila[3] += modulo_alcanzado
         fila[4] += avance_pct
 
+    nps_por_curso = _nps_por_curso(org.pk, [curso.id for curso in cursos])
     por_curso = []
     for curso in cursos:
         datos = _fila(*acumulado[curso.id])
         datos['id'] = curso.id
         datos['nombre'] = curso.nombre
         datos['general'] = curso.cliente_id is None
+        nota = nps_por_curso.get(curso.id, {'n': 0, 'nps': None})
+        datos['nps'] = nota['nps']
+        datos['nps_n'] = nota['n']
         por_curso.append(_con_semaforos(datos))
 
     total = _con_semaforos(_fila(*(sum(fila[i] for fila in acumulado.values()) for i in range(5))))
@@ -252,6 +256,34 @@ def metricas_cursos(org) -> dict:
         'destacados': _destacados(por_curso),
         'nota_cierre': nota_cierre,
     }
+
+
+def _nps_por_curso(cliente_id: int, curso_ids: list[int]) -> dict[int, dict]:
+    """NPS de la nota de cierre, una fila por curso."""
+    from core.models import NotaCierreCurso
+
+    if not curso_ids:
+        return {}
+    filas = (
+        NotaCierreCurso.objects.filter(
+            estudiante__cliente_id=cliente_id,
+            curso_id__in=curso_ids,
+        )
+        .values('curso_id')
+        .annotate(
+            n=Count('id'),
+            promotores=Count('id', filter=Q(nota__gte=9)),
+            detractores=Count('id', filter=Q(nota__lte=6)),
+        )
+    )
+    out: dict[int, dict] = {}
+    for fila in filas:
+        n = int(fila['n'] or 0)
+        out[fila['curso_id']] = {
+            'n': n,
+            'nps': round((int(fila['promotores'] or 0) - int(fila['detractores'] or 0)) * 100 / n) if n else None,
+        }
+    return out
 
 
 def _nota_cierre(org) -> dict:
