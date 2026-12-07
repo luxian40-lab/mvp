@@ -600,6 +600,8 @@ EKI_AVISO_MODULO_DISPONIBLE_ENABLED = os.environ.get('EKI_AVISO_MODULO_DISPONIBL
 EKI_RECORDATORIO_CURSO_ENABLED = os.environ.get('EKI_RECORDATORIO_CURSO_ENABLED', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
+# P7 retención de texto en WhatsappLog (días). 0 = apagado; anonimizar_logs_viejos no-op.
+LOG_RETENCION_DIAS = int(os.environ.get('LOG_RETENCION_DIAS', '0') or 0)
 # P7: beat escribe y paneles leen ResumenDiarioCurso; con false, tareas no-op y KPIs en vivo.
 EKI_RESUMEN_DIARIO_ENABLED = os.environ.get('EKI_RESUMEN_DIARIO_ENABLED', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
