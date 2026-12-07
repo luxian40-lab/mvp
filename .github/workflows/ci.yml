@@ -51,6 +51,10 @@ jobs:
         run: python manage.py check
       - name: makemigrations --check
         run: python manage.py makemigrations --check --dry-run
+      # Informativo hasta violaciones en cero; luego quitar continue-on-error y hacer obligatorio.
+      - name: import-linter (informativo)
+        continue-on-error: true
+        run: lint-imports
       # 29 oct 2026, local: 19 min y en verde. Sin tope de 8 min: corta el job antes de terminar.
       - name: pytest checklist
         run: |

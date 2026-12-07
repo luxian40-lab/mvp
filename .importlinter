@@ -1,0 +1,27 @@
+[importlinter]
+root_packages =
+    core
+    portal
+    aprende
+    studio
+    formulario
+    learning
+    integrations
+
+[importlinter:contract:core-no-satellites]
+name = core no importa portal, aprende, studio ni formulario
+type = forbidden
+source_modules =
+    core
+forbidden_modules =
+    portal
+    aprende
+    studio
+    formulario
+
+[importlinter:contract:learning-integrations]
+name = learning e integrations sin imports cruzados
+type = independence
+modules =
+    learning
+    integrations
