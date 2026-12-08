@@ -167,6 +167,10 @@ class UsoPlataformaTests(TestCase):
             'Tasa de inicio', 'Culminación sobre iniciadores', 'Culminación sobre aceptantes',
         ):
             self.assertIn(etiqueta, html)
+        self.assertLess(
+            html.index('Culminación sobre aceptantes'),
+            html.index('Culminación sobre iniciadores'),
+        )
         self.assertNotIn('Tasa de finalización', html)
         self.assertNotIn('Tiempo de respuesta', html)
         self.assertIn('Activos por mes', html)

@@ -261,10 +261,10 @@
                     <p class="metric-number">{% if cursos_total.inicio_pct is None %}Sin dato{% else %}{{ cursos_total.inicio_pct|stringformat:".1f" }}%{% endif %}</p>
                     <p>Registrados → iniciaron ≥1 curso{% if cursos_total.inicio_pct is not None %}: {{ cursos_total.iniciaron_reg }} de {{ cursos_total.registrados }}{% endif %}.</p>
                 </article>
-                <article class="ana-box" title="Terminaron el curso sobre quienes sí iniciaron (avance real, no solo el primer envío).">
-                    <h3>Culminación sobre iniciadores</h3>
-                    <p class="metric-number">{% if cursos_total.culminacion_iniciados_pct is None %}Sin dato{% else %}{{ cursos_total.culminacion_iniciados_pct|stringformat:".1f" }}%{% endif %}</p>
-                    <p>Terminaron sobre quienes iniciaron{% if cursos_total.culminacion_iniciados_pct is not None %}: {{ cursos_total.terminaron }} de {{ cursos_total.iniciaron }}{% endif %}.</p>
+                <article class="ana-box" title="Personas registradas que completaron al menos un curso, sobre el total de registrados. Primero aceptan.">
+                    <h3>Culminación sobre aceptantes</h3>
+                    <p class="metric-number">{% if cursos_total.culminacion_inscritos_pct is None %}Sin dato{% else %}{{ cursos_total.culminacion_inscritos_pct|stringformat:".1f" }}%{% endif %}</p>
+                    <p>Registrados que completaron ≥1 curso{% if cursos_total.culminacion_inscritos_pct is not None %}: {{ cursos_total.terminaron_reg }} de {{ cursos_total.registrados }}{% endif %}.</p>
                 </article>
                 <article class="ana-box" title="Porcentaje de promotores (nota 9–10) menos detractores (1–6) al cerrar el curso. Pasivos 7–8. Incluye notas de inactivos.">
                     <h3><a href="{% url 'portal_analitica_nps' %}" style="color:inherit;text-decoration:underline;">NPS</a></h3>
@@ -283,10 +283,10 @@
             <h2 id="ana-conv-title">Conversión y culminación</h2>
             <p class="ana-section__lead muted">Otros % del embudo; no repetir el denominador del resumen sin leer la caja.</p>
             <div class="ana-grid">
-                <article class="ana-box" title="Personas registradas que completaron al menos un curso, sobre el total de registrados.">
-                    <h3>Culminación sobre aceptantes</h3>
-                    <p class="metric-number">{% if cursos_total.culminacion_inscritos_pct is None %}Sin dato{% else %}{{ cursos_total.culminacion_inscritos_pct|stringformat:".1f" }}%{% endif %}</p>
-                    <p>Registrados que completaron ≥1 curso{% if cursos_total.culminacion_inscritos_pct is not None %}: {{ cursos_total.terminaron_reg }} de {{ cursos_total.registrados }}{% endif %}.</p>
+                <article class="ana-box" title="Terminaron el curso sobre quienes sí iniciaron (avance real, no solo el primer envío). Después de aceptar, inician.">
+                    <h3>Culminación sobre iniciadores</h3>
+                    <p class="metric-number">{% if cursos_total.culminacion_iniciados_pct is None %}Sin dato{% else %}{{ cursos_total.culminacion_iniciados_pct|stringformat:".1f" }}%{% endif %}</p>
+                    <p>Terminaron sobre quienes iniciaron{% if cursos_total.culminacion_iniciados_pct is not None %}: {{ cursos_total.terminaron }} de {{ cursos_total.iniciaron }}{% endif %}.</p>
                 </article>
                 <article class="ana-box" title="Registrados sin fecha de avance en ningún curso, sobre el total de registrados.">
                     <h3>Tasa de no inicio</h3>

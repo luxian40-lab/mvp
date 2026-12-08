@@ -62,7 +62,7 @@
         <h1>Métricas por curso</h1>
         <p class="muted">Exploración por curso y línea; denominadores en cada columna (B1).</p>
     </div>
-    <a class="btn btn-outline" href="{% url 'portal_analitica' %}">← Analítica</a>
+    <a class="btn btn-outline" href="{% url 'portal_analitica' %}">← Volver</a>
 </div>
 
 {% for linea in metricas.lineas %}
@@ -75,9 +75,9 @@
                     <th>Curso</th>
                     <th>Inscritos</th>
                     <th>Tasa de inicio</th>
-                    <th>Culminación sobre iniciadores</th>
                     <th>Culminación sobre aceptantes</th>
                     <th>Avance promedio</th>
+                    <th>NPS</th>
                 </tr>
             </thead>
             <tbody>
@@ -95,19 +95,6 @@
                                 <span class="mc-bar__fill" style="width:{{ c.inicio_pct|floatformat:0 }}%;"></span>
                             </span>
                             <small>{{ c.iniciaron }} de {{ c.inscritos }}</small>
-                        </span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if c.culminacion_iniciados_pct is None %}
-                        Sin dato
-                        {% else %}
-                        <span class="mc-metric">
-                            <span>{{ c.culminacion_iniciados_pct|stringformat:".1f" }}%</span>
-                            <span class="mc-bar mc-bar--{{ c.culminacion_iniciados_semaforo }}" title="{{ c.culminacion_iniciados_pct|stringformat:'.1f' }}%" role="img" aria-label="{{ c.culminacion_iniciados_pct|stringformat:'.1f' }} por ciento">
-                                <span class="mc-bar__fill" style="width:{{ c.culminacion_iniciados_pct|floatformat:0 }}%;"></span>
-                            </span>
-                            <small>{{ c.terminaron }} de {{ c.iniciaron }}</small>
                         </span>
                         {% endif %}
                     </td>
@@ -137,6 +124,7 @@
                         </span>
                         {% endif %}
                     </td>
+                    <td>{% if c.nps is None %}Sin dato{% else %}{% if c.nps > 0 %}+{% endif %}{{ c.nps }}<small>{{ c.nps_n }} nota{{ c.nps_n|pluralize }}</small>{% endif %}</td>
                 </tr>
                 {% endfor %}
             </tbody>

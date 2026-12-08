@@ -159,26 +159,42 @@
     }
     var map = L.map('mapa-cobertura', { scrollWheelZoom: false }).setView([4.57, -74.29], 6);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 14, attribution: '&copy; OSM' }).addTo(map);
-    Promise.all([
-        fetch('/portal/cobertura/datos.json', { credentials: 'same-origin' }).then(function (r) { return r.json(); }),
-        fetch('/portal/cobertura/municipios.geojson', { credentials: 'same-origin' }).then(function (r) { return r.json(); })
-    ]).then(function (results) {
-        var datos = results[0], geo = results[1], porMuni = datos.por_municipio_clave || {}, maxM = datos.max_municipio || 0;
-        var capa = L.geoJSON(geo, {
-            style: function (feat) {
-                var n = porMuni[feat.properties.CLAVE] || 0;
-                return { fillColor: colorMuni(n, maxM), weight: 0.5, color: '#cbd5e1', fillOpacity: n ? 0.9 : 0.25 };
-            },
-            onEachFeature: function (feat, layer) {
-                var n = porMuni[feat.properties.CLAVE] || 0;
-                if (!n) return;
-                layer.bindPopup('<strong>' + (feat.properties.MPIO_CNMBR || '') + '</strong><br>' + n + ' participante(s)');
-            }
-        }).addTo(map);
-        try { map.fitBounds(capa.getBounds(), { padding: [20, 20] }); } catch (e) {}
-        (datos.puntos || []).filter(function (p) { return p.lat != null; }).forEach(function (p) {
-            L.circleMarker([p.lat, p.lng], { radius: 5, color: '#7d4f94', fillColor: '#9b67b1', fillOpacity: 0.92, weight: 1 })
-                .addTo(map).bindPopup('<strong>' + (p.nombre || '') + '</strong><br>' + (p.municipio || ''));
+    function pintarMarcadores(datos) {
+        var marcas = datos.marcadores_municipio || [];
+        marcas.forEach(function (m) {
+            if (m.lat == null || m.lng == null) return;
+            L.circleMarker([m.lat, m.lng], {
+                radius: 7, color: '#5b3d6b', fillColor: '#9b67b1', fillOpacity: 0.95, weight: 2
+            }).addTo(map).bindPopup('<strong>' + (m.municipio || '') + '</strong><br>' + (m.cantidad || 0) + ' participante(s)');
+        });
+    }
+    fetch('/portal/cobertura/datos.json', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (datos) {
+        pintarMarcadores(datos);
+        var porMuni = datos.por_municipio_clave || {}, maxM = datos.max_municipio || 0;
+        return fetch('/portal/cobertura/municipios.geojson', { credentials: 'same-origin' }).then(function (r) {
+            if (!r.ok) throw new Error('geo');
+            return r.json();
+        }).then(function (geo) {
+            var capa = L.geoJSON(geo, {
+                style: function (feat) {
+                    var n = porMuni[feat.properties.CLAVE] || 0;
+                    return {
+                        fillColor: colorMuni(n, maxM),
+                        weight: n ? 1.4 : 0.6,
+                        color: n ? '#5b3d6b' : '#94a3b8',
+                        fillOpacity: n ? 0.85 : 0.45
+                    };
+                },
+                onEachFeature: function (feat, layer) {
+                    var n = porMuni[feat.properties.CLAVE] || 0;
+                    var nombre = feat.properties.MPIO_CNMBR || feat.properties.CLAVE || '';
+                    layer.bindPopup('<strong>' + nombre + '</strong><br>' + n + ' participante(s)');
+                }
+            }).addTo(map);
+            try { map.fitBounds(capa.getBounds(), { padding: [20, 20] }); } catch (e) {}
+        }).catch(function () {
+            msgEl.style.display = 'block';
+            msgEl.textContent = 'El contorno de municipios no cargó. Los puntos con gente sí están en el mapa.';
         });
     }).catch(function () {
         msgEl.style.display = 'block';

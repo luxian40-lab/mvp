@@ -105,6 +105,7 @@ class ContratoLinea2Tests(ContratoLineaTestCase):
         self.assertIn(RESPUESTA_LLM, planteo[0].texto)
         cierre = self.escribir2('Primero anoto todo y reviso cada semana con mi familia')
         self.assertIn('Ha completado el curso: *Lineal1*', cierre[0].texto)
+        self.assertIn('*asesor*', cierre[0].texto)
         self.assertNotIn('De 1 a 10', cierre[0].texto)
         self.assertIn('certificado', cierre[-1].texto.lower())
         self.assertTrue(self._progreso(self.curso_1).completado)
@@ -173,6 +174,17 @@ class ContratoLinea2Tests(ContratoLineaTestCase):
         self.assertIn('*Módulo 2: Lineal2 M2*', envios[0].texto)
         self.assertTrue(self._progreso(self.curso_1).completado)
         self.assertEqual(self._progreso(self.curso_2).modulo_actual.numero, 2)
+
+    def test_z_asesor_tras_terminar_abre_la_lista_en_linea_2(self):
+        from core.sandbox_menu import TEXTO_AGENTES
+
+        self._hasta_reto_final()
+        self.escribir2('continuemos')
+        self.escribir2('Primero anoto todo y reviso cada semana con mi familia')
+        self.est.refresh_from_db()
+        self.assertEqual(self.est.estado_onboarding, 'curso_finalizado')
+        envios = self.escribir2('asesor')
+        self.assertEqual(envios[0].texto, TEXTO_AGENTES)
 
     def test_todo_sale_por_la_linea_2(self):
         self._hasta_reto_final()

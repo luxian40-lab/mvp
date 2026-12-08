@@ -69,6 +69,30 @@ class CoberturaGeoTests(TestCase):
         self.assertEqual(data['con_municipio_mapeado'], 1)
         self.assertIsNotNone(data['puntos'][0]['lat'])
         self.assertIn('MEDELLIN|ANTIOQUIA', data['por_municipio_clave'])
+        self.assertTrue(data['marcadores_municipio'])
+        self.assertIn('Medellin', data['top_municipios'][0]['municipio'])
+
+    def test_curso_general_y_municipio_sin_mapa_se_listan(self):
+        org = Cliente.objects.create(
+            nombre='Geo General',
+            contacto_principal='A',
+            email='geogen@test.com',
+            telefono='573001111113',
+            activo=True,
+            fecha_fin_suscripcion='2099-12-31',
+        )
+        curso = Curso.objects.create(cliente=None, nombre='Curso general', activo=True)
+        est = Estudiante.objects.create(
+            cliente=org,
+            nombre='Vera',
+            telefono='573001111114',
+            municipio='Vereda El Carmen',
+            activo=True,
+        )
+        ProgresoEstudiante.objects.create(estudiante=est, curso=curso)
+        data = resumen_cobertura_geografica(org)
+        self.assertEqual(data['total_estudiantes'], 1)
+        self.assertIn('Vereda El Carmen', [m['municipio'] for m in data['top_municipios']])
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
