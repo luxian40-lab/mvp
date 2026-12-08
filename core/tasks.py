@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from core.tareas.campanas import (
     correlacionar_alertas_territoriales,
+    reenganche_inactivos_diario,
     reenganche_drip_content_diario,
     enviar_campanas_programadas,
     ejecutar_campana_async,
@@ -67,9 +68,13 @@ from core.tareas.analitica import (
     resumen_diario_padre,
     resumen_diario_cliente,
 )
+from core.tareas.canal import (
+    sincronizar_numero_wa_estado,
+)
 
 __all__ = [
     'correlacionar_alertas_territoriales',
+    'reenganche_inactivos_diario',
     'reenganche_drip_content_diario',
     'enviar_campanas_programadas',
     'ejecutar_campana_async',
@@ -102,4 +107,5 @@ __all__ = [
     'generar_video_course_engine_async',
     'resumen_diario_padre',
     'resumen_diario_cliente',
+    'sincronizar_numero_wa_estado',
 ]

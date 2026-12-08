@@ -113,6 +113,7 @@ from core.analitica.models_extras import (
 from core.curso.models_media_entrega import MediaPaqueteEntrega
 from core.campanas.models_campana_meta import PlantillaMeta, TarjetaPlantillaMeta, CampanaMeta, EnvioCampanaMeta
 from core.canal.models_meta_webhook import MetaWebhookEvento
+from core.canal.models_p4_wa import MediaWA, NumeroWAEstado  # noqa: F401
 from core.curso.models_video import VideoEnlace, VideoView
 from core.agentes.models_agentes import ConocimientoAgente, PruebaAgente
 from core.agentes.models_uso_llm import UsoLLM

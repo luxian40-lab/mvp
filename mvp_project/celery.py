@@ -63,6 +63,11 @@ app.conf.beat_schedule = {
         'task': 'core.tasks.reenganche_drip_content_diario',
         'schedule': crontab(hour=8, minute=0),
     },
+    # P4-full: inactivos. No-op si REENGANCHE_INACTIVOS_ENABLED=false.
+    'reenganche-inactivos-diario': {
+        'task': 'core.tasks.reenganche_inactivos_diario',
+        'schedule': crontab(hour=9, minute=0),
+    },
     'aviso-modulo-disponible': {
         'task': 'core.avisos.tareas.aviso_modulo_disponible',
         'schedule': crontab(minute='*/15'),
@@ -98,6 +103,11 @@ app.conf.beat_schedule = {
         'task': 'core.tasks.resumen_diario_padre',
         'schedule': crontab(hour=3, minute=0),
         'options': {'expires': 2 * 3600},
+    },
+    # P4-full: calidad/tier del número. No-op si EKI_NUMERO_WA_ESTADO_ENABLED=false.
+    'sincronizar-numero-wa-estado': {
+        'task': 'core.tasks.sincronizar_numero_wa_estado',
+        'schedule': 3600.0,
     },
 }
 
