@@ -252,13 +252,13 @@ Admin configura
 
 | Capa | Tecnología |
 |------|------------|
-| Backend | Python 3.11, Django 4.x |
+| Backend | Python 3.11, Django 5.2 |
 | Base de datos | PostgreSQL (RDS en prod; SQLite en local sin VPN) |
 | Archivos | AWS S3 bucket `eki-produccion` |
 | Cola async | Celery + Redis (en la misma instancia EB) |
 | Hosting | AWS Elastic Beanstalk |
 | CDN / TLS | Cloudflare |
-| Mensajería | Twilio WhatsApp API (+ Meta Cloud API opcional) |
+| Mensajería | **Meta WhatsApp Cloud API** (línea principal); Twilio demo y campañas HSM históricas |
 | IA | OpenAI / Google Gemini (tutor educativo, PQRS, Nat comercial, formulario GEI) |
 | Admin UI | Django Admin + **Unfold** (tema eki) — ver `docs/EKI_UNFOLD_ADMIN.md` |
 
@@ -1067,7 +1067,7 @@ Tras inscripción en Studio, redirección o enlace a **Mis cursos** en el aula. 
   - Mapa de abandono por módulo y, con telemetría, por paso/media.
   - Embudo vivo + embudo clásico, curva día 1–30, cohortes mensuales.
   - WhatsApp Health, vs promedio eki, recomendaciones.
-  - **Reenganche WA automático** (Celery 09:00 inactivos) — ver §17.
+  - **Riesgo de inactividad** (semáforo y recomendaciones; sin envío automático diario de inactivos en el beat) — ver §15 y §17.
   - **Consultor de retención** (`POST /portal/retencion/agente/`): agente del portal, **aparte de Nat**.
   - Ver detalle en [§15](#15-retención-y-centro-de-éxito-del-programa).
 - **Gamificación:** ranking y métricas de puntos/notas.
@@ -1197,7 +1197,7 @@ El Inicio **no** es la analítica profunda. Es el pulso del día:
 - Grafo **Ecosistema eki**: Studio y Aprende son productos aparte (Studio **sin cable** a Aprende). Perspectiva suave (`rotateX(5deg)`) para que las burbujas se lean.
 - Copiloto (cajón del header) y atajos.
 
-Código: `core/views_admin_panel.py`, `templates/admin/partials/eki_panel_exec.html`, `static/admin/css/eki_admin_unfold.css`.
+Código: `core/views/admin_panel.py` (hub de vistas admin), `core/admin_vistas/views_admin_panel.py` (snapshot Inicio), `templates/admin/partials/eki_panel_exec.html`, `static/admin/css/eki_admin_unfold.css`.
 
 ### 11.6 Tonos Cielo / Marca / Oscuro
 
@@ -1441,7 +1441,7 @@ Señales (heurística v1): días sin actividad, no abrió módulo, % completado 
 | Cohortes | Por mes de inscripción: tasa fin. y deserción + insight |
 | Vs promedio eki | % certificación del filtro vs promedio anonimizado plataforma |
 | WhatsApp Health | Hora/días favoritos, tiempo respuesta, muestras alto riesgo |
-| Automatizaciones | Reglas *si → entonces* sugeridas + **reenganche inactivos diario** (Celery 09:00, WhatsApp real) |
+| Automatizaciones | Reglas *si → entonces* sugeridas (reenganche proactivo por inactividad **no** está en el beat hasta activar `REENGANCHE_INACTIVOS_ENABLED` en settings) |
 
 ### 15.5 Implementación
 
@@ -1451,9 +1451,9 @@ Señales (heurística v1): días sin actividad, no abrió módulo, % completado 
 - Portal: `/portal/retencion/` · agente: `/portal/retencion/agente/`
 - Plantilla: `portal/templates/portal/retencion.html`
 - Tests: `portal/tests_retencion.py`
-- Reenganche auto: `core/tasks.reenganche_inactivos_diario` + `detectar_estudiantes_inactivos`
+- Detección de inactivos (portal / analítica): `core/conversacion/seguimiento_proactivo.detectar_estudiantes_inactivos` — **no** hay tarea `reenganche_inactivos_diario` en el beat de prod.
 
-Pendiente de producto: más reglas de automatización desde el panel; ML de predicción. El reenganche por inactividad **ya envía WhatsApp**.
+Pendiente de producto: más reglas de automatización desde el panel; ML de predicción; envío WA automático de inactivos cuando exista `REENGANCHE_INACTIVOS_ENABLED` y esté en `celery.py`.
 
 ### 15.6 Telemetría de aprendizaje
 
@@ -1466,7 +1466,7 @@ Modelo `EstudianteEventoAprendizaje` + `core/telemetria.registrar_evento()`.
 | `evaluacion_respondida` | Eval de paso OK / mini-examen módulo |
 | `modulo_iniciado` | Primer bloque del módulo (idx=1) |
 | `modulo_completado` | Signal `post_save` de `ModuloCompletado` (created) |
-| `recordatorio_enviado` | Celery drip **e** reenganche inactivos |
+| `recordatorio_enviado` | Celery drip (`reenganche_drip_content_diario`); inactivos solo si en el futuro hay beat de reenganche |
 | `recordatorio_respondido` | Tras un `listo` si había recordatorio reciente |
 | `media_entregada` / `media_fallida` | Callback status Twilio |
 
@@ -1485,7 +1485,7 @@ Archivos: `core/telemetria.py`, `core/signals_telemetria.py`, migración `0122_e
 - Media: URLs regionales S3 + prep (`core/twilio_media.py`); status callback → reintento auto (`core/media_entrega.py`).
 - Errores típicos campo: **63019 / 63021 / 63005** → reintento; si agota, *reenvía video*.
 - Variables: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `TWILIO_STATUS_CALLBACK_URL`.
-- Reenganche: `DIAS_INACTIVIDAD_REENGANCHE` (default 7), `REENGANCHE_INACTIVOS_LIMITE`, `REENGANCHE_INACTIVOS_COOLDOWN_DIAS`, `MEDIA_REINTENTOS_AUTO` (default 2).
+- Inactividad (Centro de Éxito / futuro beat): `DIAS_INACTIVIDAD_REENGANCHE` (default 7). En settings existen `REENGANCHE_INACTIVOS_LIMITE` y `REENGANCHE_INACTIVOS_COOLDOWN_DIAS`, pero **no** `REENGANCHE_INACTIVOS_ENABLED` ni tarea 09:00. Media: `MEDIA_REINTENTOS_AUTO` (default 2).
 
 ### 16.2 AWS S3
 
@@ -1807,7 +1807,7 @@ No debería: *reenvía video* **no** avanza progreso. Si avanzó con *listo* sin
 | **Progreso** | Registro `ProgresoEstudiante` de avance en un curso |
 | **ArchivoModulo** | Adjunto multimedia a nivel módulo |
 | **Portal** | `app.eki.technology` para coordinadores |
-| **Centro de Éxito** | Panel de retención + reenganche WA inactivos. Ver [§15](#15-retención-y-centro-de-éxito-del-programa). |
+| **Centro de Éxito** | Panel de retención (riesgo y recomendaciones); reenganche WA de inactivos no automático en prod. Ver [§15](#15-retención-y-centro-de-éxito-del-programa). |
 | **Telemetría de aprendizaje** | Eventos `EstudianteEventoAprendizaje` que alimentan el mapa por paso del Centro de Éxito |
 | **Aula** | `aprende.eki.technology` — estudio, tareas, ranking, biblioteca |
 | **eki Studio** | `studio.eki.technology` — catálogo e inscripción |
@@ -1952,7 +1952,7 @@ Eso cierra el gap entre “arquitectura sana” y “podemos firmar un anexo de 
 
 | Funcionalidad | Archivos principales |
 |---------------|---------------------|
-| Unfold / Inicio | `mvp_project/unfold_admin.py`, `core/views_admin_panel.py`, `static/admin/css/eki_admin_unfold.css`, `eki_admin_tones.css` |
+| Unfold / Inicio | `mvp_project/unfold_admin.py`, `core/views/admin_panel.py`, `core/admin_vistas/views_admin_panel.py`, `static/admin/css/eki_admin_unfold.css`, `eki_admin_tones.css` |
 | Copiloto ops | `core/copiloto_ops.py`, `core/views_copiloto_admin.py` |
 | Module Builder | `core/views_module_builder.py`, `core/module_builder.py` |
 | Course Engine | `core/course_engine/`, `core/views_course_engine_studio.py` |
