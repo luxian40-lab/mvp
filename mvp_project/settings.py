@@ -660,6 +660,32 @@ try:
     )
 except (TypeError, ValueError):
     REENGANCHE_INACTIVOS_COOLDOWN_DIAS = 5
+EKI_NUMERO_WA_ESTADO_ENABLED = os.environ.get('EKI_NUMERO_WA_ESTADO_ENABLED', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
+EKI_PAUSA_CAMPANA_CALIDAD_ROJA = os.environ.get('EKI_PAUSA_CAMPANA_CALIDAD_ROJA', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
+EKI_MEDIA_ID_ENABLED = os.environ.get('EKI_MEDIA_ID_ENABLED', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
+REENGANCHE_INACTIVOS_ENABLED = os.environ.get('REENGANCHE_INACTIVOS_ENABLED', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
+REENGANCHE_AB_ENABLED = os.environ.get('REENGANCHE_AB_ENABLED', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
+EKI_ENTORNO_CARGA = os.environ.get('EKI_ENTORNO_CARGA', '').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
+WA_HORARIO_SILENCIO = os.environ.get('WA_HORARIO_SILENCIO', '20:00-07:00')
+try:
+    WA_PROACTIVO_MAX_SEMANA = int(os.environ.get('WA_PROACTIVO_MAX_SEMANA', '3') or 3)
+except (TypeError, ValueError):
+    WA_PROACTIVO_MAX_SEMANA = 3
+META_TEMPLATE_INACTIVOS_REENGANCHE = os.environ.get('META_TEMPLATE_INACTIVOS_REENGANCHE', '')
+META_TEMPLATE_INACTIVOS_REENGANCHE_A = os.environ.get('META_TEMPLATE_INACTIVOS_REENGANCHE_A', '')
+META_TEMPLATE_INACTIVOS_REENGANCHE_B = os.environ.get('META_TEMPLATE_INACTIVOS_REENGANCHE_B', '')
 
 # ==========================================
 # 🤖 OPENAI API
@@ -1331,6 +1357,7 @@ CELERY_IMPORTS = [
     'core.tareas.rag',
     'core.tareas.media',
     'core.tareas.analitica',
+    'core.tareas.canal',
 ]
 CELERY_TASK_TRACK_STARTED = True
 # Indexación RAG / XLSX puede superar 5 min; override por env en EB si hace falta.
@@ -1389,6 +1416,7 @@ CELERY_TASK_ROUTES = {
     'core.tasks.enviar_reporte_clientes_semanal': {'queue': 'masivo'},
     'core.tasks.resumen_diario_padre': {'queue': 'masivo'},
     'core.tasks.resumen_diario_cliente': {'queue': 'masivo'},
+    'core.tasks.sincronizar_numero_wa_estado': {'queue': 'masivo'},
     'core.tasks.indexar_biblioteca_nat_por_id': {'queue': 'rag_index'},
     'core.tasks.indexar_documento_rag_por_id': {'queue': 'rag_index'},
     'core.tasks.procesar_zip_rag_comercial': {'queue': 'rag_index'},

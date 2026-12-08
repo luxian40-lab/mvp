@@ -360,11 +360,18 @@ def enviar_meta(
     if clean_url:
         kind = _tipo_media_desde_url(clean_url)
         caption = texto[:1024] if texto else ''
+        media_ref: dict = {'link': clean_url}
+        if getattr(settings, 'EKI_MEDIA_ID_ENABLED', False):
+            from core.canal.media_wa import resolver_media_id
+
+            mid = resolver_media_id(clean_url)
+            if mid:
+                media_ref = {'id': mid}
         payload = {
             'messaging_product': 'whatsapp',
             'to': to,
             'type': kind,
-            kind: {'link': clean_url},
+            kind: media_ref,
         }
         if caption:
             payload[kind]['caption'] = caption

@@ -38,6 +38,13 @@ class MetaSender:
     waba_id: str = ''
     canal: ClassVar[str] = 'meta'
 
+    def _bloqueo_carga(self, telefono: str) -> dict | None:
+        from core.carga.sintetica import respuesta_bloqueo_carga, telefono_bloqueado_carga
+
+        if telefono_bloqueado_carga(telefono):
+            return respuesta_bloqueo_carga()
+        return None
+
     def _salida(self):
         from core.canal.sandbox_canal import salida_por_phone_id
 
@@ -58,6 +65,9 @@ class MetaSender:
         self, telefono: str, texto: str, *, media_url: str | None = None, agente: str = '',
         correlacion: str = '',
     ) -> dict:
+        bloqueo = self._bloqueo_carga(telefono)
+        if bloqueo is not None:
+            return bloqueo
         from core.lineas.envio import enviar_meta
 
         def _enviar():
@@ -70,6 +80,9 @@ class MetaSender:
         self, telefono: str, texto: str, botones: list[tuple[str, str]], *, agente: str = '',
         correlacion: str = '',
     ) -> dict:
+        bloqueo = self._bloqueo_carga(telefono)
+        if bloqueo is not None:
+            return bloqueo
         from core.lineas.envio import enviar_meta_botones
 
         def _enviar():
@@ -108,6 +121,9 @@ class MetaSender:
         self, telefono: str, nombre: str, variables: dict, *, agente: str = '',
         correlacion: str = '',
     ) -> dict:
+        bloqueo = self._bloqueo_carga(telefono)
+        if bloqueo is not None:
+            return bloqueo
         from core.lineas.envio import enviar_meta_plantilla
 
         def _enviar():
@@ -154,9 +170,12 @@ class TwilioSender:
         self, telefono: str, texto: str, *, media_url: str | None = None, agente: str = '',
         correlacion: str = '',
     ) -> dict:
+        from core.carga.sintetica import respuesta_bloqueo_carga, telefono_bloqueado_carga
         from core.models.outbox_envio import ejecutar
         from core.canal.envios import enviar_whatsapp_twilio
 
+        if telefono_bloqueado_carga(telefono):
+            return respuesta_bloqueo_carga()
         return ejecutar(
             correlacion=correlacion,
             canal=self.canal,

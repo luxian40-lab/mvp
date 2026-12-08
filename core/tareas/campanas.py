@@ -24,6 +24,16 @@ def correlacionar_alertas_territoriales():
     return out
 
 
+@shared_task(name='core.tasks.reenganche_inactivos_diario')
+def reenganche_inactivos_diario():
+    """Reenganche de inactivos. Con REENGANCHE_INACTIVOS_ENABLED en false devuelve 0."""
+    from core.campanas.reenganche_inactivos import ejecutar
+
+    n = ejecutar()
+    logger.info('[Celery] Reenganche inactivos: %s', n)
+    return n
+
+
 @shared_task(name='core.tasks.reenganche_drip_content_diario')
 def reenganche_drip_content_diario():
     """
