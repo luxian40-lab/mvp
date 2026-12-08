@@ -1,7 +1,8 @@
 """Freno de complejidad. Los números del baseline solo pueden bajar.
 
 Mide el código de producto (core, portal, aprende, studio, formulario), sin
-tests ni migraciones. No importa Django. Reglas: docs/PLAN_MODULARIDAD_EKI.md §3.
+tests, migraciones ni management/commands (semillas y one-shots no son el
+turno de WhatsApp). No importa Django. Reglas: docs/PLAN_MODULARIDAD_EKI.md §3.
 
     python scripts/ratchet_complejidad.py
     python scripts/ratchet_complejidad.py --archivo core/views/webhook_twilio.py
@@ -68,7 +69,7 @@ def es_producto(rel: str) -> bool:
     partes = rel.split('/')
     if partes[0] not in APPS or not rel.endswith('.py'):
         return False
-    if 'migrations' in partes:
+    if 'migrations' in partes or 'management' in partes:
         return False
     if 'test' in partes[-1]:
         return False

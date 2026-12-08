@@ -249,9 +249,11 @@ def test_tests_y_migraciones_no_cuentan(tmp_path):
     raiz = _arbol(tmp_path, {
         'core/tests_algo.py': _funcion('enorme', 300),
         'core/migrations/0001_x.py': _funcion('enorme', 300),
+        'core/management/commands/poblar.py': _funcion('enorme', 300),
         'core/a.py': _funcion('chica', 5),
     })
     assert ratchet.medir(raiz)['funciones_grandes'] == {}
+    assert 'core/management/commands/poblar.py' not in ratchet.archivos_producto(raiz)
 
 
 def test_archivo_roto_nuevo_falla_y_el_conocido_no(tmp_path):

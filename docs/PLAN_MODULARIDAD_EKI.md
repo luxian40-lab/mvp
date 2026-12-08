@@ -92,7 +92,7 @@ Dirección de dependencias: modelos abajo, servicios en el medio, puertas, menú
 7. Flags y umbrales por línea en settings o en la base, con la fecha de verificación (regla 14).
 8. Un turno de Meta corre entero dentro de `_aplicar_sandbox_menu`: línea, número de salida, transcripción y candado. No se reencola a `procesar_twilio_webhook_async` ni a `procesar_bot_comercial_webhook_async`, que son del canal Twilio (puerta del aula). `WEBHOOK_CELERY_ASYNC` y `NAT_WEBHOOK_CELERY_ASYNC` solo aplican a Twilio y van en `false` en los dos entornos; el default de `settings_production` es `true`, así que un entorno sin la variable la tiene prendida. Lo aprendimos el 28 de octubre de 2026: un botón de Meta cayó en `eki-ai-workers` y recibió «Este número solo entrega el código del aula».
 
-El freno de CI (`scripts/ratchet_complejidad.py`) mide las reglas 1, 4, 5 y 6. Sus números solo pueden bajar.
+El freno de CI (`scripts/ratchet_complejidad.py`) mide las reglas 1, 4, 5 y 6. Sus números solo pueden bajar. No cuenta tests, migraciones ni `management/commands` (semillas y one-shots no son el turno de WhatsApp; R8, 7 de diciembre de 2026).
 
 ## 4. Protocolo
 
@@ -110,24 +110,33 @@ Riesgos o dudas: <lista>
 
 Esperar «continúa» antes del siguiente bloque. Deploy solo con pedido explícito.
 
-## 4b. Estado vivo (29 de noviembre de 2026)
+## 4b. Estado vivo (7 de diciembre de 2026)
 
 Thermos y git, no un número de lápiz. **R0:** `scripts/complejidad_baseline.json` = medición viva; nadie cite otra vez **208** / **211** como estado.
 
 | Cifra | Valor | Qué hacer |
 |---|---|---|
-| Ciclo en `origin/main` | **13** (meta &lt;30; R1 &lt;15 ✅) | H4+R1. Residual models/gamificacion; no pelear otra semana si no baja. |
+| Ciclo en `origin/main` | **13** (meta &lt;30; R1 &lt;15 ✅) | Residual models/gamificacion; no pelear otra semana si no baja. |
 | Atajos sueltos en raíz de `core` | **11** | No crear archivo nuevo en raíz salvo `tasks` / `middleware`. |
-| Funciones &gt;150 / líneas en ellas | **56** / **14957** | Deuda aceptada en R0; bajar en R2 (motor) y no crecer. |
-| `except Exception` amplios | **941** | Deuda aceptada en R0; oleadas R7 / bloque 7a. |
+| Funciones &gt;150 / líneas en ellas | **45** / **9930** | R8: el freno ya no cuenta `management/commands`. El resto baja en R6 al tocar pantalla, no partiendo *listo*. |
+| `except Exception` amplios | **843** | Oleadas R7 / bloque 7a. |
+| `parches_runtime` | **5** | No subir. |
+| `core_importa_apps_superiores` | **2** | Ya en `main` (`dashboard_unificado` y `metricas_empresa` → `portal`). R8 no las toca. |
 | Checkpoint H1 (28 oct) | 159 | Hecho. Modelos fuera del ciclo. |
-| Producción (ambas cajas) | `main-b5-ctor-portal-20261129-172100`, tip `94489fc9`, Health Green | Constructor + portal autoría detrás de flags; flags ON en web. |
 
 E1–E3 siguen ON en producción (espejo en `Estudiante` a propósito). **E4, G4, G5 y G6** con flags de comportamiento apagados donde aplica. **G3 del integrar no se porta:** outbox del bloque 2 lo supersede.
 
-**Bloque 2 VERDE.** **H4 ciclo VERDE** (27). Freno interno 6.3 en `core/tests_bloque6_freno_imports_internos.py`. Bloques 4–5 (autoría + constructor) en `main`.
+**Bloque 2 VERDE.** **H4 ciclo VERDE** (13). Freno interno 6.3 en `core/tests_bloque6_freno_imports_internos.py`. Bloques 4–5 (autoría + constructor) en `main`. **R8 VERDE** (métrica, 7 dic): no cuenta `management/commands`; se borró `core/agentes/pqrs_agent.py` (copia de `core/pqrs_agent.py`) y el backup vacío de templates.
 
-Siguiente frente: **R1–R2** del ovillo residual (plan maestro estabilización), no reabrir H1/H2 ni citar el JSON viejo.
+Siguiente frente: no partir `continuar_leccion`. R6 al tocar pantalla; no llenar `learning/`. P0 de producto = trabados medibles.
+
+## 4c. Qué sí bajar sin dañar producto (7 de diciembre de 2026)
+
+| Sí (sin tocar WhatsApp) | No |
+|---|---|
+| R8: no contar `management/commands` | Partir `continuar_leccion`, `module_steps` o el cuerpo del webhook |
+| Borrar la copia muerta `core/agentes/pqrs_agent.py` | Pelear el SCC de 13 |
+| Admin: un ModelAdmin / snapshot al **tocar esa pantalla** (R6) | Partir admin de un golpe; llenar `learning/` |
 
 ## 5. Fases
 
