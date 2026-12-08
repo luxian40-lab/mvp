@@ -32,16 +32,13 @@ Rama: `slice/p8-docs-fronteras`. Base: `e93a9b30`. Alcance: `docs/RUNBOOK.md`, c
 
 Búsqueda de los mismos patrones (09:00 inactivos, `REENGANCHE_INACTIVOS_*` inexistentes, `views_admin_panel.py`, Django ≠ 5.2, Twilio canal principal): **sin hallazgos**; el archivo ya alinea Meta como canal de producto (octubre 2026).
 
-### Ítems del plan §10 P8-d no tocados en este slice
+### Ítems del plan §10 cerrados el mismo día
 
-No se reescribieron secciones que el plan lista pero quedaron fuera del pedido acotado:
-
-- Guía §9.2 vs auditoría §7 / login aula P8-b.
-- Auditoría §7 `catalogo_service` / §13 `studio`.
-- Guía §25 firma Meta, límites aula, presupuesto IA, antiflood.
-- Nuevas secciones «Operación campañas Meta» y «Costos y límites IA» en la guía.
-
-Anotar en un slice posterior si hace falta cerrar la checklist §11.4 completa de docs.
+- §9.2: límites del login del aula (P8-b) junto al flujo de código.
+- Auditoría §7: se quitó `aprende/catalogo_service.py` (el archivo no existe). §13: dominio `studio`.
+- Guía §25.2 y §25.6: firma Meta, topes del aula, antiflood y presupuesto de IA.
+- Guía §16.5 operación de campañas Meta y §16.6 costos de IA.
+- Las frases que decían que no había beat de inactivos a las 09:00 quedaron alineadas con el código: la tarea está y no envía con el flag apagado.
 
 ## P8-f — import-linter
 

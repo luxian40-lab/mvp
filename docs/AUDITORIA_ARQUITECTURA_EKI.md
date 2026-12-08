@@ -248,7 +248,6 @@ Separada del portal B2B; comparte modelos de `core`.
 
 | Archivo | Función |
 |---------|---------|
-| `aprende/catalogo_service.py` | Catálogo Platzi, inscripción |
 | `aprende/acceso_modulos.py` | Visibilidad módulos (misma lógica drip que WA) |
 | `aprende/lesson_service.py` | CRUD lecciones + `ArchivoModulo` |
 | `aprende/tarea_service.py` | Tareas Moodle-style, calificación 1-5 |
@@ -393,7 +392,7 @@ erDiagram
 | Health | `/health/` |
 | Scripts | `scripts/eb_deploy_main.ps1`, `docs/CHECKLIST_PRE_DEPLOY.md` |
 
-**Dominios prod:** `admin`, `app`, `aprende` en `eki.technology`.
+**Dominios prod:** `admin`, `app`, `aprende` y `studio` en `eki.technology`.
 
 ---
 

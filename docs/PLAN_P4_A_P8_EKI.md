@@ -463,3 +463,15 @@ pytest -rs                                  # 0 skipped en carrera/lock/Redis/Po
 - [ ] Resúmenes diarios e índices con `EXPLAIN` verificado; política de retención de logs.
 - [ ] Docs sin contradicciones, `RUNBOOK.md` escrito, contrato de dependencias en CI.
 - [ ] Ensayo interno superado y restore de RDS probado.
+
+### Cierre del 7 de diciembre de 2026
+
+En `main` (`6bad9c83` y el commit de este cierre). No se desplegó. Los flags nuevos siguen apagados.
+
+| Bloque | En código | Sigue afuera |
+|---|---|---|
+| P4-full | Sender, calidad/tier, `media_id`, inactivos 09:00, A/B, org de carga | Locust, cambiar la versión de Graph, retirar Twilio, prender flags |
+| P7 | Resumen diario, índices (EXPLAIN del 7 dic: Seq Scan con 800 logs; los índices están), retención con `LOG_RETENCION_DIAS=0` | Volumen de un millón y paneles medidos con esa carga |
+| P8-d | RUNBOOK, guía alineada, auditoría §7 y §13 | — |
+| P8-f | `import-linter` en CI, paso informativo | El contrato `core` → `portal` sigue roto; no se extrae un servicio |
+| Manual §11.3 | — | Ensayo con teléfonos, restore de RDS, `META_CAMPANAS_V2_ENABLED` |

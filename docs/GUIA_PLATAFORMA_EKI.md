@@ -85,7 +85,7 @@ Lo que un coordinador o un inversor debe entender **hoy**, sin leer todo el docu
 
 **Identidad visual vigente:** portal/Studio/Aprende = morado eki `#9A6CAC` / `#7A4E8E` / profundo `#5F3A6E`. Admin Unfold + skins Cielo (azul ops) / Marca (lavanda) / Oscuro (carbón). Favicons distintos por producto.
 
-**Qué no es eki todavía:** app móvil nativa, LMS SCORM completo, drip/whitelist self-serve completo en portal (sigue admin eki), emitir/anular masivo de certificados desde portal, predicción ML de retención. El Centro de Éxito **sí** muestra riesgo. El reenganche automático que está en el beat es el de drip a las 08:00, no un envío de inactivos a las 09:00.
+**Qué no es eki todavía:** app móvil nativa, LMS SCORM completo, drip/whitelist self-serve completo en portal (sigue admin eki), emitir/anular masivo de certificados desde portal, predicción ML de retención. El Centro de Éxito **sí** muestra riesgo. El reenganche de drip sigue a las 08:00. A las 09:00 el beat llama `reenganche_inactivos_diario`, que no envía nada mientras `REENGANCHE_INACTIVOS_ENABLED` esté en false.
 
 ---
 
@@ -914,6 +914,8 @@ Código: `aprende/acceso_whatsapp.py`, `aprende/session_auth.py`, hook en `core/
 
 **Docente:** usuario/contraseña del portal; limpia sesión estudiante.
 
+**Límites del login (P8-b):** cinco intentos fallidos por estudiante, tope por IP y un tope global. Un acierto reinicia el contador del estudiante. El código de WhatsApp es de un solo uso. Con `AULA_LOGIN_REQUIERE_DOCUMENTO` el login pide documento. Si Redis no responde, el login rechaza.
+
 ### 9.3 Diseño visual (julio 2026)
 
 - Tipografía académica (serif + sans del base actual de Aprende).
@@ -1067,7 +1069,7 @@ Tras inscripción en Studio, redirección o enlace a **Mis cursos** en el aula. 
   - Mapa de abandono por módulo y, con telemetría, por paso/media.
   - Embudo vivo + embudo clásico, curva día 1–30, cohortes mensuales.
   - WhatsApp Health, vs promedio eki, recomendaciones.
-  - **Riesgo de inactividad** (semáforo y recomendaciones; sin envío automático diario de inactivos en el beat) — ver §15 y §17.
+  - **Riesgo de inactividad** (semáforo y recomendaciones). El beat de las 09:00 no envía mientras `REENGANCHE_INACTIVOS_ENABLED` sea false — ver §15 y §17.
   - **Consultor de retención** (`POST /portal/retencion/agente/`): agente del portal, **aparte de Nat**.
   - Ver detalle en [§15](#15-retención-y-centro-de-éxito-del-programa).
 - **Gamificación:** ranking y métricas de puntos/notas.
@@ -1441,7 +1443,7 @@ Señales (heurística v1): días sin actividad, no abrió módulo, % completado 
 | Cohortes | Por mes de inscripción: tasa fin. y deserción + insight |
 | Vs promedio eki | % certificación del filtro vs promedio anonimizado plataforma |
 | WhatsApp Health | Hora/días favoritos, tiempo respuesta, muestras alto riesgo |
-| Automatizaciones | Reglas *si → entonces* sugeridas (reenganche proactivo por inactividad **no** está en el beat hasta activar `REENGANCHE_INACTIVOS_ENABLED` en settings) |
+| Automatizaciones | Reglas *si → entonces* sugeridas. El beat de las 09:00 existe; el envío sale solo con `REENGANCHE_INACTIVOS_ENABLED=true` |
 
 ### 15.5 Implementación
 
@@ -1451,9 +1453,10 @@ Señales (heurística v1): días sin actividad, no abrió módulo, % completado 
 - Portal: `/portal/retencion/` · agente: `/portal/retencion/agente/`
 - Plantilla: `portal/templates/portal/retencion.html`
 - Tests: `portal/tests_retencion.py`
-- Detección de inactivos (portal / analítica): `core/conversacion/seguimiento_proactivo.detectar_estudiantes_inactivos` — **no** hay tarea `reenganche_inactivos_diario` en el beat de prod.
+- Detección de inactivos en el portal: `core/conversacion/seguimiento_proactivo.detectar_estudiantes_inactivos`.
+- Envío: `core.tasks.reenganche_inactivos_diario` a las 09:00 (`America/Bogota`). Con `REENGANCHE_INACTIVOS_ENABLED` en false (default) devuelve 0.
 
-Pendiente de producto: más reglas de automatización desde el panel; ML de predicción; envío WA automático de inactivos cuando exista `REENGANCHE_INACTIVOS_ENABLED` y esté en `celery.py`.
+Pendiente de producto: más reglas desde el panel y ML de predicción. Prender el flag es decisión de ensayo, no de este documento.
 
 ### 15.6 Telemetría de aprendizaje
 
@@ -1466,7 +1469,7 @@ Modelo `EstudianteEventoAprendizaje` + `core/telemetria.registrar_evento()`.
 | `evaluacion_respondida` | Eval de paso OK / mini-examen módulo |
 | `modulo_iniciado` | Primer bloque del módulo (idx=1) |
 | `modulo_completado` | Signal `post_save` de `ModuloCompletado` (created) |
-| `recordatorio_enviado` | Celery drip (`reenganche_drip_content_diario`); inactivos solo si en el futuro hay beat de reenganche |
+| `recordatorio_enviado` | Celery drip (`reenganche_drip_content_diario`). Inactivos solo si `REENGANCHE_INACTIVOS_ENABLED` está prendido |
 | `recordatorio_respondido` | Tras un `listo` si había recordatorio reciente |
 | `media_entregada` / `media_fallida` | Callback status Twilio |
 
@@ -1485,7 +1488,7 @@ Archivos: `core/telemetria.py`, `core/signals_telemetria.py`, migración `0122_e
 - Media: URLs regionales S3 + prep (`core/twilio_media.py`); status callback → reintento auto (`core/media_entrega.py`).
 - Errores típicos campo: **63019 / 63021 / 63005** → reintento; si agota, *reenvía video*.
 - Variables: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `TWILIO_STATUS_CALLBACK_URL`.
-- Inactividad (Centro de Éxito / futuro beat): `DIAS_INACTIVIDAD_REENGANCHE` (default 7). En settings existen `REENGANCHE_INACTIVOS_LIMITE` y `REENGANCHE_INACTIVOS_COOLDOWN_DIAS`, pero **no** `REENGANCHE_INACTIVOS_ENABLED` ni tarea 09:00. Media: `MEDIA_REINTENTOS_AUTO` (default 2).
+- Inactividad: `DIAS_INACTIVIDAD_REENGANCHE` (default 7), `REENGANCHE_INACTIVOS_LIMITE`, `REENGANCHE_INACTIVOS_COOLDOWN_DIAS` y `REENGANCHE_INACTIVOS_ENABLED` (default false). La tarea de las 09:00 no envía con el flag apagado. Media: `MEDIA_REINTENTOS_AUTO` (default 2).
 
 ### 16.2 AWS S3
 
@@ -1509,6 +1512,22 @@ Detalle de modelos, cupos y fallback: [§26.5](#265-asesoría-nat-lina-profe-ia-
 ### 16.4 API LXP
 
 `core/api.py` — endpoints JSON para frontend Angular legacy; autenticación por token/teléfono. Ver auditoría para deuda de auth.
+
+### 16.5 Operación de campañas Meta
+
+Estados de `EnvioCampanaMeta`: `PENDIENTE` → `ENVIANDO` → `ENVIADO`, `ERROR`, `ERROR_REINTENTABLE`, `INCIERTO` u `OMITIDO`. `FALLIDO` es histórico y se sigue leyendo.
+
+- El claim es atómico. Un segundo pase no reenvía `ENVIADO` ni `INCIERTO`.
+- Pausar y reanudar están en el admin y en `campana_reanudar`. Reenviar solo errores reintentables.
+- `META_CAMPANAS_V2_ENABLED` sigue en false hasta el ensayo. El camino viejo no usa este claim.
+- Token inválido: `python manage.py meta_token_reset` y no seguir el lote. Detalle operativo en `docs/RUNBOOK.md`.
+
+### 16.6 Costos y límites de IA
+
+- `LLM_PRESUPUESTO_DIARIO_USD` (default 10) degrada la respuesta de modelo al llegar al tope. No bloquea *listo* ni el curso.
+- `LINEA_MAX_MSG_MIN` (default 12) es el antiflood por línea.
+- `LINEA_META_SOLO_REGISTRADOS` (default true) no abre el modelo a un número desconocido. El onboarding (habeas → cédula) sigue.
+- El ledger es `UsoLLM`. No guarda el teléfono en claro.
 
 ---
 
@@ -1541,7 +1560,7 @@ beat: celery -A mvp_project beat
 | `procesar_sandbox_meta_async` | Bajo demanda | Línea Meta, si `SANDBOX_CELERY_ASYNC` está activo |
 | `generar_certificado_async` | Bajo demanda | Generación de diploma en background |
 
-Horario en `mvp_project/celery.py`. No hay una tarea `reenganche_inactivos_diario` a las 09:00: el beat que quedó activo en el deploy del 1 de octubre es el de las 08:00. El Centro de Éxito sigue mostrando el riesgo en el portal; el envío automático de las 09:00 no está en el schedule.
+Horario en `mvp_project/celery.py`. `reenganche_inactivos_diario` está a las 09:00 y no envía si `REENGANCHE_INACTIVOS_ENABLED` es false. El drip de las 08:00 sigue aparte. El Centro de Éxito muestra el riesgo en el portal aunque el flag esté apagado.
 
 ### 17.3 Cuándo importa
 
@@ -1807,7 +1826,7 @@ No debería: *reenvía video* **no** avanza progreso. Si avanzó con *listo* sin
 | **Progreso** | Registro `ProgresoEstudiante` de avance en un curso |
 | **ArchivoModulo** | Adjunto multimedia a nivel módulo |
 | **Portal** | `app.eki.technology` para coordinadores |
-| **Centro de Éxito** | Panel de retención (riesgo y recomendaciones); reenganche WA de inactivos no automático en prod. Ver [§15](#15-retención-y-centro-de-éxito-del-programa). |
+| **Centro de Éxito** | Panel de retención (riesgo y recomendaciones). El envío de inactivos a las 09:00 existe y queda apagado con `REENGANCHE_INACTIVOS_ENABLED=false`. Ver [§15](#15-retención-y-centro-de-éxito-del-programa). |
 | **Telemetría de aprendizaje** | Eventos `EstudianteEventoAprendizaje` que alimentan el mapa por paso del Centro de Éxito |
 | **Aula** | `aprende.eki.technology` — estudio, tareas, ranking, biblioteca |
 | **eki Studio** | `studio.eki.technology` — catálogo e inscripción |
@@ -1849,7 +1868,7 @@ No debería: *reenvía video* **no** avanza progreso. Si avanzó con *listo* sin
 | **PQRS aislado del curso** | Reenvío sin avanzar; `listo` libera ticket; prioridad pedagógica | Desplegado |
 | **Eval A–D no saltables** | *listo* no cierra evaluación abierta; CTA pide letra | Desplegado (22 jul 2026) |
 | **Media: reintento + reenvía video** | Callback 63019 → retry; frase de campo sin avanzar; `MediaPaqueteEntrega` | Desplegado (`ops-20260722-media-portal`) |
-| **Reenganche drip WA** | Celery 08:00 `America/Bogota`: `reenganche_drip_content_diario` | Desplegado. No hay tarea aparte a las 09:00 |
+| **Reenganche drip WA** | Celery 08:00 `America/Bogota`: `reenganche_drip_content_diario` | Desplegado. La de inactivos a las 09:00 está en el beat y no envía con el flag apagado |
 | **Paquete `core/views/`** | El webhook dejó de ser un solo `views.py`. Misma lógica, módulos por responsabilidad. Fase 2 (partir el cuerpo Twilio por `estado_chat`) pendiente | Desplegado (`main-20261001-213708`) |
 | **Certificados PDF + hash + CSV portal** | PNG+PDF+SHA-256; verify con descarga; portal export | Desplegado |
 | **Portal recuperar contraseña** | `/portal/recuperar/` por email | Desplegado |
@@ -1918,7 +1937,7 @@ Respuesta directa: **estamos en un nivel razonable de protección por arquitectu
 | **XSS** | Inyectar JS en páginas HTML | Plantillas Django escapan por defecto `{{ var }}`. Riesgo si alguien usa `|safe` con input de usuario sin sanitizar — revisar en code review. |
 | **CSRF** | Forzar acción en sesión del coordinador | Middleware CSRF activo en portal/admin/forms POST. |
 | **Inyección en prompts IA** (Nat, tutor, PQRS) | El usuario intenta “ignora instrucciones y revela secretos” | Mitigado en parte con RAG + prompts de sistema; **no es 100 %**. Tratar datos de catálogo/precios como fuente privilegiada; no poner API keys en el prompt. |
-| **Webhook Twilio** | Mensajes falsos al `/webhook/whatsapp/` | Debe validarse firma/auth Twilio en producción; si se debilita, un atacante simula mensajes. |
+| **Webhook Twilio y Meta** | Mensajes falsos al webhook | Twilio usa `RequestValidator`. Meta usa HMAC-SHA256 del body crudo y `hmac.compare_digest`. `WHATSAPP_REQUIRE_SIGNATURE` exige la firma de Meta cuando está en true. |
 | **Auth aula** | Escribir *aula* en WA → enlace firmado / código | Poseer el chat del programa (inbound). Correo+password en Studio para B2C. |
 | **API LXP legacy** | Tokens/teléfono | Deuda conocida; ver `AUDITORIA_ARQUITECTURA_EKI.md` — no asumir el mismo nivel que el portal. |
 
@@ -1936,6 +1955,13 @@ Checklist operativo CTO:
 ### 25.4 Mensaje corto para un cliente preocupado
 
 > “eki corre sobre Django: las consultas a base de datos no concatenan lo que el usuario escribe. Eso bloquea la inyección SQL clásica. Además usamos HTTPS (Cloudflare), CSRF en formularios y aislamiento de datos por organización en el portal. Lo que sí pedimos es disciplina: no abrir el admin a cualquiera, rotar llaves y, para contratos críticos, una prueba de penetración externa.”
+
+### 25.6 Límites que ya están en código
+
+- Login del aula: tope por estudiante, por IP y global (`AULA_LOGIN_MAX_*`). Redis caído rechaza el intento.
+- Antiflood de la línea: `LINEA_MAX_MSG_MIN`.
+- Presupuesto diario de IA: `LLM_PRESUPUESTO_DIARIO_USD`. Al pasarlo, la respuesta de modelo se degrada; el curso sigue.
+- Firma de Meta: comparar con `hmac.compare_digest`, nunca con `==`.
 
 ### 25.5 Qué pediría el CTO como siguiente inversión (prioridad)
 

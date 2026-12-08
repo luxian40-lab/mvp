@@ -31,7 +31,7 @@ Migración: `0219_p4_numero_wa_media` (expand; reversible).
 | `REENGANCHE_INACTIVOS_ENABLED` | `false` |
 | `REENGANCHE_AB_ENABLED` | `false` |
 | `EKI_ENTORNO_CARGA` | vacío (no `1`) |
-| `DIAS_INACTIVIDAD_REENGANCHE` | `14` (solo aplica con inactivos ON) |
+| `DIAS_INACTIVIDAD_REENGANCHE` | `7` (ya estaba en settings; el código usa 14 solo si el setting no existe) |
 | `WA_PROACTIVO_MAX_SEMANA` | `3` |
 | `WA_HORARIO_SILENCIO` | `20:00-07:00` |
 | `META_TEMPLATE_INACTIVOS_REENGANCHE` / `_A` / `_B` | vacío |

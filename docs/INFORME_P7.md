@@ -46,9 +46,11 @@ SELECT id FROM core_enviocampanameta
 WHERE campana_id = :campana_id AND estado = 'PENDIENTE';
 ```
 
-**Resultado en entorno de agente (Docker `eki-test-pg` apagado):** no se pudo conectar a `localhost:5433`; repetir con `docker compose -f docker-compose.test.yml up -d`.
+**Corrida del 7 de diciembre de 2026** en `eki-test-pg` (`localhost:5433`), después de `0220` y `ANALYZE`, con 800 `WhatsappLog` (`canal=meta`, `tipo=INCOMING`) y `core_enviocampanameta` vacía.
 
-En bases pequeñas (cientos de filas) Postgres suele elegir **Seq Scan** aunque el índice exista; el índice se mantiene para volumen real de logs y campañas. Anotar en la corrida local el plan observado (`Index Scan` vs `Seq Scan`) y filas estimadas.
+Los dos índices existen: `core_wlog_canal_tipo_fec` y `core_envmeta_camp_est`.
+
+Las dos consultas salieron **Seq Scan** (costo ~35 en logs, ~0 en envíos). A este tamaño Postgres no usa el índice. Se dejan: el plan los pide para volumen real y el seq scan de 800 filas no demuestra que sobren.
 
 ## Retención de texto en `WhatsappLog`
 
