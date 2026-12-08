@@ -28,24 +28,24 @@ class AnonimizarLogsViejosTests(TestCase):
         )
         viejo = timezone.now() - timedelta(days=400)
         reciente = timezone.now() - timedelta(days=1)
-        WhatsappLog.objects.create(
+        self.log_viejo = WhatsappLog.objects.create(
             telefono=est.telefono,
             mensaje='secreto viejo',
             estado='DELIVERED',
             tipo='INCOMING',
             canal='meta',
-            fecha=viejo,
             estudiante=est,
         )
-        WhatsappLog.objects.create(
+        self.log_nuevo = WhatsappLog.objects.create(
             telefono=est.telefono,
             mensaje='secreto nuevo',
             estado='DELIVERED',
             tipo='INCOMING',
             canal='meta',
-            fecha=reciente,
             estudiante=est,
         )
+        WhatsappLog.objects.filter(pk=self.log_viejo.pk).update(fecha=viejo)
+        WhatsappLog.objects.filter(pk=self.log_nuevo.pk).update(fecha=reciente)
 
     @override_settings(LOG_RETENCION_DIAS=0)
     def test_cero_no_toca(self):
@@ -57,10 +57,11 @@ class AnonimizarLogsViejosTests(TestCase):
     @override_settings(LOG_RETENCION_DIAS=180)
     def test_anonimiza_solo_viejos(self):
         call_command('anonimizar_logs_viejos', stdout=StringIO())
-        viejo = WhatsappLog.objects.get(mensaje='')
-        nuevo = WhatsappLog.objects.get(mensaje='secreto nuevo')
-        self.assertEqual(viejo.telefono, '573002222002')
-        self.assertEqual(viejo.tipo, 'INCOMING')
-        self.assertEqual(viejo.estado, 'DELIVERED')
-        self.assertIsNotNone(viejo.fecha)
-        self.assertEqual(nuevo.mensaje, 'secreto nuevo')
+        self.log_viejo.refresh_from_db()
+        self.log_nuevo.refresh_from_db()
+        self.assertEqual(self.log_viejo.mensaje, '')
+        self.assertEqual(self.log_viejo.telefono, '573002222002')
+        self.assertEqual(self.log_viejo.tipo, 'INCOMING')
+        self.assertEqual(self.log_viejo.estado, 'DELIVERED')
+        self.assertIsNotNone(self.log_viejo.fecha)
+        self.assertEqual(self.log_nuevo.mensaje, 'secreto nuevo')
