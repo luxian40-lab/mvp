@@ -473,6 +473,9 @@ class EnvioCampanaMeta(models.Model):
                 name='uniq_envio_meta_campana_estudiante',
             ),
         ]
+        indexes = [
+            models.Index(fields=['campana', 'estado'], name='core_envmeta_camp_est'),
+        ]
 
     def __str__(self):
         return f'{self.campana_id} {self.estudiante_id} {self.estado}'
