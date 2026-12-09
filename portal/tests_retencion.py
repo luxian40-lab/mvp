@@ -81,6 +81,37 @@ class RetencionServiceTests(TestCase):
         self.assertEqual(data['kpis']['activos'], 1)
         self.assertEqual(data['kpis']['inactivos'], 2)
 
+    def test_curso_general_de_la_org_arma_el_embudo(self):
+        general = Curso.objects.create(nombre='General eki', cliente=None, activo=True)
+        g1 = Modulo.objects.create(
+            curso=general, numero=1, titulo='G1', descripcion='', contenido='c',
+        )
+        Modulo.objects.create(
+            curso=general, numero=2, titulo='G2', descripcion='', contenido='c',
+        )
+        prog = ProgresoEstudiante.objects.create(
+            estudiante=self.est_ok,
+            curso=general,
+            modulo_actual=g1,
+            fecha_ultimo_avance=timezone.now(),
+        )
+        ModuloCompletado.objects.create(progreso=prog, modulo=g1)
+        ajeno = Cliente.objects.create(
+            nombre='Otra org',
+            contacto_principal='Z',
+            email='otra-ret@test.com',
+            telefono='573009999001',
+            activo=True,
+        )
+        ajeno_data = analitica_retencion_portal(ajeno, curso_id=general.pk, force=True)
+        self.assertIsNone(ajeno_data['curso'])
+        self.assertTrue(ajeno_data['requiere_curso_para_modulos'])
+        data = analitica_retencion_portal(self.cliente, curso_id=general.pk, force=True)
+        self.assertEqual(data['curso'].pk, general.pk)
+        modulos = [p for p in data['embudo'] if p.get('tipo') == 'modulo']
+        self.assertEqual(len(modulos), 2)
+        self.assertTrue(data['mapa_abandono'])
+
     def test_embudo_modulos_y_abandono(self):
         data = analitica_retencion_portal(self.cliente, curso_id=self.curso.pk, force=True)
         modulos_embudo = [p for p in data['embudo'] if p.get('tipo') == 'modulo']

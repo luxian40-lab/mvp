@@ -271,7 +271,7 @@ def analitica_retencion_portal(
     from django.core.cache import cache
 
     cache_key = (
-        f'ce:ret:v3:{getattr(org, "pk", org)}:{curso_id or 0}:{grupo_id or 0}:'
+        f'ce:ret:v4:{getattr(org, "pk", org)}:{curso_id or 0}:{grupo_id or 0}:'
         f'{desde or ""}:{hasta or ""}:{dias_activo}'
     )
     if not force:
@@ -299,10 +299,10 @@ def _analitica_retencion_portal_uncached(
     hasta: str | None = None,
     dias_activo: int = DIAS_ESTUDIANTE_ACTIVO,
 ) -> dict[str, Any]:
-    from core.models import Curso
     from core.certificados.models_certificados import Certificado
+    from portal.inscritos_curso import curso_de_la_org
 
-    curso = Curso.objects.filter(pk=curso_id, cliente=org).first() if curso_id else None
+    curso = curso_de_la_org(org, curso_id) if curso_id else None
     progreso_qs = _progreso_qs(org, curso_id=curso_id, grupo_id=grupo_id, desde=desde, hasta=hasta)
     progreso_qs = progreso_qs.select_related('estudiante', 'curso', 'modulo_actual').annotate(
         n_mods=Count('modulos_completados', distinct=True),

@@ -364,7 +364,13 @@ def _modulo_facilitador_ia(org):
 
 
 def _filtros_portal_cursos_grupos(org):
-    cursos = Curso.objects.filter(cliente=org, activo=True).order_by('orden', 'nombre')
+    """Cursos de la org y cursos generales de eki donde ya hay inscritos de esa org."""
+    from django.db.models import Q
+
+    inscritos = ProgresoEstudiante.objects.filter(estudiante__cliente=org).values('curso_id')
+    cursos = Curso.objects.filter(
+        Q(cliente=org, activo=True) | Q(pk__in=inscritos, cliente__isnull=True, activo=True)
+    ).distinct().order_by('orden', 'nombre')
     grupos = GrupoEstudiantes.objects.filter(cliente=org, activo=True).order_by('nombre')
     return cursos, grupos
 

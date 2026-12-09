@@ -53,6 +53,12 @@
         color: var(--texto);
     }
     .ana-box p { margin: 8px 0 0; color: var(--texto-muted); font-size: 12.5px; line-height: 1.35; }
+    .ana-box__more {
+        display: inline-block;
+        margin-top: 14px;
+        font-size: 13px;
+        font-weight: 600;
+    }
     .ana-charts {
         display: flex;
         flex-direction: column;
@@ -245,36 +251,42 @@
                     <h3>Registrados</h3>
                     <p class="metric-number">{{ uso.registrados }}</p>
                     <p>Cohorte de analítica (sin números de prueba).</p>
+                    <a class="ana-box__more" href="{% url 'portal_estudiantes' %}">Ver más</a>
                 </article>
                 <article class="ana-box" title="Personas que iniciaron de verdad un curso y aún no lo terminan (fecha de avance o módulo cerrado). Aceptar el flujo no cuenta.">
                     <h3>En curso (avance real)</h3>
                     <p class="metric-number">{{ uso.en_curso }}</p>
                     <p>Iniciaron un curso y aún no lo terminan.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica_cursos' %}">Ver más</a>
                 </article>
                 <article class="ana-box" title="Diplomas emitidos que no están anulados.">
                     <h3>Certificados</h3>
                     <p class="metric-number">{{ uso.certificados }}</p>
                     <p>Diplomas emitidos vigentes.</p>
+                    <a class="ana-box__more" href="{% url 'portal_certificados' %}">Ver más</a>
                 </article>
                 <article class="ana-box" title="Personas registradas que iniciaron al menos un curso (módulo inicial con avance real). Recibir el primer mensaje no cuenta.">
                     <h3>Tasa de inicio</h3>
                     <p class="metric-number">{% if cursos_total.inicio_pct is None %}Sin dato{% else %}{{ cursos_total.inicio_pct|stringformat:".1f" }}%{% endif %}</p>
                     <p>Registrados → iniciaron ≥1 curso{% if cursos_total.inicio_pct is not None %}: {{ cursos_total.iniciaron_reg }} de {{ cursos_total.registrados }}{% endif %}.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica_cursos' %}">Ver más</a>
                 </article>
                 <article class="ana-box" title="Personas registradas que completaron al menos un curso, sobre el total de registrados. Primero aceptan.">
                     <h3>Culminación sobre aceptantes</h3>
                     <p class="metric-number">{% if cursos_total.culminacion_inscritos_pct is None %}Sin dato{% else %}{{ cursos_total.culminacion_inscritos_pct|stringformat:".1f" }}%{% endif %}</p>
                     <p>Registrados que completaron ≥1 curso{% if cursos_total.culminacion_inscritos_pct is not None %}: {{ cursos_total.terminaron_reg }} de {{ cursos_total.registrados }}{% endif %}.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica_cursos' %}">Ver más</a>
                 </article>
                 <article class="ana-box" title="Porcentaje de promotores (nota 9–10) menos detractores (1–6) al cerrar el curso. Pasivos 7–8. Incluye notas de inactivos.">
                     <h3><a href="{% url 'portal_analitica_nps' %}" style="color:inherit;text-decoration:underline;">NPS</a></h3>
                     {% if cursos_nota.nps is None %}
                     <p class="metric-number">Sin dato</p>
-                    <p>Notas 1–10 al cerrar. <a href="{% url 'portal_analitica_nps' %}">Ver bandas</a>.</p>
+                    <p>Notas 1–10 al cerrar.</p>
                     {% else %}
                     <p class="metric-number"><a href="{% url 'portal_analitica_nps' %}" style="color:inherit;text-decoration:none;">{% if cursos_nota.nps > 0 %}+{% endif %}{{ cursos_nota.nps }}</a></p>
-                    <p>{{ cursos_nota.n }} nota{{ cursos_nota.n|pluralize }} · <a href="{% url 'portal_analitica_nps' %}">Detalle</a></p>
+                    <p>{{ cursos_nota.n }} nota{{ cursos_nota.n|pluralize }}.</p>
                     {% endif %}
+                    <a class="ana-box__more" href="{% url 'portal_analitica_nps' %}">Ver más</a>
                 </article>
             </div>
         </section>
@@ -287,16 +299,19 @@
                     <h3>Culminación sobre iniciadores</h3>
                     <p class="metric-number">{% if cursos_total.culminacion_iniciados_pct is None %}Sin dato{% else %}{{ cursos_total.culminacion_iniciados_pct|stringformat:".1f" }}%{% endif %}</p>
                     <p>Terminaron sobre quienes iniciaron{% if cursos_total.culminacion_iniciados_pct is not None %}: {{ cursos_total.terminaron }} de {{ cursos_total.iniciaron }}{% endif %}.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica_cursos' %}">Ver más</a>
                 </article>
                 <article class="ana-box" title="Registrados sin fecha de avance en ningún curso, sobre el total de registrados.">
                     <h3>Tasa de no inicio</h3>
                     <p class="metric-number">{% if uso.no_inicio_pct is None %}Sin dato{% else %}{{ uso.no_inicio_pct|stringformat:".1f" }}%{% endif %}</p>
                     <p>Registrados sin avance en ningún curso{% if uso.no_inicio_pct is not None %}: {{ uso.no_inicio_n }} de {{ uso.registrados }}{% endif %}.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica' %}?s=retencion">Ver más</a>
                 </article>
                 <article class="ana-box" title="Personas que iniciaron al menos dos cursos, sobre quienes iniciaron al menos uno.">
                     <h3>Inicio de segundo curso</h3>
                     <p class="metric-number">{% if cursos_segundo.pct is None %}Sin dato{% else %}{{ cursos_segundo.pct|stringformat:".1f" }}%{% endif %}</p>
                     <p>≥2 cursos iniciados / quienes iniciaron ≥1{% if cursos_segundo.pct is not None %}: {{ cursos_segundo.n }} de {{ cursos_segundo.base }}{% endif %}.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica_cursos' %}">Ver más</a>
                 </article>
                 <article class="ana-box" title="Módulo promedio alcanzado por inscripción. Un curso terminado cuenta el último módulo.">
                     <h3>Avance promedio</h3>
@@ -307,6 +322,7 @@
                     <p class="metric-number">Módulo {{ cursos_total.avance_modulo|stringformat:".1f" }}</p>
                     <p>Promedio en {{ cursos_total.inscritos }} inscripción{{ cursos_total.inscritos|pluralize:"es" }}.</p>
                     {% endif %}
+                    <a class="ana-box__more" href="{% url 'portal_analitica_cursos' %}">Ver más</a>
                 </article>
             </div>
         </section>
@@ -319,21 +335,25 @@
                     <h3>Tasa de abandono 2 semanas</h3>
                     <p class="metric-number">{% if uso.abandono_2s_pct is None %}Sin dato{% else %}{{ uso.abandono_2s_pct|stringformat:".1f" }}%{% endif %}</p>
                     <p>En curso sin avance ni WA 14 d{% if uso.abandono_2s_pct is not None %}: {{ uso.abandono_2s_n }} de {{ uso.abandono_2s_base }}{% endif %}.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica' %}?s=retencion">Ver más</a>
                 </article>
                 <article class="ana-box" title="Personas en curso (inicio real, sin terminar) que este mes avanzaron o escribieron.">
                     <h3>Activos este mes</h3>
                     <p class="metric-number">{{ uso.activos_mes }}</p>
                     <p>En curso con actividad en {{ uso.mes_label }}.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica' %}?s=retencion">Ver más</a>
                 </article>
                 <article class="ana-box" title="De quienes ya iniciaron un curso e hicieron actividad hace más de 30 días, cuántos volvieron en los últimos 30 días.">
                     <h3>Tasa de retorno</h3>
                     <p class="metric-number">{% if uso.retorno_pct is None %}Sin dato{% else %}{{ uso.retorno_pct|stringformat:".1f" }}%{% endif %}</p>
                     <p>Volvieron tras &gt;30 d sin actividad{% if uso.retorno_pct is not None %}: {{ uso.retorno_n }} de {{ uso.retorno_base }}{% endif %}.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica' %}?s=retencion">Ver más</a>
                 </article>
                 <article class="ana-box" title="Registrados que este mes avanzaron o escribieron, sobre el total de registrados.">
                     <h3>Uso del producto</h3>
                     <p class="metric-number">{% if uso.uso_pct is None %}Sin dato{% else %}{{ uso.uso_pct|stringformat:".1f" }}%{% endif %}</p>
                     <p>Registrados activos este mes{% if uso.uso_pct is not None %}: {{ uso.uso_n }} de {{ uso.registrados }}{% endif %}.</p>
+                    <a class="ana-box__more" href="{% url 'portal_metricas' %}">Ver más</a>
                 </article>
                 <article class="ana-box" title="Porcentaje de registrados que interactuaron con un agente de asesoría o Nat. Solo cuenta mensajes con agente.">
                     <h3>Uso de agentes</h3>
@@ -344,6 +364,7 @@
                     <p class="metric-number">Sin dato</p>
                     <p>Sin interacción con asesores en el periodo.</p>
                     {% endif %}
+                    <a class="ana-box__more" href="{% url 'portal_analitica' %}?s=habilidades">Ver más</a>
                 </article>
             </div>
         </section>
@@ -357,9 +378,11 @@
                     {% if cursos_destacados.mas_inicios %}
                     <p class="ana-box__dato">{{ cursos_destacados.mas_inicios.nombre }}</p>
                     <p>{{ cursos_destacados.mas_inicios.iniciaron }} iniciaron.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica_curso_inscritos' cursos_destacados.mas_inicios.id %}">Ver más</a>
                     {% else %}
                     <p class="metric-number">Sin dato</p>
                     <p>Nadie ha iniciado un curso.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica_cursos' %}">Ver más</a>
                     {% endif %}
                 </article>
                 <article class="ana-box" title="Curso con mayor % de culminación entre iniciadores. Solo entran cursos con al menos el mínimo de iniciadores.">
@@ -367,9 +390,11 @@
                     {% if cursos_destacados.mayor_culminacion %}
                     <p class="ana-box__dato">{{ cursos_destacados.mayor_culminacion.nombre }}</p>
                     <p>{{ cursos_destacados.mayor_culminacion.culminacion_iniciados_pct|stringformat:".1f" }}% · {{ cursos_destacados.mayor_culminacion.terminaron }} de {{ cursos_destacados.mayor_culminacion.iniciaron }}{% if cursos_destacados.culminacion_por_terminados %}. Prioriza cursos donde ya alguien terminó.{% else %} Sin culminaciones aún: entran cursos con al menos {{ cursos_destacados.min_iniciadores }} iniciadores.{% endif %}</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica_curso_inscritos' cursos_destacados.mayor_culminacion.id %}">Ver más</a>
                     {% else %}
                     <p class="metric-number">Sin dato</p>
                     <p>Sin curso con datos de culminación aún.</p>
+                    <a class="ana-box__more" href="{% url 'portal_analitica_cursos' %}">Ver más</a>
                     {% endif %}
                 </article>
             </div>
@@ -429,7 +454,7 @@
 
     <section id="ana-habilidades" aria-labelledby="ana-hab-title" {% if seccion != 'habilidades' %}hidden{% endif %}>
         <h2 id="ana-hab-title">Desarrollo de habilidades</h2>
-        <p class="ana-section__lead muted">Ranking de puntos o calificación; riesgo de abandono en Retención.</p>
+        <p class="ana-section__lead muted">Ranking de puntos o calificación; riesgo de abandono en Retención. <a href="{% url 'portal_gamificacion' %}">Ver ranking completo</a></p>
         {% if ranking.activa and ranking.ranking %}
         <div class="panel" style="padding: 8px 12px;">
             <table class="ana-rank">

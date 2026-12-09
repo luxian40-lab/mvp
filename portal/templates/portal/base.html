@@ -469,7 +469,7 @@
             position: relative;
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: flex-start;
             gap: 11px;
             color: var(--sidebar-text);
             text-decoration: none;
@@ -583,8 +583,20 @@
             text-align: left;
             cursor: pointer;
         }
+        .sidebar-link .link-text {
+            text-align: left;
+        }
+        .sidebar-link > .badge,
         .sidebar-analitica-toggle .link-chev {
             margin-left: auto;
+        }
+        body.sidebar-collapsed .sidebar-link > .badge {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            margin-left: 0;
+        }
+        .sidebar-analitica-toggle .link-chev {
             color: var(--sidebar-text);
             transition: transform 0.18s ease;
         }
