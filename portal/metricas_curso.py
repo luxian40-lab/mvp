@@ -6,7 +6,7 @@ No basta con paso_actual_modulo > 1: el primer envío mueve el puntero
 sin que la persona haya avanzado.
 Terminó = progreso completado.
 Avance promedio = módulo promedio alcanzado (número), no porcentaje.
-Los totales se cuentan por inscripción (persona y curso), así suman lo mismo que la tabla.
+La tabla por curso cuenta inscripciones. La caja Tasa de inicio (total.inicio_pct) es personas que iniciaron sobre registrados.
 """
 from __future__ import annotations
 
