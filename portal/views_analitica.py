@@ -10,6 +10,7 @@ from core.analitica.metricas_empresa import calcular_metricas_empresa
 from core.models import MetaMetricaEmpresa
 
 from .capabilities import modulos_portal, requiere_modulo
+from .analitica_segmentos import personas_segmento
 from .inscritos_curso import curso_de_la_org, inscritos_curso
 from .metricas_curso import metricas_cursos
 from .metricas_ejecutivas import detalle_estudiantes_learning, resumen_ejecutivo_portal
@@ -33,13 +34,36 @@ def portal_analitica(request):
     if seccion not in ('uso', 'habilidades', 'retencion', 'impacto'):
         seccion = 'uso'
     ce_data = None
+    cursos = grupos = None
+    filtros = {'curso_id': None, 'grupo_id': None, 'desde': '', 'hasta': ''}
     if mods.get('cursos'):
         try:
-            cursos, _grupos = _filtros_portal_cursos_grupos(org)
-            primero = cursos.first()
+            from .views_retencion import _curso_filtro_portal
+
+            cursos, grupos = _filtros_portal_cursos_grupos(org)
+            curso_id_int = _curso_filtro_portal(request, org, cursos)
+            if curso_id_int is None and 'curso' not in request.GET:
+                primero = cursos.first()
+                if primero:
+                    curso_id_int = primero.pk
+            grupo_id = request.GET.get('grupo') or None
+            grupo_id_int = int(grupo_id) if grupo_id and str(grupo_id).isdigit() else None
+            if grupo_id_int and not grupos.filter(pk=grupo_id_int).exists():
+                grupo_id_int = None
+            desde = request.GET.get('desde') or ''
+            hasta = request.GET.get('hasta') or ''
+            filtros = {
+                'curso_id': curso_id_int,
+                'grupo_id': grupo_id_int,
+                'desde': desde,
+                'hasta': hasta,
+            }
             ce_data = analitica_retencion_portal(
                 org,
-                curso_id=primero.pk if primero else None,
+                curso_id=curso_id_int,
+                grupo_id=grupo_id_int,
+                desde=desde or None,
+                hasta=hasta or None,
             )
         except Exception:
             ce_data = None
@@ -63,6 +87,9 @@ def portal_analitica(request):
         'impacto': impacto,
         'uso_ia': uso_ia,
         'seccion': seccion,
+        'cursos': cursos,
+        'grupos': grupos,
+        'filtros': filtros,
     })
 
 
@@ -85,6 +112,46 @@ def portal_analitica_nps(request):
         'org': org,
         'notas': notas,
         'cursos_nota': metricas['nota_cierre'],
+    })
+
+
+@portal_login_required
+def portal_analitica_personas(request):
+    """Quiénes entran en una caja: iniciaron, no iniciaron, y el resto de tasas."""
+    org = _portal_org(request)
+    if not org:
+        return redirect('/portal/login/')
+    from .views_retencion import _curso_filtro_portal
+
+    cursos, grupos = _filtros_portal_cursos_grupos(org)
+    curso_id_int = _curso_filtro_portal(request, org, cursos)
+    grupo_id = request.GET.get('grupo') or None
+    grupo_id_int = int(grupo_id) if grupo_id and str(grupo_id).isdigit() else None
+    if grupo_id_int and not grupos.filter(pk=grupo_id_int).exists():
+        grupo_id_int = None
+    desde = request.GET.get('desde') or ''
+    hasta = request.GET.get('hasta') or ''
+    lista = personas_segmento(
+        org,
+        (request.GET.get('segmento') or '').strip(),
+        curso_id=curso_id_int,
+        grupo_id=grupo_id_int,
+        desde=desde or None,
+        hasta=hasta or None,
+        q=request.GET.get('q') or '',
+        page=request.GET.get('page') or 1,
+    )
+    return render(request, 'portal/analitica_personas.html', {
+        'org': org,
+        'lista': lista,
+        'cursos': cursos,
+        'grupos': grupos,
+        'filtros': {
+            'curso_id': curso_id_int,
+            'grupo_id': grupo_id_int,
+            'desde': desde,
+            'hasta': hasta,
+        },
     })
 
 

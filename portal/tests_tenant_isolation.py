@@ -362,6 +362,7 @@ class AislamientoPortalTests(TestCase):
             f'/portal/analitica/?s=uso',
             f'/portal/analitica/nps/',
             f'/portal/analitica/cursos/',
+            f'/portal/analitica/personas/?segmento=inicio&{q}',
             f'/portal/cobertura/',
             f'/portal/cobertura/datos.json?curso={self.curso_b.pk}',
             f'/portal/reportes/?{q}',

@@ -63,6 +63,8 @@ class PortalNavSimplificadaTests(TestCase):
         self.assertNotIn('/portal/cobertura/', uso)
         self.assertIn('class="ana-box__more"', uso)
         self.assertIn('/portal/certificados/', uso)
+        self.assertIn('/portal/analitica/personas/?segmento=inicio', uso)
+        self.assertIn('/portal/analitica/personas/?segmento=no_inicio', uso)
         self.assertIn('Ver ranking completo', hab)
         pie = hab.split('También:', 1)[1]
         self.assertLess(pie.find('/portal/certificados/'), pie.find('/portal/gamificacion/'))

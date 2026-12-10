@@ -90,6 +90,7 @@ urlpatterns = [
     path('estudiantes/<int:estudiante_id>/', views.estudiante_detalle, name='portal_estudiante_detalle'),
     path('analitica/', views_analitica.portal_analitica, name='portal_analitica'),
     path('analitica/nps/', views_analitica.portal_analitica_nps, name='portal_analitica_nps'),
+    path('analitica/personas/', views_analitica.portal_analitica_personas, name='portal_analitica_personas'),
     path('analitica/cursos/', views_analitica.portal_analitica_cursos, name='portal_analitica_cursos'),
     path(
         'analitica/cursos/<int:curso_id>/',

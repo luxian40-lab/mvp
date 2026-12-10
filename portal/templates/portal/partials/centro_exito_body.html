@@ -47,7 +47,7 @@
         <section class="ce-kpi-strip" aria-label="Pulso del programa">
             <div class="ce-kpi-strip__item">
                 <strong>{{ k.inscritos }}</strong>
-                <span>Inscritos</span>
+                <span>Inscritos{% if data.curso %} · {{ data.curso.nombre }}{% endif %}</span>
             </div>
             <div class="ce-kpi-strip__item">
                 <strong>{{ k.certificados }}</strong>
@@ -59,6 +59,19 @@
             </div>
         </section>
         {% endwith %}
+
+        <section class="panel" style="margin:0 0 20px;">
+            <h2 style="margin-top:0;">Recomendaciones</h2>
+            <p class="muted" style="margin-top:0;">Qué hacer hoy según el riesgo y el mapa de abandono. Si el número de inscritos mezcla cohortes, acote por fecha.</p>
+            {% for rec in data.recomendaciones %}
+            <div class="ret-rec {% if rec.prioridad == 'alta' %}ret-rec--alta{% elif rec.prioridad == 'media' %}ret-rec--media{% endif %}">
+                <h3>{{ rec.titulo }}</h3>
+                <p>{{ rec.detalle }}</p>
+            </div>
+            {% empty %}
+            <p class="muted">Sin recomendaciones por ahora.</p>
+            {% endfor %}
+        </section>
 
         <div class="ret-two" style="margin-bottom:0;">
             <section class="panel" style="margin:0;">
@@ -114,19 +127,6 @@
                 {% endfor %}
                 {% endif %}
             </section>
-
-            <section class="panel" style="margin:0;">
-                <h2 style="margin-top:0;">Recomendaciones</h2>
-                <p class="muted" style="margin-top:0;">Qué hacer hoy según el riesgo y el mapa de abandono.</p>
-                {% for rec in data.recomendaciones %}
-                <div class="ret-rec {% if rec.prioridad == 'alta' %}ret-rec--alta{% elif rec.prioridad == 'media' %}ret-rec--media{% endif %}">
-                    <h3>{{ rec.titulo }}</h3>
-                    <p>{{ rec.detalle }}</p>
-                </div>
-                {% empty %}
-                <p class="muted">Sin recomendaciones por ahora.</p>
-                {% endfor %}
-            </section>
         </div>
     </section>
 
@@ -141,7 +141,7 @@
                 <h2 style="margin-top:0;">Mapa de abandono</h2>
                 <p class="muted" style="margin-top:0;">
                     Quiénes completaron un módulo y <strong>no</strong> el siguiente.
-                    Ancho de barra = tamaño de esa caída. Elija un curso en los filtros.
+                    Ancho de barra = tamaño de esa caída. Use el curso, el grupo y la fecha de arriba.
                 </p>
                 {% if data.requiere_curso_para_modulos %}
                 <p class="muted">Seleccione un curso para ver el mapa módulo a módulo.</p>
@@ -200,6 +200,7 @@
         </summary>
 
         <div class="ce-block__body">
+            <p class="muted" style="margin-top:0;">Mismos filtros de curso, grupo y fecha que Hoy y Dónde caen.</p>
             <div class="ret-two" style="margin-bottom:20px;">
                 <section class="panel" style="margin:0;">
                     <h2 style="margin-top:0;">Actividad del día a día</h2>

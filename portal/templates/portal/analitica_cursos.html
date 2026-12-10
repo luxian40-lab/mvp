@@ -116,11 +116,11 @@
                         Sin dato
                         {% else %}
                         <span class="mc-metric">
-                            <span>Módulo {{ c.avance_modulo|stringformat:".1f" }}</span>
+                            <span class="mc-avance__pct">{% if c.avance_pct is not None %}{{ c.avance_pct|stringformat:".1f" }}%{% else %}Sin %{% endif %}</span>
                             <span class="mc-bar mc-bar--{{ c.avance_semaforo }}" title="{% if c.avance_pct is not None %}{{ c.avance_pct|stringformat:'.1f' }}% módulos cerrados{% endif %}" role="img" aria-label="{% if c.avance_pct is not None %}{{ c.avance_pct|stringformat:'.1f' }} por ciento módulos cerrados{% endif %}">
                                 <span class="mc-bar__fill" style="width:{% if c.avance_pct %}{{ c.avance_pct|floatformat:0 }}{% else %}0{% endif %}%;"></span>
                             </span>
-                            <small>{% if c.avance_pct is not None %}{{ c.avance_pct|stringformat:".1f" }}% cerrados{% else %}Sin %{% endif %}</small>
+                            <small class="mc-avance__mod">Módulo {{ c.avance_modulo|stringformat:".1f" }}</small>
                         </span>
                         {% endif %}
                     </td>

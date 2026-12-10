@@ -1854,6 +1854,7 @@ from .views_analitica import (  # noqa: E402,F401
     portal_analitica_curso_inscritos,
     portal_analitica_cursos,
     portal_analitica_nps,
+    portal_analitica_personas,
 )
 from .views_nat import (  # noqa: E402,F401
     portal_nat,
