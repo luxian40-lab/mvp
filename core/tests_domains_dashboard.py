@@ -97,7 +97,7 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('Portfolio', html)
         self.assertIn('ops-ana', html)
         self.assertIn('eki_analitica.css', html)
-        self.assertIn('v=20261209e', html)
+        self.assertIn('v=20261209f', html)
         self.assertIn('exportar=excel', html)
         self.assertIn('exportar=pdf', html)
         self.assertIn('--eki-card: var(--eki-box-bg', html)

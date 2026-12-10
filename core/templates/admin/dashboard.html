@@ -12,7 +12,7 @@
 
 {% block extrastyle %}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="{% static 'admin/css/eki_analitica.css' %}?v=20261209e">
+<link rel="stylesheet" href="{% static 'admin/css/eki_analitica.css' %}?v=20261209f">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 <style>
@@ -31,7 +31,17 @@
         --eki-border: var(--eki-box-border, rgba(30, 27, 36, 0.08));
         --eki-radius: 12px;
     }
-    .dash-wrap { padding: 4px 0 24px; max-width: 100%; margin: 0; background: transparent; min-height: 0; }
+    .dash-wrap {
+        padding: 28px 28px 36px; max-width: 100%; margin: 0; min-height: 0;
+        background: #FAFAFC; color: #1F1F28; border-radius: 20px;
+        font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    }
+    .dash-wrap .ops-ana { background: transparent; padding: 0; border-radius: 0; }
+    html.dark .dash-wrap, html[data-eki-tone="noche"] .dash-wrap { background: #16131C; color: #F6F1F8; }
+    html.dark .dash-wrap .m-card, html.dark .dash-wrap .filters-bar, html.dark .dash-wrap .eki-table,
+    html[data-eki-tone="noche"] .dash-wrap .m-card, html[data-eki-tone="noche"] .dash-wrap .filters-bar, html[data-eki-tone="noche"] .dash-wrap .eki-table {
+        background: #241E2C; color: #F6F1F8; border-color: rgba(244, 232, 248, 0.14); box-shadow: none;
+    }
     .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
     .dash-header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; color: var(--eki-text); margin: 0; }
     .dash-header .dash-ts { font-size: 0.85rem; color: var(--eki-muted); }
@@ -62,7 +72,7 @@
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    .filters-bar { display: flex; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; align-items: flex-end; }
+    .filters-bar { display: flex; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; align-items: flex-end; background: rgb(255, 255, 255); border: 1px solid rgba(31, 31, 40, 0.08); border-radius: 16px; box-shadow: 0 10px 34px rgba(31, 31, 40, 0.06); padding: 16px 18px; }
     .filters-bar label { font-size: 0.82rem; font-weight: 600; color: var(--eki-muted); display: block; margin-bottom: 4px; }
     .filters-bar select, .filters-bar input[type="date"] { padding: 7px 12px; border: 1px solid var(--eki-border); border-radius: 6px; font-size: 0.9rem; background: var(--eki-box-bg, var(--eki-card)); color: var(--eki-text); }
     .filters-bar button { background: var(--eki-primary); color: #fff; border: none; padding: 8px 22px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
@@ -70,11 +80,8 @@
     .btn-excel:hover { opacity: 0.9; color: #fff; text-decoration: none; }
 
     .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
-    .m-card { background: var(--eki-card); padding: 20px; border-radius: var(--eki-radius); box-shadow: 0 1px 3px rgba(30,27,36,0.05); border: 1px solid var(--eki-border); border-left: 4px solid var(--eki-primary); display: flex; flex-direction: column; gap: 4px; }
-    .m-card.green { border-left-color: var(--eki-success); }
-    .m-card.orange { border-left-color: var(--eki-warning); }
-    .m-card.red { border-left-color: var(--eki-danger); }
-    .m-card.blue { border-left-color: var(--eki-info); }
+    .m-card { background: rgb(255, 255, 255); padding: 26px 24px 22px; border-radius: 16px; box-shadow: 0 10px 34px rgba(31, 31, 40, 0.06); border: 1px solid rgba(31, 31, 40, 0.08); display: flex; flex-direction: column; gap: 4px; }
+    .m-card.green, .m-card.orange, .m-card.red, .m-card.blue { border-color: rgba(31, 31, 40, 0.08); }
     .m-card .m-label { font-size: 0.78rem; font-weight: 600; color: var(--eki-muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .m-card .m-value { font-size: 1.85rem; font-weight: 700; color: var(--eki-text); }
     .m-card .m-sub { font-size: 0.78rem; color: var(--eki-muted); }
@@ -88,10 +95,10 @@
         margin: 0;
     }
     #tab-resumen .pulso-kpi .m-card {
-        border-left: none;
-        box-shadow: none;
-        border: 1px solid var(--eki-border);
-        padding: 16px 18px;
+        border: 1px solid rgba(31, 31, 40, 0.08);
+        box-shadow: 0 10px 34px rgba(31, 31, 40, 0.06);
+        border-radius: 16px;
+        padding: 26px 24px 22px;
         gap: 6px;
         cursor: default;
     }
@@ -319,7 +326,7 @@
     @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
     .chart-card { background: var(--eki-card); padding: 20px; border-radius: var(--eki-radius); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
     .chart-card h3 { font-size: 0.95rem; font-weight: 600; color: var(--eki-text); margin: 0 0 14px 0; }
-    .eki-table { width: 100%; border-collapse: collapse; background: var(--eki-card); border-radius: var(--eki-radius); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .eki-table { width: 100%; border-collapse: collapse; background: rgb(255, 255, 255); border-radius: 16px; overflow: hidden; box-shadow: 0 10px 34px rgba(31, 31, 40, 0.06); border: 1px solid rgba(31, 31, 40, 0.08); }
     /* Cabeceras: más contraste (gris-sobre-gris no se leía) + un poco más de aire */
     .eki-table th {
         background: #e8e4ee;
