@@ -140,6 +140,10 @@ def _clasificar_con_nano(mensaje: str) -> str | None:
     """Clasificador ligero (solo casos ambiguos). Retorna modo o None si falla."""
     if not getattr(settings, 'BOT_COMERCIAL_ROUTER_USE_NANO', True):
         return None
+    from core.agentes.presupuesto_llm import debe_degradar
+
+    if debe_degradar():
+        return None
     api_key = (getattr(settings, 'OPENAI_API_KEY', '') or '').strip()
     if not api_key:
         return None
