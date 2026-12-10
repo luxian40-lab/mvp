@@ -356,6 +356,7 @@ def _analitica_retencion_portal_uncached(
     )
     tiempo_promedio_modulo = _tiempo_promedio_modulo_dias(progreso_qs)
 
+    personas = progreso_qs.values('estudiante_id').distinct().count()
     pct_certificacion = round(certificados / inscritos * 100, 1) if inscritos else 0.0
     pct_activos = round(activos / inscritos * 100, 1) if inscritos else 0.0
 
@@ -364,8 +365,8 @@ def _analitica_retencion_portal_uncached(
     embudo: list[dict] = [
         {
             'tipo': 'paso',
-            'etiqueta': 'Inscripciones (filtro)',
-            'cantidad': inscritos,
+            'etiqueta': 'Personas',
+            'cantidad': personas,
             'pct_desde_anterior': None,
         },
         {
@@ -389,7 +390,7 @@ def _analitica_retencion_portal_uncached(
         'pct_desde_anterior': round(certificados / inscritos * 100, 1) if inscritos else None,
     })
 
-    embudo_max = inscritos or 1
+    embudo_max = personas or 1
     for paso in embudo:
         paso['pct_del_total'] = round(paso['cantidad'] / embudo_max * 100, 1)
 
@@ -463,6 +464,7 @@ def _analitica_retencion_portal_uncached(
     return {
         'curso': curso,
         'dias_activo': dias_activo,
+        'personas': personas,
         'kpis': kpis,
         'embudo': embudo,
         'embudo_vivo': vivo,

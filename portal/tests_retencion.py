@@ -75,6 +75,16 @@ class RetencionServiceTests(TestCase):
             fecha_ultimo_avance=timezone.now() - timedelta(days=12),
         )
 
+    def test_parte_3_cuenta_personas_distintas(self):
+        otro = Curso.objects.create(nombre='Otro ret', cliente=self.cliente, activo=True)
+        ProgresoEstudiante.objects.create(estudiante=self.est_ok, curso=otro)
+        data = analitica_retencion_portal(self.cliente, force=True)
+        self.assertEqual(data['personas'], 3)
+        self.assertEqual(data['embudo'][0]['etiqueta'], 'Personas')
+        self.assertEqual(data['embudo'][0]['cantidad'], 3)
+        self.assertEqual(data['embudo_vivo'][0]['cantidad'], 3)
+        self.assertGreater(data['kpis']['inscritos'], data['personas'])
+
     def test_kpis_inscritos_activos_inactivos(self):
         data = analitica_retencion_portal(self.cliente, curso_id=self.curso.pk, force=True)
         self.assertEqual(data['kpis']['inscritos'], 3)

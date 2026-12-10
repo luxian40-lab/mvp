@@ -624,7 +624,7 @@
         {% endif %}
         {% if ce_data %}
         <style>#ana-retencion .ce-title, #ana-retencion .ce-lead { display: none; }</style>
-        {% include 'portal/partials/centro_exito_body.html' with data=ce_data ce_surface='portal' ce_agente_url='/portal/retencion/agente/' %}
+        {% include 'portal/partials/centro_exito_body.html' with data=ce_data ce_surface='portal' ce_agente_url='/portal/retencion/agente/' ce_filtros=filtros %}
         {% else %}
         <article class="panel" style="padding: 18px;">
             <p class="muted">No se pudo armar la retención en esta vista.</p>

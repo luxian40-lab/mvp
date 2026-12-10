@@ -163,28 +163,6 @@
                     </div>
                 </div>
                 {% endfor %}
-                {% if data.mapa_abandono_pasos %}
-                <h3 style="font-size:0.95rem;margin-top:18px;">Por paso / media (telemetría)</h3>
-                <p class="muted" style="margin-top:0;">Quiénes recibieron el paso y no avanzaron.</p>
-                {% for m in data.mapa_abandono_pasos %}
-                <div class="ret-map-row">
-                    <div class="ret-map-row__head">
-                        <span>
-                            <strong>M{{ m.modulo_numero }} · paso {{ m.paso_orden }}</strong>
-                            {% if m.tiene_media %}<span class="ret-pill ret-pill--medio">media</span>{% endif %}
-                            · {{ m.titulo }}
-                        </span>
-                        <span style="color:var(--ce-danger);font-weight:700;">
-                            desertan {{ m.caidas }} · {{ m.tasa_pct }}%
-                            <span class="muted">(env {{ m.enviados }} / avanz {{ m.avanzaron }})</span>
-                        </span>
-                    </div>
-                    <div class="ret-map-row__track">
-                        <div class="ret-map-row__bar" data-width="{{ m.barra_pct }}" style="width:{{ m.barra_pct }}%;"></div>
-                    </div>
-                </div>
-                {% endfor %}
-                {% endif %}
                 {% else %}
                 <p class="muted">Sin datos de módulos para estos filtros.</p>
                 {% endif %}
@@ -200,17 +178,24 @@
         </summary>
 
         <div class="ce-block__body">
-            <p class="muted" style="margin-top:0;">Mismos filtros de curso, grupo y fecha que Hoy y Dónde caen.</p>
+            <p class="muted" style="margin-top:0;">
+                <strong>{{ data.personas }} personas</strong>
+                {% if data.curso %}en {{ data.curso.nombre }}{% else %}en todos los cursos{% endif %}.
+                {% if not ce_filtros.grupo_id and not ce_filtros.desde and not ce_filtros.hasta %}
+                Sin grupo ni fecha: entran todas las cohortes, no solo la última.
+                {% else %}
+                Con el grupo y las fechas de arriba.
+                {% endif %}
+            </p>
             <div class="ret-two" style="margin-bottom:20px;">
                 <section class="panel" style="margin:0;">
                     <h2 style="margin-top:0;">Actividad del día a día</h2>
                     <p class="muted" style="margin-top:0;">
-                        Conteos de <strong>personas distintas</strong> (no conversión estricta).
-                        La barra = % sobre inscritos del filtro. El chip = % respecto al paso de arriba
-                        (si pasa de 100%, los eventos no están anidados — no lo lea como “más gente”).
+                        Personas distintas del filtro. La barra es el % sobre esas personas.
                     </p>
                     <ul class="ret-funnel">
                         {% for paso in data.embudo_vivo %}
+                        {% if paso.fuente == 'telemetria' %}{% else %}
                         <li class="ret-funnel__step">
                             {% if not forloop.first and paso.pct_desde_anterior != None %}
                             <div class="ret-funnel__drop">
@@ -228,10 +213,10 @@
                             <div class="ret-funnel__head">
                                 <span class="ret-funnel__name">
                                     {{ paso.etiqueta }}
-                                    {% if paso.fuente == 'telemetria' %}<span class="ret-pill">telemetría</span>{% elif paso.fuente == 'progreso_proxy' %}<span class="ret-pill ret-pill--medio">proxy</span>{% endif %}
+                                    {% if paso.fuente == 'progreso_proxy' %}<span class="ret-pill ret-pill--medio">estimado</span>{% endif %}
                                     {% if paso.definicion %}<small>{{ paso.definicion }}</small>{% endif %}
                                 </span>
-                                <span class="ret-funnel__count">{{ paso.cantidad }} <span>· {{ paso.pct_del_total }}% inscritos</span></span>
+                                <span class="ret-funnel__count">{{ paso.cantidad }} <span>· {{ paso.pct_del_total }}% de las personas</span></span>
                             </div>
                             <div class="ret-funnel__track">
                                 <div
@@ -241,6 +226,7 @@
                                 >{{ paso.pct_del_total }}%</div>
                             </div>
                         </li>
+                        {% endif %}
                         {% empty %}
                         <li class="muted">Sin datos de actividad.</li>
                         {% endfor %}
@@ -250,10 +236,8 @@
                 <section class="panel" style="margin:0;">
                     <h2 style="margin-top:0;">Embudo acumulado del curso</h2>
                     <p class="muted" style="margin-top:0;">
-                        Histórico: cuántos <em>alguna vez</em> llegaron a cada hito.
-                        <strong>No</strong> es “dónde está cada persona hoy” (eso es Learning → Embudo por módulo).
-                        {% if data.curso %} Curso: <strong>{{ data.curso.nombre }}</strong>.{% endif %}
-                        Barra = % de inscritos. Chip = % respecto al hito anterior.
+                        Personas que alguna vez llegaron a cada hito del curso elegido.
+                        La barra es el % sobre las personas del filtro.
                     </p>
                     {% if data.requiere_curso_para_modulos %}
                     <p class="muted">Seleccione un curso para ver módulos M1…Mn.</p>
@@ -279,7 +263,7 @@
                                     {{ paso.etiqueta }}
                                     {% if paso.titulo %}<small>{{ paso.titulo }}</small>{% endif %}
                                 </span>
-                                <span class="ret-funnel__count">{{ paso.cantidad }} <span>· {{ paso.pct_del_total }}% inscritos</span></span>
+                                <span class="ret-funnel__count">{{ paso.cantidad }} <span>· {{ paso.pct_del_total }}% de las personas</span></span>
                             </div>
                             <div class="ret-funnel__track">
                                 <div
@@ -342,7 +326,7 @@
                             <thead>
                                 <tr>
                                     <th>Mes</th>
-                                    <th>Inscritos</th>
+                                    <th>Personas</th>
                                     <th>Completados</th>
                                     <th>Tasa fin.</th>
                                     <th>Deserción*</th>

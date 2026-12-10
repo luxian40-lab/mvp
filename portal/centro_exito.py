@@ -419,7 +419,11 @@ def cohortes_mensuales(progreso_qs, ultima_act: dict) -> list[dict]:
             'inscritos': 0,
             'completados': 0,
             'inactivos': 0,
+            '_vistos': set(),
         })
+        if p.estudiante_id in b['_vistos']:
+            continue
+        b['_vistos'].add(p.estudiante_id)
         b['inscritos'] += 1
         if p.completado:
             b['completados'] += 1
@@ -430,6 +434,7 @@ def cohortes_mensuales(progreso_qs, ultima_act: dict) -> list[dict]:
 
     orden = sorted(buckets.values(), key=lambda x: x['clave'])
     for b in orden:
+        b.pop('_vistos', None)
         n = b['inscritos'] or 1
         b['tasa_completado_pct'] = round(100.0 * b['completados'] / n, 1)
         b['tasa_desercion_pct'] = round(100.0 * b['inactivos'] / n, 1)
@@ -465,8 +470,8 @@ def embudo_vivo(
     hoy0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
     wa_stats = wa_stats or {}
 
-    eids = list(progreso_qs.values_list('estudiante_id', flat=True))
-    inscritos = len(eids)
+    eids = list(progreso_qs.values_list('estudiante_id', flat=True).distinct())
+    personas = len(eids)
     eid_set = set(eids)
 
     entraron_hoy = 0
@@ -497,17 +502,17 @@ def embudo_vivo(
 
     # Fallback honesto si aún no hay telemetría: no inventar listo vía n_mods.
     telemetria_ok = (recibieron_contenido + escribieron_listo + pasaron_eval) > 0
-    abrieron_modulo = 0
-    continuaron = 0
-    finalizaron = 0
+    abrieron_modulo: set[int] = set()
+    continuaron: set[int] = set()
+    finalizaron: set[int] = set()
     for p in progreso_qs:
         n_mods = getattr(p, 'n_mods', 0) or 0
         if p.modulo_actual_id or n_mods > 0 or p.fecha_ultimo_avance:
-            abrieron_modulo += 1
+            abrieron_modulo.add(p.estudiante_id)
         if n_mods >= 2 or p.completado:
-            continuaron += 1
+            continuaron.add(p.estudiante_id)
         if p.completado:
-            finalizaron += 1
+            finalizaron.add(p.estudiante_id)
 
     def paso(etiqueta, cant, *, definicion, fuente, prev_cant=None):
         pct_ant = round(cant / prev_cant * 100, 1) if prev_cant else None
@@ -515,16 +520,16 @@ def embudo_vivo(
             'etiqueta': etiqueta,
             'cantidad': cant,
             'pct_desde_anterior': pct_ant,
-            'pct_del_total': round(cant / inscritos * 100, 1) if inscritos else 0.0,
+            'pct_del_total': round(cant / personas * 100, 1) if personas else 0.0,
             'definicion': definicion,
             'fuente': fuente,
         }
 
     pasos = [
         paso(
-            'Inscripciones (filtro)',
-            inscritos,
-            definicion='Filas de progreso con los filtros actuales (org/curso/grupo/fechas). Una persona en 2 cursos cuenta 2.',
+            'Personas',
+            personas,
+            definicion='Personas distintas con el curso, grupo y fecha de arriba. Dos cursos de la misma persona cuentan una.',
             fuente='progreso',
         ),
         paso(
@@ -532,18 +537,18 @@ def embudo_vivo(
             entraron_hoy,
             definicion='Escribieron o tuvieron actividad registrada hoy (día calendario). No significa «empezaron el curso hoy».',
             fuente='whatsapp',
-            prev_cant=inscritos,
+            prev_cant=personas,
         ),
         paso(
             'Recibieron contenido',
-            recibieron_contenido if telemetria_ok else abrieron_modulo,
+            recibieron_contenido if telemetria_ok else len(abrieron_modulo),
             definicion=(
                 'Personas con evento contenido_enviado (telemetría).'
                 if telemetria_ok
                 else 'Sin telemetría de envío: proxy = abrieron módulo / tienen avance.'
             ),
             fuente='telemetria' if telemetria_ok else 'progreso_proxy',
-            prev_cant=inscritos,
+            prev_cant=personas,
         ),
         paso(
             'Escribieron listo',
@@ -553,28 +558,28 @@ def embudo_vivo(
                 '(no use n_mods como sustituto).'
             ),
             fuente='telemetria',
-            prev_cant=recibieron_contenido if telemetria_ok and recibieron_contenido else inscritos,
+            prev_cant=recibieron_contenido if telemetria_ok and recibieron_contenido else personas,
         ),
         paso(
             'Respondieron evaluación',
             pasaron_eval,
             definicion='Personas con evento evaluacion_respondida.',
             fuente='telemetria',
-            prev_cant=escribieron_listo if escribieron_listo else inscritos,
+            prev_cant=escribieron_listo if escribieron_listo else personas,
         ),
         paso(
             'Avanzaron 2+ módulos',
-            continuaron,
+            len(continuaron),
             definicion='Completaron ≥2 módulos o el curso entero (dato de progreso).',
             fuente='progreso',
-            prev_cant=inscritos,
+            prev_cant=personas,
         ),
         paso(
             'Finalizaron curso',
-            finalizaron,
+            len(finalizaron),
             definicion='Progreso con completado=True.',
             fuente='progreso',
-            prev_cant=inscritos,
+            prev_cant=personas,
         ),
     ]
     return pasos

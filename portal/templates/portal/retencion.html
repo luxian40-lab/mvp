@@ -55,7 +55,7 @@
 
 {# El partial repite el título; en portal lo ocultamos con CSS rápido #}
 <style>.centro-exito > .ce-title, .centro-exito > .ce-lead { display: none; }</style>
-{% include 'portal/partials/centro_exito_body.html' with data=data ce_surface='portal' ce_agente_url='/portal/retencion/agente/' %}
+{% include 'portal/partials/centro_exito_body.html' with data=data ce_surface='portal' ce_agente_url='/portal/retencion/agente/' ce_filtros=filtros %}
 {% endblock %}
 
 {% block extra_js %}
