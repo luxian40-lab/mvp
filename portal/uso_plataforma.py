@@ -167,6 +167,21 @@ def _ids_en_curso(ids_universo: set[int], org) -> set[int]:
     )
 
 
+def _ids_finalizaron(ids_universo: set[int], org) -> set[int]:
+    """Personas con al menos un curso terminado. No cuenta diplomas repetidos."""
+    if not ids_universo:
+        return set()
+    return set(
+        ProgresoEstudiante.objects.filter(
+            estudiante_id__in=ids_universo,
+            completado=True,
+        )
+        .filter(Q(curso__cliente=org) | Q(curso__catalogo_menu=True, curso__cliente__isnull=True))
+        .values_list('estudiante_id', flat=True)
+        .distinct()
+    )
+
+
 def uso_plataforma(org) -> dict:
     """Cajas y series de los últimos seis meses, para una organización."""
     ahora = timezone.now()
@@ -178,6 +193,7 @@ def uso_plataforma(org) -> dict:
 
     ids_en_curso = _ids_en_curso(ids_universo, org)
     en_curso = len(ids_en_curso)
+    finalizacion_n = len(_ids_finalizaron(ids_universo, org))
     # Histórico: quienes alguna vez iniciaron de verdad (base de retorno).
     ids_en_curso_hist = set(con_avance)
 
@@ -246,6 +262,8 @@ def uso_plataforma(org) -> dict:
         'registrados': registrados,
         'en_curso': en_curso,
         'certificados': certificados,
+        'finalizacion_n': finalizacion_n,
+        'finalizacion_pct': _pct(finalizacion_n, registrados),
         # Antes «abandono»; ahora es no inicio (registrados sin avance).
         'no_inicio_pct': _pct(sin_avance, registrados),
         'no_inicio_n': sin_avance,

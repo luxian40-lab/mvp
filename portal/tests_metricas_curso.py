@@ -1,6 +1,8 @@
 """Métricas por curso: inicio, culminación y avance, agrupadas por línea."""
+from pathlib import Path
+
 from django.contrib.auth.models import User
-from django.test import Client, TestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from core.lineas.modelo import LineaWhatsapp
@@ -316,3 +318,17 @@ class MetricasCursoTests(TestCase):
         nps_html = nps.content.decode()
         self.assertIn('← Analítica', nps_html)
         self.assertIn('ana-nps-bandas', nps_html)
+
+
+class TasaInicioAdminTests(SimpleTestCase):
+    def test_la_caja_muestra_personas_sobre_registrados(self):
+        html = (
+            Path(__file__).resolve().parents[1]
+            / 'core' / 'templates' / 'admin' / 'dashboard.html'
+        ).read_text(encoding='utf-8')
+        inicio = html.index('prog-kpi__label">Tasa de inicio')
+        fin = html.index('prog-kpi__label">Culminación', inicio)
+        caja = html[inicio:fin]
+        self.assertIn('iniciaron_reg', caja)
+        self.assertIn('registrados', caja)
+        self.assertNotIn('inscritos', caja)

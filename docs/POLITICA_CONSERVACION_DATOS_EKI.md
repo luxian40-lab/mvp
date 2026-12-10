@@ -7,9 +7,11 @@
 ## Principios
 
 1. **Finalidad y proporcionalidad:** solo se conserva lo necesario para prestar el servicio, soporte, seguridad, métricas y obligaciones aplicables.
-2. **El costo de disco no decide el borrado.** La retención se define por finalidad, base legal y plazo; la capacidad es decisión de Ops, no de cumplimiento.
-3. **Distinto de «retención de estudiantes»:** `/admin/retencion/` y el Centro de Éxito miden **abandono y riesgo pedagógico**, no plazos de borrado de logs. La pantalla de producto para esta política se llamará **«Conservación de datos»** (aún no implementada).
-4. **Este documento no activa purgas.** En el bloque 7b **no hay job nuevo de purga** ni cambios de borrado sobre `WhatsappLog`, `EventoIA`, `UsoLLM`, media, `AuditLog`, bandeja ni outbox.
+2. **La Ley 1581 decide el plazo.** El costo de disco no decide el borrado. La retención se define por finalidad, base legal y plazo; la capacidad es decisión de Ops, no de cumplimiento.
+3. **Distinto de «retención de estudiantes»:** la pantalla de esta política se llama **Conservación de datos**. `/admin/retencion/` y el Centro de Éxito miden **abandono y riesgo pedagógico**, no esta política ni plazos de borrado de logs.
+4. **Este corte no purga.** `LOG_RETENCION_DIAS` sigue en `0`. El comando `anonimizar_logs_viejos` no está en el beat de Celery y este corte no lo agenda. No hay job nuevo de purga ni cambios de borrado sobre `WhatsappLog`, eventos de IA (`EventoIA`, `UsoLLM`), archivos (media), `AuditLog`, bandeja ni outbox.
+5. **Finalidad y base legal antes de borrar.** En `WhatsappLog`, eventos de IA, archivos y auditoría, la finalidad y la base legal se escriben antes de borrar cualquier fila. El cuadro de abajo es borrador; mientras diga «revisar abogado», no se purga esa fila.
+6. **Índice futuro, no ahora.** Si más adelante hace falta un índice para consultar por fecha u organización, va en una migración aparte con `AddIndexConcurrently` y `atomic = False`, con `EXPLAIN` antes y después. Este corte no agrega ese índice.
 
 ### Operación vigente (solo referencia)
 
@@ -39,9 +41,11 @@ La tarea `limpiar_logs_antiguos` (beat 02:00) ya purga tablas **técnicas** de i
 2. Incorporar plazos al aviso de tratamiento y anexos B2B.
 3. Implementar jobs de purga/anonymización **solo** tras aprobación Legal y pruebas en Postgres (un tipo de dato por commit).
 4. UI admin «Conservación de datos»: lectura de esta política + estado (conteos, última fecha); sin confundir con `/admin/retencion/`.
+5. Índice de consulta, si hace falta: migración aparte, `AddIndexConcurrently`, `atomic = False`, `EXPLAIN` antes y después.
 
 ## Control de cambios
 
 | Fecha | Cambio |
 | --- | --- |
 | 2026-12-01 | Borrador inicial bloque 7b; sin implementación de borrado |
+| 2026-12-09 | Corte sin purga: Ley 1581 fija el plazo; `LOG_RETENCION_DIAS` sigue en 0; `anonimizar_logs_viejos` no entra al beat; índice futuro en migración aparte |

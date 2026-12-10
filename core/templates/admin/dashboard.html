@@ -744,10 +744,10 @@
                 <p class="prog-kpi__hint">{% if programa_uso.uso_pct is not None %}{{ programa_uso.uso_n }} de {{ programa_uso.registrados }}{% else %}Sin base{% endif %}</p>
             </article>
             {% if programa_cursos %}
-            <article class="prog-kpi__card" title="Inscripciones con avance real sobre inscritos.">
-                <span class="prog-kpi__label">Inicio cursos</span>
+            <article class="prog-kpi__card" title="Personas registradas que iniciaron al menos un curso. Recibir el primer mensaje no cuenta.">
+                <span class="prog-kpi__label">Tasa de inicio</span>
                 <span class="prog-kpi__value">{% if programa_cursos.total.inicio_pct is None %}—{% else %}{{ programa_cursos.total.inicio_pct }}%{% endif %}</span>
-                <p class="prog-kpi__hint">{% if programa_cursos.total.inicio_pct is not None %}{{ programa_cursos.total.iniciaron }} de {{ programa_cursos.total.inscritos }}{% else %}Sin base{% endif %}</p>
+                <p class="prog-kpi__hint">{% if programa_cursos.total.inicio_pct is not None %}{{ programa_cursos.total.iniciaron_reg }} de {{ programa_cursos.total.registrados }}{% else %}Sin base{% endif %}</p>
             </article>
             <article class="prog-kpi__card" title="Terminaron sobre quienes iniciaron.">
                 <span class="prog-kpi__label">Culminación</span>

@@ -228,10 +228,10 @@ html[data-theme="dark"] .home-metrics__more {
             <div><strong>Participantes:</strong> {{ total_estudiantes }}</div>
             {% if resumen_general %}
             <div class="home-hero-metrics">
-              <strong>Avance (inscripciones):</strong>
-              {{ resumen_general.en_curso|default:0 }} en curso (≥1 módulo),
+              <strong>Avance:</strong>
+              {{ resumen_general.en_curso|default:0 }} personas en curso,
               {{ resumen_general.finalizados|default:0 }} finalizados.
-              <a href="/portal/analitica/?s=uso" title="Analítica usa en curso con avance real, no solo módulo cerrado.">Analítica › Uso</a>
+              <a href="/portal/analitica/?s=uso" title="Misma cifra de personas en curso que Uso de plataforma.">Analítica › Uso</a>
             </div>
             {% endif %}
           </div>

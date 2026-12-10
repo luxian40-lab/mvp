@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from core.models import Cliente, Curso, Estudiante, ProgresoEstudiante, WhatsappLog
 from core.certificados.models_certificados import Certificado
+from portal.dashboard_ops import resumen_dashboard_rapido
 from portal.models import PortalUsuario
 from portal.uso_plataforma import uso_plataforma
 
@@ -110,12 +111,15 @@ class UsoPlataformaTests(TestCase):
             data = uso_plataforma(self.org)
         self.assertEqual(data['registrados'], 5)
         self.assertEqual(data['certificados'], 1)
+        self.assertEqual(data['finalizacion_n'], 1)
 
     def test_cajas_con_definicion_real(self):
         data = uso_plataforma(self.org)
         self.assertEqual(data['registrados'], 5)
         self.assertEqual(data['en_curso'], 3)
         self.assertEqual(data['certificados'], 1)
+        self.assertEqual(data['finalizacion_n'], 1)
+        self.assertEqual(data['finalizacion_pct'], 20.0)
         self.assertEqual(data['no_inicio_pct'], 20.0)
         self.assertEqual(data['no_inicio_n'], 1)
         # Beto en curso sin actividad reciente (40 días) → abandono 2 semanas.
@@ -137,7 +141,6 @@ class UsoPlataformaTests(TestCase):
         self.assertEqual(data['serie_abandonos'][-1]['valor'], 1)
         self.assertEqual(data['serie_activos'][-1]['valor'], 3)
         self.assertNotIn('respuesta', data)
-        self.assertNotIn('finalizacion_pct', data)
 
     def test_uso_historico_incluye_agente_antiguo(self):
         viejo = WhatsappLog.objects.create(
@@ -169,6 +172,8 @@ class UsoPlataformaTests(TestCase):
         self.assertIsNone(data['abandono_2s_pct'])
         self.assertIsNone(data['retorno_pct'])
         self.assertIsNone(data['uso_pct'])
+        self.assertEqual(data['finalizacion_n'], 0)
+        self.assertIsNone(data['finalizacion_pct'])
 
     def test_pagina_muestra_menu_y_cajas(self):
         user = User.objects.create_user('uso_admin', 'u@t.com', 'pass')
@@ -202,3 +207,48 @@ class UsoPlataformaTests(TestCase):
         cuerpo = hab.content.decode()
         self.assertIn('id="ana-habilidades"', cuerpo)
         self.assertIn('id="ana-uso" aria-labelledby="ana-uso-title" hidden', cuerpo)
+
+
+class EnCursoPersonasTests(TestCase):
+    def test_dos_cursos_abiertos_cuentan_una_persona(self):
+        """Dos inscripciones con avance de la misma persona cuentan 1; sin avance, 0."""
+        org = Cliente.objects.create(
+            nombre='Dos cursos',
+            contacto_principal='C',
+            email='dos-cursos@test.com',
+            telefono='573009990777',
+            activo=True,
+        )
+        curso_a = Curso.objects.create(nombre='Curso A', cliente=org, activo=True)
+        curso_b = Curso.objects.create(nombre='Curso B', cliente=org, activo=True)
+        ahora = timezone.now()
+        ana = Estudiante.objects.create(
+            nombre='Ana',
+            cedula='770001',
+            telefono='573001770001',
+            cliente=org,
+            activo=True,
+        )
+        beto = Estudiante.objects.create(
+            nombre='Beto',
+            cedula='770002',
+            telefono='573001770002',
+            cliente=org,
+            activo=True,
+        )
+        ProgresoEstudiante.objects.create(
+            estudiante=ana, curso=curso_a, completado=False, fecha_ultimo_avance=ahora,
+        )
+        ProgresoEstudiante.objects.create(
+            estudiante=ana, curso=curso_b, completado=False, fecha_ultimo_avance=ahora,
+        )
+        ProgresoEstudiante.objects.create(
+            estudiante=beto, curso=curso_a, completado=False, fecha_ultimo_avance=None,
+        )
+
+        uso = uso_plataforma(org)
+        resumen = resumen_dashboard_rapido(org)
+        self.assertEqual(uso['en_curso'], 1)
+        self.assertEqual(resumen['en_curso'], 1)
+        self.assertEqual(resumen['total_inscritos'], 3)
+        self.assertEqual(resumen['finalizados'], 0)
