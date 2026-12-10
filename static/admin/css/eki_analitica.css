@@ -358,3 +358,93 @@ html[data-eki-tone="noche"] .ops-ana .ops-kpi-tile {
 .ops-cob-lista { margin:8px 0 0; padding-left:18px; color:var(--eki-ink,inherit); font-size:0.9rem; }
 .ops-cob-lista li { margin:0 0 6px; }
 .ops-mapa { height:360px; width:100%; border-radius:12px; border:1px solid var(--eki-box-border,var(--color-base-200)); margin-top:12px; background:var(--color-base-100); }
+
+/* Lienzo de la app: fondo lila, cajas blancas que se separan. Solo Analítica ops. */
+.ops-ana {
+  background: #FAFAFC;
+  color: #1F1F28;
+  border-radius: 20px;
+  padding: 28px 28px 36px;
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+}
+
+.ops-ana__title,
+.ops-sec__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #1F1F28;
+}
+
+.ops-sec {
+  margin: 0 0 44px;
+}
+
+.ops-sec__title {
+  margin: 0 0 6px;
+}
+
+.ops-sec__lead,
+.ops-ana__sub {
+  margin: 0 0 18px;
+  max-width: 42rem;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #6C6C7A;
+}
+
+.ops-ana .ops-caja,
+.ops-ana .ops-tabla,
+.ops-ana .ops-attn,
+.ops-ana .ops-ana__bar {
+  background: rgb(255, 255, 255);
+  border: 1px solid rgba(31, 31, 40, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 10px 34px rgba(31, 31, 40, 0.06);
+}
+
+.ops-ana .ops-ana__bar {
+  padding: 16px 18px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid rgba(31, 31, 40, 0.08);
+}
+
+.ops-ana .ops-caja h3,
+.ops-ana .ops-caja__num,
+.ops-ana .ops-cursos__linea {
+  color: #1F1F28;
+}
+
+.ops-ana .ops-caja p,
+.ops-ana .ops-caja small,
+.ops-ana .ops-ana__bar label {
+  color: #6C6C7A;
+}
+
+.ops-ana .ops-ana__bar select {
+  background: rgb(255, 255, 255);
+  color: #1F1F28;
+  border: 1px solid rgba(31, 31, 40, 0.12);
+  border-radius: 12px;
+  min-height: 40px;
+}
+
+html.dark .ops-ana,
+html[data-eki-tone="noche"] .ops-ana {
+  background: #16131C;
+  color: #F6F1F8;
+}
+
+html.dark .ops-ana .ops-caja,
+html.dark .ops-ana .ops-tabla,
+html.dark .ops-ana .ops-attn,
+html.dark .ops-ana .ops-ana__bar,
+html[data-eki-tone="noche"] .ops-ana .ops-caja,
+html[data-eki-tone="noche"] .ops-ana .ops-tabla,
+html[data-eki-tone="noche"] .ops-ana .ops-attn,
+html[data-eki-tone="noche"] .ops-ana .ops-ana__bar {
+  background: #241E2C;
+  border-color: rgba(244, 232, 248, 0.14);
+  box-shadow: none;
+  color: #F6F1F8;
+}

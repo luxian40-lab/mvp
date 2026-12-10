@@ -14,6 +14,9 @@
   <a class="ops-ana__back" href="?tab=portfolio">← Todos los clientes</a>
 </div>
 
+<section class="ops-sec" aria-labelledby="ops-resumen-title">
+  <h2 id="ops-resumen-title" class="ops-sec__title">Resumen</h2>
+  <p class="ops-sec__lead">Las cifras de este cliente. Activos en 7 días es la que se lee primero.</p>
 <div class="ops-cajas">
   <article class="ops-caja">
     <h3>{{ ops_glance.labels.activos_7d }}</h3>
@@ -41,6 +44,7 @@
     <p>{% if ops_glance.kpis.nps is None %}Sin notas al cerrar.{% else %}{{ ops_glance.kpis.nps_n }} nota{{ ops_glance.kpis.nps_n|pluralize }}. Promotores menos detractores.{% endif %}</p>
   </article>
 </div>
+</section>
 
 <div class="ops-attn ops-attn--{{ ops_glance.semaforo }}">
   <span class="ops-sem ops-sem--{{ ops_glance.semaforo }}" aria-hidden="true"></span>
@@ -50,11 +54,15 @@
 </div>
 
 {% if ops_glance.chart_data %}
+<section class="ops-sec" aria-labelledby="ops-tendencia-title">
+  <h2 id="ops-tendencia-title" class="ops-sec__title">Tendencia mensual</h2>
+  <p class="ops-sec__lead">Conteos por mes. No es la cifra de activos en 7 días.</p>
 <article class="ops-caja ops-chart">
   <h3>Activos por mes</h3>
   <p>Personas con avance o mensaje, mes a mes.</p>
   {% component "unfold/components/chart/bar.html" with data=ops_glance.chart_data options=ops_glance.chart_options height=220 %}{% endcomponent %}
 </article>
+</section>
 {% endif %}
 
 <section class="ops-cursos" aria-labelledby="ops-cursos-title">
