@@ -229,7 +229,7 @@ def portfolio_clientes(*, limite: int = 50) -> dict:
             'nps_n': k['nps_n'],
             'registrados': k['registrados'],
             'semaforo': g['semaforo'],
-            'glance_url': f'/admin/dashboard/?tab=portfolio&cliente={org.pk}',
+            'glance_url': f'/admin/dashboard/?tab=portfolio&cliente={org.pk}&cargar=1',
             'ce_url': g['ce_url'],
         })
     filas.sort(

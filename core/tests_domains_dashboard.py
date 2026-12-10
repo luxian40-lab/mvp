@@ -102,6 +102,7 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('exportar=pdf', html)
         self.assertIn('--eki-card: var(--eki-box-bg', html)
         self.assertIn('Activos 7 días · NS', html)
+        self.assertIn('cargar=1', html)
         self.assertIn('data-row', html)
         self.assertNotIn('<style>\n  .ops-ana', html)
         self.assertNotIn('id="tab-resumen" class="tab-content active"', html)

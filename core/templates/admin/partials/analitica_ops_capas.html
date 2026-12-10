@@ -3,6 +3,7 @@
 <section class="ops-ana" aria-labelledby="ops-ana-title">
   <form method="get" class="ops-ana__bar">
     <input type="hidden" name="tab" value="portfolio">
+    <input type="hidden" name="cargar" value="1">
     <div>
       <label for="ops-cliente">Cliente</label>
       <select id="ops-cliente" name="cliente" onchange="var g=this.form.grupo; if(g){g.value='';} this.form.submit();">
@@ -14,7 +15,7 @@
     </div>
     <div>
       <label for="ops-grupo">Grupo</label>
-      <select id="ops-grupo" name="grupo" {% if not cliente_filtro %}disabled{% endif %}>
+      <select id="ops-grupo" name="grupo" {% if not cliente_filtro %}disabled{% endif %} onchange="this.form.submit();">
         {% if not cliente_filtro %}
         <option value="">Primero elige un cliente</option>
         {% else %}
