@@ -175,6 +175,134 @@ class ExpedienteCalificacionCienSinPreguntasTests(TestCase):
         self.assertIsNone(motivo)
 
 
+def _curso_cierre(*, gamificacion, cedula, telefono, agentes_ia=False):
+    """Curso de un módulo, pregunta abierta pendiente, progreso aún abierto."""
+    from core.gamificacion import PerfilGamificacion
+
+    cli = Cliente.objects.create(
+        nombre=f'C1 {cedula}',
+        activo=True,
+        modo_gamificacion='puntos' if gamificacion else 'desactivado',
+    )
+    curso = Curso.objects.create(
+        nombre=f'Cierre {cedula}',
+        cliente=cli,
+        activo=True,
+        usar_gamificacion=gamificacion,
+        usar_agentes_ia=agentes_ia,
+    )
+    mod = Modulo.objects.create(
+        curso=curso, numero=1, titulo='Único', descripcion='d', contenido='texto',
+        publicado_wa=True,
+    )
+    est = Estudiante.objects.create(
+        cedula=cedula, nombre='Ana', telefono=telefono, cliente=cli, activo=True,
+    )
+    progreso = ProgresoEstudiante.objects.create(
+        estudiante=est, curso=curso, modulo_actual=mod, completado=False,
+    )
+    PreguntaAbiertaFinalCurso.objects.create(
+        curso=curso, pregunta='¿Qué haría en campo?', activa=True,
+    )
+    PerfilGamificacion.objects.get_or_create(estudiante=est)
+    return est, progreso, mod
+
+
+class ExpedienteModuloCierreMarcaCompletadoTests(TestCase):
+    """``estados/modulo.py`` asigna completado=True al cerrar el último módulo.
+
+    Lo hace antes de la pregunta abierta y también antes del reto, con fecha.
+    """
+
+    def test_sin_gamificacion_marca_al_elegir_la_pregunta_abierta(self):
+        from core.conversacion.estados.modulo import _texto_cierre_curso_modulo
+
+        est, progreso, mod = _curso_cierre(
+            gamificacion=False, cedula='EXP-C1-011', telefono='573009991411',
+        )
+        _texto_cierre_curso_modulo(est, progreso, mod, 'Bien.')
+        progreso.refresh_from_db()
+        est.refresh_from_db()
+        self.assertTrue(progreso.completado)
+        self.assertIsNotNone(progreso.fecha_completado)
+        self.assertEqual(est.estado_onboarding, 'esperando_respuesta_pregunta_abierta_final')
+
+    def test_con_reto_tambien_marca_completado_antes_de_responder(self):
+        from core.conversacion.estados.modulo import _texto_cierre_curso_modulo
+
+        est, progreso, mod = _curso_cierre(
+            gamificacion=True, cedula='EXP-C1-012', telefono='573009991412',
+            agentes_ia=True,
+        )
+        _texto_cierre_curso_modulo(est, progreso, mod, 'Bien.')
+        progreso.refresh_from_db()
+        est.refresh_from_db()
+        self.assertTrue(progreso.completado)
+        self.assertIsNotNone(progreso.fecha_completado)
+        self.assertEqual(est.estado_onboarding, 'esperando_respuesta_asistente')
+
+
+class ExpedientePreguntaAbiertaMarcaCompletadoTests(TestCase):
+    """Sin gamificación, elegir la pregunta abierta ya deja completado con fecha.
+
+    Escritores: ``response_templates._generar_completado_final`` y
+    ``continuar_leccion._siguiente_modulo_listo``.
+    """
+
+    def test_generar_completado_final_marca_al_elegir_la_pregunta(self):
+        from core.conversacion.response_templates import _generar_completado_final
+
+        est, progreso, _mod = _curso_cierre(
+            gamificacion=False, cedula='EXP-C1-013', telefono='573009991413',
+        )
+        _generar_completado_final(est, progreso.curso_id)
+        progreso.refresh_from_db()
+        est.refresh_from_db()
+        self.assertTrue(progreso.completado)
+        self.assertIsNotNone(progreso.fecha_completado)
+        self.assertEqual(est.estado_onboarding, 'esperando_respuesta_pregunta_abierta_final')
+
+    def test_listo_ultimo_modulo_marca_al_elegir_la_pregunta(self):
+        import logging
+
+        from django.utils import timezone as tz
+
+        from core.conversacion.claves_contexto import contexto_limpio
+        from core.conversacion.intents.continuar_leccion import _siguiente_modulo_listo
+        from core.gamificacion import PerfilGamificacion
+
+        est, progreso, mod = _curso_cierre(
+            gamificacion=False, cedula='EXP-C1-014', telefono='573009991414',
+        )
+        perfil = PerfilGamificacion.objects.get(estudiante=est)
+        _siguiente_modulo_listo(
+            None,
+            est,
+            progreso,
+            mod,
+            False,
+            logging.getLogger('test.expediente'),
+            1,
+            False,
+            None,
+            lambda *a, **k: '',
+            lambda *a, **k: [],
+            lambda *a, **k: None,
+            lambda *a, **k: '',
+            lambda cliente: False,
+            tz,
+            lambda texto: texto,
+            perfil,
+            contexto_limpio,
+            lambda porcentaje: '',
+        )
+        progreso.refresh_from_db()
+        est.refresh_from_db()
+        self.assertTrue(progreso.completado)
+        self.assertIsNotNone(progreso.fecha_completado)
+        self.assertEqual(est.estado_onboarding, 'esperando_respuesta_pregunta_abierta_final')
+
+
 class ExpedienteMarcarProgresoIdempotenteTests(TestCase):
     def setUp(self):
         curso = Curso.objects.create(nombre='Idem', activo=True)
