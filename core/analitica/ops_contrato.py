@@ -44,7 +44,7 @@ METRICAS_OPS: dict[str, dict] = {
     'en_curso_inscripcion_modulo': {
         'label': 'En curso (≥1 módulo)',
         'universo': 'inscripciones',
-        'formula': 'inscripciones completado=False y modulos_completados>0 (metricas_empresa / hero)',
+        'formula': 'inscripciones completado=False y modulos_completados>0 (metricas_empresa)',
         'north_star': False,
     },
     'nps': {

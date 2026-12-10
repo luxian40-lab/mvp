@@ -9,6 +9,8 @@ from django.utils import timezone
 
 from core.models import ProgresoEstudiante, SolicitudSoporte
 from core.certificados.models_certificados import Certificado
+from portal.analitica_universo import ids_estudiantes_analitica
+from portal.uso_plataforma import _ids_en_curso
 
 
 def _mes_rango(offset_meses: int = 0):
@@ -37,17 +39,19 @@ def _delta_pct(actual: int, anterior: int) -> int | None:
 
 def resumen_dashboard_rapido(org) -> dict:
     """
-    KPIs mínimos del home del portal (solo aggregates SQL).
+    KPIs mínimos del home del portal.
 
+    Inscritos, finalizados y no iniciados siguen siendo filas de inscripción.
+    En curso cuenta personas, el mismo criterio que uso de plataforma.
     No usa calcular_metricas_empresa: esa función sigue intacta para
-    /portal/metricas/ y analytics. Aquí solo lo que pinta el dashboard.
+    /portal/metricas/ y analytics.
     """
     progreso_q = ProgresoEstudiante.objects.filter(
         estudiante__cliente_id=org.pk,
     ).annotate(n_mods=Count('modulos_completados', distinct=True))
     total_inscritos = progreso_q.count()
     finalizados = progreso_q.filter(completado=True).count()
-    en_curso = progreso_q.filter(completado=False, n_mods__gt=0).count()
+    en_curso = len(_ids_en_curso(ids_estudiantes_analitica(org), org))
     no_iniciados = progreso_q.filter(completado=False, n_mods=0).count()
     return {
         'total_inscritos': total_inscritos,
