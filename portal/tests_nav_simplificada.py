@@ -65,7 +65,7 @@ class PortalNavSimplificadaTests(TestCase):
         self.assertIn('/portal/certificados/', uso)
         self.assertIn('/portal/analitica/personas/?segmento=inicio', uso)
         self.assertIn('/portal/analitica/personas/?segmento=no_inicio', uso)
-        self.assertIn('Ver ranking completo', hab)
+        self.assertIn('Ranking completo', hab)
         pie = hab.split('También:', 1)[1]
         self.assertLess(pie.find('/portal/certificados/'), pie.find('/portal/gamificacion/'))
         self.assertIn('id="analitica-sub"', html)

@@ -48,8 +48,10 @@ def ranking_portal(org, curso_id=None, limite=15):
         perfiles = (
             PerfilGamificacion.objects.filter(estudiante__cliente=org, estudiante__activo=True)
             .select_related('estudiante')
-            .order_by('-puntos_totales', 'estudiante__nombre')[:limite]
+            .order_by('-puntos_totales', 'estudiante__nombre')
         )
+        if limite is not None:
+            perfiles = perfiles[:limite]
         for i, perfil in enumerate(perfiles, start=1):
             ranking.append({
                 'posicion': i,

@@ -82,7 +82,7 @@ def portal_analitica(request):
         'cursos_segundo': metricas['segundo_curso'],
         'cursos_destacados': metricas['destacados'],
         'cursos_nota': metricas['nota_cierre'],
-        'ranking': ranking_portal(org),
+        'ranking': ranking_portal(org, limite=None),
         'ce_data': ce_data,
         'impacto': impacto,
         'uso_ia': uso_ia,

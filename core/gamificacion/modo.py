@@ -114,7 +114,7 @@ def resumen_calificaciones_estudiante(estudiante, curso_id: int | None = None) -
     }
 
 
-def ranking_calificaciones_cliente(cliente, curso_id: int | None = None, limite: int = 100) -> list[dict]:
+def ranking_calificaciones_cliente(cliente, curso_id: int | None = None, limite: int | None = 100) -> list[dict]:
     """
     Ranking por promedio ponderado de notas (mayor nota = mejor posición).
     Cada fila: estudiante_id, nombre, promedio, cantidad_evaluaciones, suma_ponderada.
@@ -138,8 +138,10 @@ def ranking_calificaciones_cliente(cliente, curso_id: int | None = None, limite:
             cantidad=Count('id'),
         )
         .filter(suma_pesos__gt=0)
-        .order_by('-suma_ponderada', '-cantidad', 'estudiante__nombre')[:limite]
+        .order_by('-suma_ponderada', '-cantidad', 'estudiante__nombre')
     )
+    if limite is not None:
+        filas = filas[:limite]
 
     ranking = []
     for pos, row in enumerate(filas, start=1):

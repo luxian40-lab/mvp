@@ -92,3 +92,31 @@ class UsoIaPorPersonaTests(TestCase):
         hab = html.split('id="ana-habilidades"', 1)[1]
         self.assertIn(f'/portal/estudiantes/{ana.id}/', hab)
         self.assertIn('Ana Rank', hab)
+
+    def test_habilidades_no_corta_el_ranking_en_quince(self):
+        from core.gamificacion import PerfilGamificacion
+
+        org = _org('RankLargo')
+        org.usar_gamificacion = True
+        org.modo_gamificacion = 'puntos'
+        org.save(update_fields=['usar_gamificacion', 'modo_gamificacion'])
+        nombres = []
+        for i in range(16):
+            est = Estudiante.objects.create(
+                nombre=f'Persona {i:02d}',
+                cedula=f'41{i:04d}',
+                telefono=f'57300141{i:04d}',
+                cliente=org,
+                activo=True,
+            )
+            perfil, _ = PerfilGamificacion.objects.get_or_create(estudiante=est)
+            PerfilGamificacion.objects.filter(pk=perfil.pk).update(puntos_totales=100 - i)
+            nombres.append(est.nombre)
+        user = User.objects.create_user('rank_largo', 'rl@t.com', 'pass')
+        PortalUsuario.objects.create(user=user, organizacion=org, rol='admin')
+        http = Client()
+        http.post('/portal/login/', {'username': 'rank_largo', 'password': 'pass'})
+        html = http.get('/portal/analitica/?s=habilidades').content.decode()
+        hab = html.split('id="ana-habilidades"', 1)[1].split('id="ana-retencion"', 1)[0]
+        for nombre in nombres:
+            self.assertIn(nombre, hab)

@@ -472,7 +472,7 @@
 
     <section id="ana-habilidades" aria-labelledby="ana-hab-title" {% if seccion != 'habilidades' %}hidden{% endif %}>
         <h2 id="ana-hab-title">Desarrollo de habilidades</h2>
-        <p class="ana-section__lead muted">Ranking de puntos o calificación; riesgo de abandono en Retención. <a href="{% url 'portal_gamificacion' %}">Ver ranking completo</a></p>
+        <p class="ana-section__lead muted">Ranking completo de puntos o calificación. El riesgo de abandono está en Retención.</p>
         {% if ranking.activa and ranking.ranking %}
         <div class="panel" style="padding: 8px 12px;">
             <table class="ana-rank">
@@ -488,7 +488,7 @@
                     {% for fila in ranking.ranking %}
                     <tr>
                         <td>{{ fila.posicion }}</td>
-                        <td>{{ fila.nombre }}</td>
+                        <td><a href="{% url 'portal_estudiante_detalle' fila.estudiante_id %}">{{ fila.nombre }}</a></td>
                         <td>{{ fila.valor }}</td>
                         <td>{{ fila.detalle }}</td>
                     </tr>
