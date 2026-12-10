@@ -43,19 +43,29 @@ def q_excluye_telefonos_prueba(campo: str = 'telefono') -> Q:
     return ~excluir if excluir else Q()
 
 
-def estudiantes_analitica(org) -> QuerySet:
-    """Activos de la org para cajas de Uso / cursos: sin hooks; flow si ya hay cohorte."""
+def estudiantes_analitica(org, grupo_id: int | None = None) -> QuerySet:
+    """Activos de la org para cajas de Uso / cursos: sin hooks; flow si ya hay cohorte.
+
+    Con grupo_id, solo miembros de un grupo activo de esa org. Un grupo ajeno
+    deja el universo vacío.
+    """
     qs = Estudiante.objects.filter(cliente=org, activo=True).filter(
         q_excluye_telefonos_prueba('telefono'),
     )
     con_flow = qs.filter(wa_optin_origen='flow_registro')
     if con_flow.exists():
-        return con_flow
-    return qs
+        qs = con_flow
+    if grupo_id is None:
+        return qs
+    from core.analitica.models_extras import GrupoEstudiantes
+
+    if not GrupoEstudiantes.objects.filter(pk=grupo_id, cliente_id=org.pk, activo=True).exists():
+        return qs.none()
+    return qs.filter(grupos__id=grupo_id).distinct()
 
 
-def ids_estudiantes_analitica(org) -> set[int]:
-    return set(estudiantes_analitica(org).values_list('id', flat=True))
+def ids_estudiantes_analitica(org, grupo_id: int | None = None) -> set[int]:
+    return set(estudiantes_analitica(org, grupo_id).values_list('id', flat=True))
 
 
 def filtrar_estudiante_fk(qs: QuerySet, org, *, prefijo: str = 'estudiante') -> QuerySet:

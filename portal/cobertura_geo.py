@@ -15,11 +15,12 @@ from .geo_catalogo import (
 )
 
 
-def estudiantes_cobertura_queryset(org, curso_id: int | None = None):
+def estudiantes_cobertura_queryset(org, curso_id: int | None = None, grupo_id: int | None = None):
     """
     org=None: todos los estudiantes activos (mapa global admin).
     curso_id: un curso concreto.
     None + org: participantes inscritos en al menos un curso activo del cliente.
+    grupo_id solo aplica con org; un grupo ajeno o inactivo deja el queryset vacío.
     """
     if org is None:
         return Estudiante.objects.filter(activo=True)
@@ -38,6 +39,12 @@ def estudiantes_cobertura_queryset(org, curso_id: int | None = None):
         qs = qs.filter(
             id__in=ProgresoEstudiante.objects.filter(estudiante__cliente=org).values('estudiante_id'),
         ).distinct()
+    if grupo_id:
+        from core.analitica.models_extras import GrupoEstudiantes
+
+        if not GrupoEstudiantes.objects.filter(pk=grupo_id, cliente=org, activo=True).exists():
+            return qs.none()
+        qs = qs.filter(grupos__id=grupo_id).distinct()
     return qs
 
 
@@ -119,12 +126,13 @@ def resumen_cobertura_geografica(
     *,
     include_por_curso: bool = True,
     include_puntos: bool = True,
+    grupo_id: int | None = None,
 ) -> dict[str, Any]:
     """Resumen territorial + mapa municipal (coroplético por municipio).
 
     Con org=None agrega todos los estudiantes activos (sin filtrar por cliente).
     """
-    qs = estudiantes_cobertura_queryset(org, curso_id)
+    qs = estudiantes_cobertura_queryset(org, curso_id, grupo_id)
     est_ids = list(qs.values_list('id', flat=True))
     cursos_est = (
         _cursos_por_estudiante(org, est_ids) if org is not None and not curso_id else {}
@@ -219,7 +227,7 @@ def resumen_cobertura_geografica(
     else:
         cursos_activos = Curso.objects.filter(cliente=org, activo=True).count()
         por_curso = (
-            resumen_por_curso(org) if include_por_curso and cursos_activos >= 1 else []
+            resumen_por_curso(org) if include_por_curso and not grupo_id and cursos_activos >= 1 else []
         )
         filtro = 'curso' if curso_id else 'todos_cursos'
 

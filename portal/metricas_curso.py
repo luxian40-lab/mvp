@@ -115,9 +115,9 @@ def _con_semaforos(datos: dict) -> dict:
     return datos
 
 
-def metricas_cursos(org) -> dict:
+def metricas_cursos(org, grupo_id: int | None = None) -> dict:
     """Totales, una fila por curso y los cursos agrupados por línea de WhatsApp."""
-    ids_universo = ids_estudiantes_analitica(org)
+    ids_universo = ids_estudiantes_analitica(org, grupo_id)
     progresos = list(
         ProgresoEstudiante.objects.filter(
             estudiante_id__in=ids_universo,
@@ -196,7 +196,11 @@ def metricas_cursos(org) -> dict:
         fila[3] += modulo_alcanzado
         fila[4] += avance_pct
 
-    nps_por_curso = _nps_por_curso(org.pk, [curso.id for curso in cursos])
+    nps_por_curso = _nps_por_curso(
+        org.pk,
+        [curso.id for curso in cursos],
+        ids_universo if grupo_id else None,
+    )
     por_curso = []
     for curso in cursos:
         datos = _fila(*acumulado[curso.id])
@@ -258,16 +262,19 @@ def metricas_cursos(org) -> dict:
     }
 
 
-def _nps_por_curso(cliente_id: int, curso_ids: list[int]) -> dict[int, dict]:
+def _nps_por_curso(cliente_id: int, curso_ids: list[int], estudiante_ids: set | None = None) -> dict[int, dict]:
     """NPS de la nota de cierre, una fila por curso."""
     from core.models import NotaCierreCurso
 
     if not curso_ids:
         return {}
+    if estudiante_ids is not None and not estudiante_ids:
+        return {}
     filas = (
         NotaCierreCurso.objects.filter(
             estudiante__cliente_id=cliente_id,
             curso_id__in=curso_ids,
+            **({} if estudiante_ids is None else {'estudiante_id__in': estudiante_ids}),
         )
         .values('curso_id')
         .annotate(

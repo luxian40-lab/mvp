@@ -4,28 +4,46 @@
   <form method="get" class="ops-ana__bar">
     <input type="hidden" name="tab" value="portfolio">
     <div>
-      <label for="ops-cliente">Organización</label>
-      <select id="ops-cliente" name="cliente">
+      <label for="ops-cliente">Cliente</label>
+      <select id="ops-cliente" name="cliente" onchange="var g=this.form.grupo; if(g){g.value='';} this.form.submit();">
         <option value="">Todos (portfolio)</option>
         {% for c in clientes %}
         <option value="{{ c.id }}" {% if c.id == cliente_filtro %}selected{% endif %}>{{ c.nombre }}</option>
         {% endfor %}
       </select>
     </div>
-    {% component "unfold/components/button.html" with submit=1 variant="primary" %}
-      Aplicar
+    <div>
+      <label for="ops-grupo">Grupo</label>
+      <select id="ops-grupo" name="grupo" {% if not cliente_filtro %}disabled{% endif %}>
+        {% if not cliente_filtro %}
+        <option value="">Primero elige un cliente</option>
+        {% else %}
+        <option value="">Toda la organización</option>
+        {% for g in grupos %}
+        <option value="{{ g.id }}" {% if grupo_filtro == g.id %}selected{% endif %}>{{ g.nombre }}</option>
+        {% endfor %}
+        {% endif %}
+      </select>
+    </div>
+    {% component "unfold/components/button.html" with name="cargar" value="1" submit=1 variant="primary" %}
+      Cargar
     {% endcomponent %}
   </form>
 
   <p class="ops-ana__exports">
     <a class="ops-ana__export"
-       href="?tab=portfolio&amp;exportar=excel{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}">Descargar Excel</a>
+       href="?tab=portfolio&amp;exportar=excel{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}{% if ops_cargar %}&amp;cargar=1{% endif %}{% if grupo_filtro %}&amp;grupo={{ grupo_filtro }}{% endif %}">Descargar Excel</a>
     <a class="ops-ana__export"
-       href="?tab=portfolio&amp;exportar=pdf{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}">Descargar PDF</a>
+       href="?tab=portfolio&amp;exportar=pdf{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}{% if ops_cargar %}&amp;cargar=1{% endif %}{% if grupo_filtro %}&amp;grupo={{ grupo_filtro }}{% endif %}">Descargar PDF</a>
   </p>
 
   {% if ops_glance %}
   {% include "admin/partials/analitica_ops_glance.html" %}
+  {% elif cliente_filtro %}
+  <article class="ops-caja">
+    <h3>Este cliente</h3>
+    <p>Elige un grupo, o toda la organización, y pulsa Cargar.</p>
+  </article>
   {% else %}
   {% include "admin/partials/analitica_ops_portfolio.html" %}
   {% endif %}

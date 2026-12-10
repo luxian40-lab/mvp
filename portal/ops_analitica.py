@@ -15,6 +15,7 @@ from core.analitica.nps_cierre import nps_nota_cierre
 from core.analitica.ops_contrato import METRICAS_OPS, claves_glance
 from core.models import Cliente, ProgresoEstudiante, WhatsappLog
 from portal.analitica_universo import ids_estudiantes_analitica
+from portal.cobertura_geo import resumen_cobertura_geografica
 from portal.metricas_curso import metricas_cursos
 from portal.uso_plataforma import uso_plataforma
 
@@ -115,9 +116,9 @@ def _portfolio_tabla(filas: list[dict], labels: dict[str, str]) -> dict:
     return {'headers': headers, 'rows': rows}
 
 
-def activos_7d(org) -> int:
+def activos_7d(org, grupo_id: int | None = None) -> int:
     """North Star: avance o mensaje INCOMING en 7 días (universo analitica)."""
-    ids = ids_estudiantes_analitica(org)
+    ids = ids_estudiantes_analitica(org, grupo_id)
     if not ids:
         return 0
     ahora = timezone.now()
@@ -139,17 +140,20 @@ def activos_7d(org) -> int:
     return len(avance | escritos)
 
 
-def glance_cliente(org) -> dict:
+def glance_cliente(org, grupo_id: int | None = None) -> dict:
     """Capa 2: 5 KPIs + serie activos + link a Centro de Éxito."""
-    uso = uso_plataforma(org)
-    cursos = metricas_cursos(org)
+    uso = uso_plataforma(org, grupo_id=grupo_id)
+    cursos = metricas_cursos(org, grupo_id=grupo_id)
     total = cursos['total']
-    nps = nps_nota_cierre(cliente_id=org.pk)
-    a7 = activos_7d(org)
+    ids = ids_estudiantes_analitica(org, grupo_id) if grupo_id else None
+    nps = nps_nota_cierre(cliente_id=org.pk, estudiante_ids=ids)
+    a7 = activos_7d(org, grupo_id=grupo_id)
     inicio = total.get('inicio_pct')
     culminacion = total.get('culminacion_iniciados_pct')
     abandono = uso.get('abandono_2s_pct')
     nps_val = nps.get('nps')
+    registrados = int(total.get('registrados') or uso.get('registrados') or 0)
+    iniciaron_reg = int(total.get('iniciaron_reg') or 0)
     kpis = {
         'activos_7d': a7,
         'inicio_pct': inicio,
@@ -157,7 +161,12 @@ def glance_cliente(org) -> dict:
         'abandono_2s_pct': abandono,
         'nps': nps_val,
         'nps_n': nps.get('n') or 0,
-        'registrados': uso.get('registrados') or 0,
+        'registrados': registrados,
+        'iniciaron_reg': iniciaron_reg,
+        'iniciaron': int(total.get('iniciaron') or 0),
+        'terminaron': int(total.get('terminaron') or 0),
+        'abandono_2s_n': int(uso.get('abandono_2s_n') or 0),
+        'abandono_2s_base': int(uso.get('abandono_2s_base') or 0),
         'en_curso': uso.get('en_curso') or 0,
         'certificados': uso.get('certificados') or 0,
     }
@@ -167,6 +176,21 @@ def glance_cliente(org) -> dict:
         'values': [b.get('valor', 0) for b in serie],
     }
     chart_data, chart_options = _serie_chart_unfold(serie_chart)
+    cob = resumen_cobertura_geografica(
+        org, None, include_por_curso=False, include_puntos=False, grupo_id=grupo_id,
+    )
+    cobertura = {
+        'total_estudiantes': cob['total_estudiantes'],
+        'departamentos_distintos': cob['departamentos_distintos'],
+        'municipios_distintos': cob['municipios_distintos'],
+        'con_municipio_mapeado': cob['con_municipio_mapeado'],
+        'top_municipios': cob['top_municipios'],
+        'marcadores_municipio': cob['marcadores_municipio'],
+        'por_departamento': [
+            {'departamento': d['departamento'], 'cantidad': d['cantidad']}
+            for d in cob['por_departamento'][:8]
+        ],
+    }
     return {
         'org': org,
         'org_id': org.pk,
@@ -180,6 +204,8 @@ def glance_cliente(org) -> dict:
         'chart_options': chart_options,
         'semaforo': _semaforo(inicio, culminacion, abandono, nps_val),
         'ce_url': f'/admin/dashboard/?tab=retencion&cliente={org.pk}',
+        'cursos_lineas': cursos.get('lineas') or [],
+        'cobertura': cobertura,
     }
 
 

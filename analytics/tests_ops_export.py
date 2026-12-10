@@ -43,7 +43,7 @@ class OpsExportTests(TestCase):
         self.assertTrue(resp.content.startswith(b'%PDF'))
 
     def test_glance_excel_y_pdf(self):
-        base = reverse('dashboard_unificado') + f'?tab=portfolio&cliente={self.org.pk}'
+        base = reverse('dashboard_unificado') + f'?tab=portfolio&cliente={self.org.pk}&cargar=1'
         excel = self.client.get(base + '&exportar=excel')
         self.assertEqual(excel.status_code, 200)
         self.assertIn('eki_ops_glance_', excel['Content-Disposition'])

@@ -3,6 +3,7 @@ from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from io import StringIO
 
+from core.analitica.models_extras import GrupoEstudiantes
 from core.models import Cliente, Curso, Estudiante, ProgresoEstudiante
 from portal.cobertura_geo import resumen_cobertura_geografica
 from portal.geo_catalogo import (
@@ -93,6 +94,31 @@ class CoberturaGeoTests(TestCase):
         data = resumen_cobertura_geografica(org)
         self.assertEqual(data['total_estudiantes'], 1)
         self.assertIn('Vereda El Carmen', [m['municipio'] for m in data['top_municipios']])
+
+    def test_resumen_filtra_por_grupo(self):
+        org = Cliente.objects.create(
+            nombre='Geo Grupo',
+            contacto_principal='A',
+            email='geogrupo@test.com',
+            telefono='573001111115',
+            activo=True,
+            fecha_fin_suscripcion='2099-12-31',
+        )
+        curso = Curso.objects.create(cliente=org, nombre='Curso Grupo', activo=True)
+        ana = Estudiante.objects.create(
+            cliente=org, nombre='Ana', cedula='111116', telefono='573001111116', activo=True,
+        )
+        bea = Estudiante.objects.create(
+            cliente=org, nombre='Bea', cedula='111117', telefono='573001111117', activo=True,
+        )
+        ProgresoEstudiante.objects.create(estudiante=ana, curso=curso)
+        ProgresoEstudiante.objects.create(estudiante=bea, curso=curso)
+        norte = GrupoEstudiantes.objects.create(nombre='Norte', cliente=org, activo=True)
+        sur = GrupoEstudiantes.objects.create(nombre='Sur', cliente=org, activo=True)
+        norte.estudiantes.add(ana)
+        sur.estudiantes.add(bea)
+        data = resumen_cobertura_geografica(org, grupo_id=norte.pk)
+        self.assertEqual(data['total_estudiantes'], 1)
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)

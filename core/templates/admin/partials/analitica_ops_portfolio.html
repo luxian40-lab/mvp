@@ -1,14 +1,17 @@
-{# Pantalla A — Portfolio. docs/PLAN_ANALITICA_OPS_EKI.md #}
+{# Pantalla A — Portfolio. Mismo ritmo que Analítica del portal. #}
 {% load unfold %}
 {% if ops_portfolio %}
-<p class="ops-ana__kicker">Portfolio</p>
-<h2 id="ops-ana-title" class="sr-only">Clientes</h2>
-{% component "unfold/components/card.html" with title="Clientes / Portfolio" %}
-  <p class="ops-ana__sub ops-ana__sub--in-card">Ordenados por {{ ops_portfolio.north_star }} (North Star). Clic en la org para el glance.</p>
-  {% if ops_portfolio.filas %}
-    {% component "unfold/components/table.html" with table=ops_portfolio.portfolio_tabla card_included=1 %}{% endcomponent %}
-  {% else %}
-    <p class="ops-ana__empty">No hay organizaciones activas.</p>
-  {% endif %}
-{% endcomponent %}
+<div class="ops-ana__head">
+  <div>
+    <h2 id="ops-ana-title" class="ops-ana__title">Clientes</h2>
+    <p class="ops-ana__sub">Ordenados por {{ ops_portfolio.north_star }}. Elige un nombre y después un grupo.</p>
+  </div>
+</div>
+{% if ops_portfolio.filas %}
+<div class="ops-tabla">
+  {% component "unfold/components/table.html" with table=ops_portfolio.portfolio_tabla %}{% endcomponent %}
+</div>
+{% else %}
+<p class="ops-ana__empty">No hay organizaciones activas.</p>
+{% endif %}
 {% endif %}

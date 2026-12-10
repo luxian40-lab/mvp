@@ -97,7 +97,7 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('Portfolio', html)
         self.assertIn('ops-ana', html)
         self.assertIn('eki_analitica.css', html)
-        self.assertIn('v=20261201f', html)
+        self.assertIn('v=20261209d', html)
         self.assertIn('exportar=excel', html)
         self.assertIn('exportar=pdf', html)
         self.assertIn('--eki-card: var(--eki-box-bg', html)
@@ -148,21 +148,26 @@ class LegacyDashboardRedirectTests(TestCase):
             activo=True,
         )
         resp = self.client.get(
-            reverse('dashboard_unificado') + f'?tab=portfolio&cliente={org.pk}'
+            reverse('dashboard_unificado') + f'?tab=portfolio&cliente={org.pk}&cargar=1'
         )
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.context['tab_actual'], 'portfolio')
         self.assertIsNotNone(resp.context.get('ops_glance'))
         self.assertIsNone(resp.context.get('ops_portfolio'))
         html = resp.content.decode()
-        self.assertIn('Glance', html)
+        self.assertIn('Toda la organización', html)
+        self.assertIn('ops-caja', html)
+        self.assertIn('Avance o mensaje en los últimos 7 días.', html)
         ctx = resp.context.get('ops_glance')
         self.assertIn('chart_data', ctx)
         self.assertIn('chart_options', ctx)
         if ctx['serie_chart']['labels']:
             self.assertTrue(ctx['chart_data'])
             self.assertIn('Activos por mes', html)
-        self.assertIn('Portfolio (todos)', html)
+        self.assertIn('Todos los clientes', html)
+        self.assertIn('Culminación sobre iniciadores', html)
+        self.assertIn('cursos_lineas', ctx)
+        self.assertIn('Todavía no hay cursos con inscritos.', html)
         self.assertIn('Centro de Éxito', html)
         self.assertIn(f'?tab=learning&amp;cliente={org.pk}', html)
         ce_url = ctx['ce_url']
@@ -170,6 +175,63 @@ class LegacyDashboardRedirectTests(TestCase):
             ce_url in html or ce_url.replace('&', '&amp;') in html,
             msg='enlace a Centro de Éxito (retención)',
         )
+        self.assertIn('cobertura', ctx)
+        self.assertIn('Cobertura', html)
+        self.assertIn('Top municipios', html)
+
+    def test_cliente_muestra_sus_grupos_y_cargar_los_acota(self):
+        from core.analitica.models_extras import GrupoEstudiantes
+        from core.models import Cliente, Estudiante
+
+        org = Cliente.objects.create(
+            nombre='CargaOrg',
+            contacto_principal='C',
+            email='carga@test.com',
+            telefono='573009990501',
+            activo=True,
+        )
+        otra = Cliente.objects.create(
+            nombre='OtraCarga',
+            contacto_principal='O',
+            email='otracarga@test.com',
+            telefono='573009990502',
+            activo=True,
+        )
+        norte = GrupoEstudiantes.objects.create(nombre='Norte', cliente=org, activo=True)
+        GrupoEstudiantes.objects.create(nombre='Ajeno', cliente=otra, activo=True)
+        dentro = Estudiante.objects.create(
+            nombre='Dentro', cedula='501001', telefono='573001110501', cliente=org, activo=True,
+        )
+        Estudiante.objects.create(
+            nombre='Fuera', cedula='501002', telefono='573001110502', cliente=org, activo=True,
+        )
+        dentro.grupos.add(norte)
+
+        espera = self.client.get(reverse('dashboard_unificado') + f'?tab=portfolio&cliente={org.pk}')
+        self.assertIsNone(espera.context.get('ops_glance'))
+        self.assertIsNone(espera.context.get('ops_portfolio'))
+        html = espera.content.decode()
+        self.assertIn('Norte', html)
+        self.assertNotIn('Ajeno', html)
+        self.assertIn('pulsa Cargar', html)
+
+        toda = self.client.get(
+            reverse('dashboard_unificado') + f'?tab=portfolio&cliente={org.pk}&cargar=1'
+        )
+        self.assertEqual(toda.context['ops_glance']['kpis']['registrados'], 2)
+
+        uno = self.client.get(
+            reverse('dashboard_unificado') + f'?tab=portfolio&cliente={org.pk}&grupo={norte.pk}&cargar=1'
+        )
+        self.assertEqual(uno.context['ops_glance']['kpis']['registrados'], 1)
+        self.assertIn('Grupo Norte', uno.content.decode())
+
+        ajeno = self.client.get(
+            reverse('dashboard_unificado')
+            + f'?tab=portfolio&cliente={org.pk}&grupo={GrupoEstudiantes.objects.get(nombre="Ajeno").pk}&cargar=1'
+        )
+        self.assertIsNone(ajeno.context['grupo_filtro'])
+        self.assertEqual(ajeno.context['ops_glance']['kpis']['registrados'], 2)
 
     def test_dashboard_tab_learning_y_retencion_exploracion(self):
         resp_learning = self.client.get(reverse('dashboard_unificado') + '?tab=learning')
