@@ -120,6 +120,11 @@ def diagnosticar_imagen_cultivo(media_url: str, media_type: str, cliente=None) -
             "y le oriento con la información oficial disponible."
         )
 
+    from core.agentes.presupuesto_llm import debe_degradar
+
+    if debe_degradar():
+        return "Recibí su foto. El análisis visual no está disponible en este momento."
+
     api_key = getattr(settings, 'OPENAI_API_KEY', '')
     if not api_key:
         return "Recibí su foto. El análisis visual no está disponible en este momento."

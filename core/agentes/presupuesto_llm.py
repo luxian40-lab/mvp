@@ -92,12 +92,8 @@ def nivel(cliente_id=None) -> str:
 
 
 def debe_degradar(cliente_id=None) -> bool:
-    estado = nivel(cliente_id)
-    if estado == 'agotado':
-        return True
-    if estado == 'redis_caido':
-        return bool(getattr(settings, 'LLM_DEGRADAR_SIN_REDIS', True))
-    return False
+    """Agotado o Redis caído: no hay llamada de pago. Sin ajuste que lo reabra."""
+    return nivel(cliente_id) in ('agotado', 'redis_caido')
 
 
 def modelo_segun_presupuesto(modelo: str, cliente_id=None) -> str:

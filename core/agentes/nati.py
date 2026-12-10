@@ -441,8 +441,9 @@ def buscar_en_web_colombia(query: str, max_fuentes: int = 3, cliente=None, *, am
         return ""
 
     from core.agentes.eki_ia_kill_switch import eki_ia_llm_kill_activo
+    from core.agentes.presupuesto_llm import debe_degradar
 
-    if eki_ia_llm_kill_activo(cliente=cliente):
+    if eki_ia_llm_kill_activo(cliente=cliente) or debe_degradar():
         return ""
 
     api_key = (getattr(settings, "OPENAI_API_KEY", None) or "").strip()

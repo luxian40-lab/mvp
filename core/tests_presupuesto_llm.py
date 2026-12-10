@@ -66,6 +66,17 @@ class PresupuestoLlmTests(TestCase):
         with patch('core.agentes.presupuesto_llm._cliente', side_effect=ConnectionError('redis')):
             self.assertTrue(debe_degradar())
 
+    @override_settings(LLM_DEGRADAR_SIN_REDIS=False, OPENAI_API_KEY='sk-test')
+    def test_redis_caido_degrada_aunque_el_ajuste_diga_que_no(self):
+        """El fallo abierto no se reabre con un ajuste. El caller no llama al proveedor."""
+        with patch('core.agentes.presupuesto_llm._cliente', side_effect=ConnectionError('redis')):
+            self.assertTrue(debe_degradar())
+            with patch('openai.OpenAI') as openai:
+                texto = responder_agente_sandbox('coach', 'estoy estancado como lider')
+            openai.assert_not_called()
+        self.assertTrue(texto)
+        self.assertEqual(detect_intent('listo'), 'continuar_leccion')
+
     @override_settings(OPENAI_API_KEY='sk-test')
     def test_redis_caido_no_invoca_al_proveedor(self):
         with patch('core.agentes.presupuesto_llm._cliente', side_effect=ConnectionError('redis')):
