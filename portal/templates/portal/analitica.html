@@ -367,10 +367,10 @@
                     <p>Volvieron tras &gt;30 d sin actividad{% if uso.retorno_pct is not None %}: {{ uso.retorno_n }} de {{ uso.retorno_base }}{% endif %}.</p>
                     <a class="ana-box__more" href="{% url 'portal_analitica_personas' %}?segmento=retorno">Ver más</a>
                 </article>
-                <article class="ana-box" title="Registrados que este mes avanzaron o escribieron, sobre el total de registrados.">
+                <article class="ana-box" title="Registrados que alguna vez avanzaron, escribieron o hablaron con un agente de IA. No es el mes en curso.">
                     <h3>Uso del producto</h3>
                     <p class="metric-number">{% if uso.uso_pct is None %}Sin dato{% else %}{{ uso.uso_pct|stringformat:".1f" }}%{% endif %}</p>
-                    <p>Registrados activos este mes{% if uso.uso_pct is not None %}: {{ uso.uso_n }} de {{ uso.registrados }}{% endif %}.</p>
+                    <p>Alguna vez, plataforma o agentes{% if uso.uso_pct is not None %}: {{ uso.uso_n }} de {{ uso.registrados }}. Plataforma {{ uso.uso_plataforma_n }} · agentes {{ uso.uso_agentes_n }}{% endif %}.</p>
                     <a class="ana-box__more" href="{% url 'portal_analitica_personas' %}?segmento=uso">Ver más</a>
                 </article>
                 <article class="ana-box" title="Porcentaje de registrados que interactuaron con un agente de asesoría o Nat. Solo cuenta mensajes con agente.">

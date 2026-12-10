@@ -20,6 +20,7 @@ from portal.uso_plataforma import (
     _ids_en_curso,
     _meses_atras,
     _rango_mes,
+    ids_uso_producto,
 )
 
 POR_PAGINA = 50
@@ -69,9 +70,9 @@ SEGMENTOS = {
         'definicion': 'Ya tenían actividad hace más de 30 días y volvieron en los últimos 30.',
     },
     'uso': {
-        'titulo': 'Quienes usaron el producto este mes',
+        'titulo': 'Quienes usaron el producto',
         'caja': 'Uso del producto',
-        'definicion': 'Registrados que este mes avanzaron o escribieron.',
+        'definicion': 'Alguna vez avanzaron, escribieron o hablaron con un agente de IA.',
     },
 }
 
@@ -155,8 +156,7 @@ def ids_segmento_caja(org, segmento: str, universo: set[int] | None = None) -> s
         recientes = _ids_actividad(org, hace_30, ahora + timedelta(seconds=1), universo)
         return cohorte & recientes
     if segmento == 'uso':
-        inicio, fin = _mes_actual()
-        return _ids_actividad(org, inicio, fin, universo)
+        return ids_uso_producto(org, universo)['usaron']
     return set()
 
 
@@ -226,8 +226,7 @@ def _ids_recorte(org, segmento, universo, *, curso_id, desde, hasta) -> set[int]
         recientes = _ids_actividad(org, hace_30, ahora + timedelta(seconds=1), inscritos)
         return cohorte & recientes
     if segmento == 'uso':
-        inicio, fin = _mes_actual()
-        return _ids_actividad(org, inicio, fin, inscritos)
+        return ids_uso_producto(org, inscritos)['usaron']
     return set()
 
 

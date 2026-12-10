@@ -128,12 +128,32 @@ class UsoPlataformaTests(TestCase):
         self.assertEqual(data['retorno_pct'], 50.0)
         self.assertEqual(data['retorno_n'], 1)
         self.assertEqual(data['retorno_base'], 2)
-        self.assertEqual(data['uso_pct'], 60.0)
+        # Ana, Beto, Caro y Eva avanzaron alguna vez. Dani no. No es «este mes».
+        self.assertEqual(data['uso_n'], 4)
+        self.assertEqual(data['uso_plataforma_n'], 4)
+        self.assertEqual(data['uso_agentes_n'], 0)
+        self.assertEqual(data['uso_pct'], 80.0)
         self.assertEqual(len(data['serie_activos']), 6)
         self.assertEqual(data['serie_abandonos'][-1]['valor'], 1)
         self.assertEqual(data['serie_activos'][-1]['valor'], 3)
         self.assertNotIn('respuesta', data)
         self.assertNotIn('finalizacion_pct', data)
+
+    def test_uso_historico_incluye_agente_antiguo(self):
+        viejo = WhatsappLog.objects.create(
+            telefono=self.dani.telefono,
+            mensaje='hola nat',
+            tipo='INCOMING',
+            estudiante=self.dani,
+            agente_usado='BOT_COMERCIAL',
+        )
+        WhatsappLog.objects.filter(pk=viejo.pk).update(
+            fecha=timezone.now() - timedelta(days=200),
+        )
+        data = uso_plataforma(self.org)
+        self.assertEqual(data['uso_agentes_n'], 1)
+        self.assertEqual(data['uso_n'], 5)
+        self.assertEqual(data['uso_pct'], 100.0)
 
     def test_sin_registrados_no_inventa_porcentaje(self):
         vacia = Cliente.objects.create(

@@ -65,6 +65,59 @@ def _ids_con_avance(org, ids_universo: set[int]):
     )
 
 
+def _telefonos_universo(ids_universo: set[int]) -> dict[str, int]:
+    if not ids_universo:
+        return {}
+    from core.models import Estudiante
+
+    return {
+        tel: eid
+        for eid, tel in Estudiante.objects.filter(id__in=ids_universo).values_list('id', 'telefono')
+        if tel
+    }
+
+
+def _ids_incoming(ids_universo: set[int], *, solo_agentes: bool = False) -> set[int]:
+    """Mensajes entrantes de esas personas, en cualquier fecha."""
+    if not ids_universo:
+        return set()
+    tels = _telefonos_universo(ids_universo)
+    qs = WhatsappLog.objects.filter(tipo='INCOMING')
+    if solo_agentes:
+        qs = qs.filter(
+            Q(agente_usado__startswith='sandbox_') | Q(agente_usado='BOT_COMERCIAL'),
+        )
+    qs = qs.filter(Q(estudiante_id__in=ids_universo) | Q(telefono__in=list(tels)))
+    out: set[int] = set()
+    for eid, tel in qs.values_list('estudiante_id', 'telefono'):
+        if eid in ids_universo:
+            out.add(eid)
+        elif tel in tels:
+            out.add(tels[tel])
+    return out
+
+
+def ids_uso_producto(org, ids_universo: set[int]) -> dict[str, set[int]]:
+    """Histórico: alguna vez avanzaron o escribieron, y alguna vez hablaron con un agente."""
+    if not ids_universo:
+        vacio: set[int] = set()
+        return {'plataforma': vacio, 'agentes': vacio, 'usaron': vacio}
+    avance = set(
+        ProgresoEstudiante.objects.filter(
+            estudiante_id__in=ids_universo,
+            fecha_ultimo_avance__isnull=False,
+        ).values_list('estudiante_id', flat=True)
+    )
+    escritos = _ids_incoming(ids_universo)
+    plataforma = avance | escritos
+    agentes = _ids_incoming(ids_universo, solo_agentes=True)
+    return {
+        'plataforma': plataforma,
+        'agentes': agentes,
+        'usaron': plataforma | agentes,
+    }
+
+
 def _ids_actividad(org, inicio, fin, ids_universo: set[int]):
     if not ids_universo:
         return set()
@@ -161,7 +214,8 @@ def uso_plataforma(org) -> dict:
     recientes = _ids_actividad(org, hace_30, ahora + timedelta(seconds=1), ids_universo)
     volvieron = len(cohorte & recientes)
 
-    uso_personas = len(actividad_mes)
+    uso = ids_uso_producto(org, ids_universo)
+    uso_personas = len(uso['usaron'])
 
     serie_activos = []
     serie_abandonos = []
@@ -208,6 +262,8 @@ def uso_plataforma(org) -> dict:
         'retorno_base': len(cohorte),
         'uso_pct': _pct(uso_personas, registrados),
         'uso_n': uso_personas,
+        'uso_plataforma_n': len(uso['plataforma']),
+        'uso_agentes_n': len(uso['agentes']),
         'serie_activos': _barras(serie_activos),
         'serie_abandonos': _barras(serie_abandonos),
         'serie_uso': _barras(serie_uso),
