@@ -18,6 +18,7 @@ def nps_nota_cierre(
     fecha_inicio: Optional[date] = None,
     fecha_fin: Optional[date] = None,
     solo_activos: bool = True,
+    estudiante_ids: Optional[set] = None,
 ) -> dict:
     """Agrega NotaCierreCurso con filtros del admin.
 
@@ -27,6 +28,10 @@ def nps_nota_cierre(
     from core.models import NotaCierreCurso
 
     qs = NotaCierreCurso.objects.all()
+    if estudiante_ids is not None:
+        if not estudiante_ids:
+            return {'n': 0, 'nps': None, 'promotores': 0, 'pasivos': 0, 'detractores': 0}
+        qs = qs.filter(estudiante_id__in=estudiante_ids)
     if solo_activos:
         qs = qs.filter(estudiante__activo=True)
     if cliente_id:

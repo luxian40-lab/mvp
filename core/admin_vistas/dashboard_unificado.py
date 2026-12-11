@@ -10,22 +10,40 @@ from core.models import Cliente, Curso
 logger = logging.getLogger(__name__)
 
 
-def _contexto_portfolio_ops(cliente_id, learning_section, fecha_inicio, fecha_fin, municipio_filtro):
-    """Capas Portfolio / Glance (docs/PLAN_ANALITICA_OPS_EKI.md)."""
+def _contexto_portfolio_ops(
+    cliente_id, learning_section, fecha_inicio, fecha_fin, municipio_filtro,
+    grupo_id=None, cargar=False,
+):
+    """Capas Portfolio / Glance (docs/PLAN_ANALITICA_OPS_EKI.md).
+
+    Sin cliente: ranking. Con cliente y sin Cargar: solo sus grupos.
+    Cargar arma el glance de toda la org o de un grupo de esa org.
+    """
     from portal.curso_flujo_service import glance_cliente, portfolio_clientes
 
     clientes_all = Cliente.objects.filter(activo=True).order_by('nombre')
     ops_portfolio = None
     ops_glance = None
+    grupos = GrupoEstudiantes.objects.none()
+    grupo_nombre = ''
     cid = cliente_id
+    gid = grupo_id
     if cid:
         org = clientes_all.filter(pk=cid).first()
         if org:
-            ops_glance = glance_cliente(org)
+            grupos = GrupoEstudiantes.objects.filter(cliente_id=org.pk, activo=True).order_by('nombre')
+            if gid and not grupos.filter(pk=gid).exists():
+                gid = None
+            if cargar:
+                ops_glance = glance_cliente(org, grupo_id=gid)
+                if gid:
+                    grupo_nombre = grupos.filter(pk=gid).values_list('nombre', flat=True).first() or ''
         else:
             cid = None
+            gid = None
             ops_portfolio = portfolio_clientes()
     else:
+        gid = None
         ops_portfolio = portfolio_clientes()
 
     context = {
@@ -40,8 +58,10 @@ def _contexto_portfolio_ops(cliente_id, learning_section, fecha_inicio, fecha_fi
         'fecha_fin': fecha_fin,
         'municipios': [],
         'municipio_filtro': municipio_filtro,
-        'grupos': GrupoEstudiantes.objects.none(),
-        'grupo_filtro': None,
+        'grupos': grupos,
+        'grupo_filtro': gid,
+        'ops_grupo_nombre': grupo_nombre,
+        'ops_cargar': cargar,
         'modulo_hasta_filtro': None,
         'ops_portfolio': ops_portfolio,
         'ops_glance': ops_glance,
@@ -117,6 +137,8 @@ def _construir_dashboard_unificado_contexto(request, incluir_detalle=True):
     if tab_actual == 'portfolio':
         return _contexto_portfolio_ops(
             cliente_id, learning_section, fecha_inicio, fecha_fin, municipio_filtro,
+            grupo_id=grupo_id,
+            cargar=(request.GET.get('cargar') or '') == '1',
         )
 
     if tab_actual == 'retencion':

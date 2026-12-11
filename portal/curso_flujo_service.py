@@ -225,8 +225,8 @@ def portfolio_clientes(*, limite: int = 50) -> dict:
     return _portfolio(limite=limite)
 
 
-def glance_cliente(org) -> dict:
+def glance_cliente(org, grupo_id: int | None = None) -> dict:
     """Reexport para el admin (freno: no sumar destinos portal en core)."""
     from portal.ops_analitica import glance_cliente as _glance
 
-    return _glance(org)
+    return _glance(org, grupo_id=grupo_id)

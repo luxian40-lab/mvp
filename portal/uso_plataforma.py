@@ -182,10 +182,10 @@ def _ids_finalizaron(ids_universo: set[int], org) -> set[int]:
     )
 
 
-def uso_plataforma(org) -> dict:
+def uso_plataforma(org, grupo_id: int | None = None) -> dict:
     """Cajas y series de los últimos seis meses, para una organización."""
     ahora = timezone.now()
-    registrados_qs = estudiantes_analitica(org)
+    registrados_qs = estudiantes_analitica(org, grupo_id)
     ids_universo = set(registrados_qs.values_list('id', flat=True))
     registrados = len(ids_universo)
     con_avance = _ids_con_avance(org, ids_universo)

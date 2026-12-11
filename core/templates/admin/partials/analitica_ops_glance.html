@@ -1,48 +1,200 @@
-{# Pantalla B — Glance org. Unfold Card/Chart + tokens de tono #}
+{# Pantalla cargada: mismo ritmo que Analítica del portal. #}
 {% load unfold %}
 {% if ops_glance %}
-<p class="ops-ana__kicker">Glance</p>
-<h2 id="ops-ana-title" class="ops-ana__title">{{ ops_glance.org_nombre }}</h2>
-<p class="ops-ana__sub">
-  Cinco KPIs de presentación. North Star: {{ ops_glance.labels.activos_7d }}.
-  <a class="ops-ana__back" href="?tab=portfolio">← Portfolio (todos)</a>
-</p>
-
-{% component "unfold/components/card.html" with title="Indicadores" %}
-  <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-    <article class="ops-kpi-tile rounded-default border p-4">
-      <p class="text-xs font-semibold uppercase tracking-wide text-base-500 dark:text-base-400">{{ ops_glance.labels.activos_7d }} · NS</p>
-      <p class="mt-1 text-2xl font-bold tabular-nums text-important">{{ ops_glance.kpis.activos_7d }}</p>
-    </article>
-    <article class="ops-kpi-tile rounded-default border p-4">
-      <p class="text-xs font-semibold uppercase tracking-wide text-base-500 dark:text-base-400">{{ ops_glance.labels.inicio_pct }}</p>
-      <p class="mt-1 text-2xl font-bold tabular-nums text-important">{% if ops_glance.kpis.inicio_pct is None %}—{% else %}{{ ops_glance.kpis.inicio_pct|stringformat:".1f" }}%{% endif %}</p>
-    </article>
-    <article class="ops-kpi-tile rounded-default border p-4">
-      <p class="text-xs font-semibold uppercase tracking-wide text-base-500 dark:text-base-400">{{ ops_glance.labels.culminacion_iniciados_pct }}</p>
-      <p class="mt-1 text-2xl font-bold tabular-nums text-important">{% if ops_glance.kpis.culminacion_iniciados_pct is None %}—{% else %}{{ ops_glance.kpis.culminacion_iniciados_pct|stringformat:".1f" }}%{% endif %}</p>
-    </article>
-    <article class="ops-kpi-tile rounded-default border p-4">
-      <p class="text-xs font-semibold uppercase tracking-wide text-base-500 dark:text-base-400">{{ ops_glance.labels.abandono_2s_pct }}</p>
-      <p class="mt-1 text-2xl font-bold tabular-nums text-important">{% if ops_glance.kpis.abandono_2s_pct is None %}—{% else %}{{ ops_glance.kpis.abandono_2s_pct|stringformat:".1f" }}%{% endif %}</p>
-    </article>
-    <article class="ops-kpi-tile rounded-default border p-4">
-      <p class="text-xs font-semibold uppercase tracking-wide text-base-500 dark:text-base-400">{{ ops_glance.labels.nps }}</p>
-      <p class="mt-1 text-2xl font-bold tabular-nums text-important">{% if ops_glance.kpis.nps is None %}Sin dato{% else %}{% if ops_glance.kpis.nps > 0 %}+{% endif %}{{ ops_glance.kpis.nps }}{% endif %}</p>
-    </article>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<div class="ops-ana__head">
+  <div>
+    <h2 id="ops-ana-title" class="ops-ana__title">{{ ops_glance.org_nombre }}</h2>
+    <p class="ops-ana__sub">
+      {% if ops_grupo_nombre %}Grupo {{ ops_grupo_nombre }}.{% else %}Toda la organización.{% endif %}
+      {{ ops_glance.labels.activos_7d }} es la cifra que se lee primero.
+    </p>
   </div>
-{% endcomponent %}
+  <a class="ops-ana__back" href="?tab=portfolio">← Todos los clientes</a>
+</div>
+
+<section class="ops-sec" aria-labelledby="ops-resumen-title">
+  <h2 id="ops-resumen-title" class="ops-sec__title">Resumen</h2>
+  <p class="ops-sec__lead">Las cifras de este cliente. Activos en 7 días es la que se lee primero.</p>
+<div class="ops-cajas">
+  <article class="ops-caja">
+    <h3>{{ ops_glance.labels.activos_7d }}</h3>
+    <p class="ops-caja__num">{{ ops_glance.kpis.activos_7d }}</p>
+    <p>Avance o mensaje en los últimos 7 días.</p>
+  </article>
+  <article class="ops-caja">
+    <h3>{{ ops_glance.labels.inicio_pct }}</h3>
+    <p class="ops-caja__num">{% if ops_glance.kpis.inicio_pct is None %}Sin dato{% else %}{{ ops_glance.kpis.inicio_pct|stringformat:".1f" }}%{% endif %}</p>
+    <p>{% if ops_glance.kpis.inicio_pct is None %}Sin registrados.{% else %}{{ ops_glance.kpis.iniciaron_reg }} de {{ ops_glance.kpis.registrados }} registrados iniciaron.{% endif %}</p>
+  </article>
+  <article class="ops-caja">
+    <h3>{{ ops_glance.labels.culminacion_iniciados_pct }}</h3>
+    <p class="ops-caja__num">{% if ops_glance.kpis.culminacion_iniciados_pct is None %}Sin dato{% else %}{{ ops_glance.kpis.culminacion_iniciados_pct|stringformat:".1f" }}%{% endif %}</p>
+    <p>{% if ops_glance.kpis.culminacion_iniciados_pct is None %}Nadie ha iniciado.{% else %}{{ ops_glance.kpis.terminaron }} de {{ ops_glance.kpis.iniciaron }} que iniciaron terminaron.{% endif %}</p>
+  </article>
+  <article class="ops-caja">
+    <h3>{{ ops_glance.labels.abandono_2s_pct }}</h3>
+    <p class="ops-caja__num">{% if ops_glance.kpis.abandono_2s_pct is None %}Sin dato{% else %}{{ ops_glance.kpis.abandono_2s_pct|stringformat:".1f" }}%{% endif %}</p>
+    <p>{% if ops_glance.kpis.abandono_2s_pct is None %}Nadie está en curso.{% else %}{{ ops_glance.kpis.abandono_2s_n }} de {{ ops_glance.kpis.abandono_2s_base }} en curso, sin actividad 14 días.{% endif %}</p>
+  </article>
+  <article class="ops-caja">
+    <h3>{{ ops_glance.labels.nps }}</h3>
+    <p class="ops-caja__num">{% if ops_glance.kpis.nps is None %}Sin dato{% else %}{% if ops_glance.kpis.nps > 0 %}+{% endif %}{{ ops_glance.kpis.nps }}{% endif %}</p>
+    <p>{% if ops_glance.kpis.nps is None %}Sin notas al cerrar.{% else %}{{ ops_glance.kpis.nps_n }} nota{{ ops_glance.kpis.nps_n|pluralize }}. Promotores menos detractores.{% endif %}</p>
+  </article>
+</div>
+</section>
 
 <div class="ops-attn ops-attn--{{ ops_glance.semaforo }}">
   <span class="ops-sem ops-sem--{{ ops_glance.semaforo }}" aria-hidden="true"></span>
   <span class="ops-attn__label">Semáforo {{ ops_glance.semaforo }}</span>
-  <a href="{{ ops_glance.ce_url }}">Atención hoy → Centro de Éxito</a>
-  <a href="?tab=learning&amp;cliente={{ ops_glance.org_id }}">Explorar cursos →</a>
+  <a href="{{ ops_glance.ce_url }}">Atención hoy</a>
+  <a href="?tab=learning&amp;cliente={{ ops_glance.org_id }}">Cursos</a>
 </div>
 
 {% if ops_glance.chart_data %}
-{% component "unfold/components/card.html" with title="Activos por mes" %}
+<section class="ops-sec" aria-labelledby="ops-tendencia-title">
+  <h2 id="ops-tendencia-title" class="ops-sec__title">Tendencia mensual</h2>
+  <p class="ops-sec__lead">Conteos por mes. No es la cifra de activos en 7 días.</p>
+<article class="ops-caja ops-chart">
+  <h3>Activos por mes</h3>
+  <p>Personas con avance o mensaje, mes a mes.</p>
   {% component "unfold/components/chart/bar.html" with data=ops_glance.chart_data options=ops_glance.chart_options height=220 %}{% endcomponent %}
-{% endcomponent %}
+</article>
+</section>
 {% endif %}
+
+<section class="ops-cursos" aria-labelledby="ops-cursos-title">
+  <div class="ops-ana__head">
+    <div>
+      <h2 id="ops-cursos-title" class="ops-ana__title">Cursos</h2>
+      <p class="ops-ana__sub">Una fila por curso. Inicio y culminación usan los mismos denominadores que las cajas.</p>
+    </div>
+  </div>
+  {% for linea in ops_glance.cursos_lineas %}
+  <h3 class="ops-cursos__linea">{{ linea.nombre }}</h3>
+  <div class="ops-tabla">
+    <table class="ops-cursos__tabla">
+      <thead>
+        <tr>
+          <th>Curso</th>
+          <th>Inscritos</th>
+          <th>Tasa de inicio</th>
+          <th>Culminación sobre iniciadores</th>
+          <th>Avance promedio</th>
+          <th>NPS</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in linea.cursos %}
+        <tr>
+          <td>{{ c.nombre }}{% if c.general %}<small>Curso general de eki</small>{% endif %}</td>
+          <td>{{ c.inscritos }}</td>
+          <td>{% if c.inicio_pct is None %}Sin dato{% else %}{{ c.inicio_pct|stringformat:".1f" }}%<small>{{ c.iniciaron }} de {{ c.inscritos }}</small>{% endif %}</td>
+          <td>{% if c.culminacion_iniciados_pct is None %}Sin dato{% else %}{{ c.culminacion_iniciados_pct|stringformat:".1f" }}%<small>{{ c.terminaron }} de {{ c.iniciaron }} que iniciaron</small>{% endif %}</td>
+          <td>{% if c.avance_modulo is None %}Sin dato{% else %}Módulo {{ c.avance_modulo|stringformat:".1f" }}{% if c.avance_pct is not None %}<small>{{ c.avance_pct|stringformat:".1f" }}% cerrados</small>{% endif %}{% endif %}</td>
+          <td>{% if c.nps is None %}Sin dato{% else %}{% if c.nps > 0 %}+{% endif %}{{ c.nps }}<small>{{ c.nps_n }} nota{{ c.nps_n|pluralize }}</small>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% empty %}
+  <article class="ops-caja">
+    <h3>Sin cursos</h3>
+    <p>Todavía no hay cursos con inscritos.</p>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="ops-cobertura" aria-labelledby="ops-cob-title">
+  <div class="ops-ana__head">
+    <div>
+      <h2 id="ops-cob-title" class="ops-ana__title">Cobertura</h2>
+      <p class="ops-ana__sub">Municipios y departamentos de las personas de este cliente{% if ops_grupo_nombre %} / grupo{% endif %}.</p>
+    </div>
+  </div>
+
+  {% if ops_glance.cobertura %}
+  <div class="ops-cajas">
+    <article class="ops-caja">
+      <h3>Participantes</h3>
+      <p class="ops-caja__num">{{ ops_glance.cobertura.total_estudiantes }}</p>
+      <p>En el universo de cobertura.</p>
+    </article>
+    <article class="ops-caja">
+      <h3>Departamentos</h3>
+      <p class="ops-caja__num">{{ ops_glance.cobertura.departamentos_distintos }}</p>
+      <p>Con dato de departamento.</p>
+    </article>
+    <article class="ops-caja">
+      <h3>Municipios</h3>
+      <p class="ops-caja__num">{{ ops_glance.cobertura.municipios_distintos }}</p>
+      <p>Con dato de municipio.</p>
+    </article>
+    <article class="ops-caja">
+      <h3>En mapa DANE</h3>
+      <p class="ops-caja__num">{{ ops_glance.cobertura.con_municipio_mapeado }}</p>
+      <p>Ubicados en el catálogo.</p>
+    </article>
+  </div>
+
+  <div class="ops-cob-grid">
+    <article class="ops-caja">
+      <h3>Top municipios</h3>
+      <ol class="ops-cob-lista">
+        {% for m in ops_glance.cobertura.top_municipios %}
+        <li>{{ m.municipio }} — <strong>{{ m.cantidad }}</strong></li>
+        {% empty %}
+        <li>Sin municipios registrados.</li>
+        {% endfor %}
+      </ol>
+    </article>
+    <article class="ops-caja">
+      <h3>Por departamento</h3>
+      <ol class="ops-cob-lista">
+        {% for d in ops_glance.cobertura.por_departamento %}
+        <li>{{ d.departamento }} — <strong>{{ d.cantidad }}</strong></li>
+        {% empty %}
+        <li>Sin datos de departamento.</li>
+        {% endfor %}
+      </ol>
+    </article>
+  </div>
+
+  {# Map: markers only, data inline — do NOT fetch /portal/ (admin session ≠ portal). #}
+  {% if ops_glance.cobertura.marcadores_municipio %}
+  <article class="ops-caja ops-cob-mapa">
+    <h3>Mapa</h3>
+    <p>Puntos de municipios con gente (sin contorno DANE).</p>
+    <div id="ops-mapa-cobertura" class="ops-mapa" aria-label="Mapa de cobertura"></div>
+    {{ ops_glance.cobertura.marcadores_municipio|json_script:"ops-cob-marcadores" }}
+    <script>
+    (function () {
+      var el = document.getElementById('ops-mapa-cobertura');
+      var raw = document.getElementById('ops-cob-marcadores');
+      if (!el || !raw || typeof L === 'undefined') return;
+      var marcas = [];
+      try { marcas = JSON.parse(raw.textContent); } catch (e) { return; }
+      var map = L.map(el, { scrollWheelZoom: false }).setView([4.57, -74.29], 5);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 14, attribution: '&copy; OSM' }).addTo(map);
+      var bounds = [];
+      marcas.forEach(function (m) {
+        if (m.lat == null || m.lng == null) return;
+        L.circleMarker([m.lat, m.lng], { radius: 7, color: '#5b3d6b', fillColor: '#9A6CAC', fillOpacity: 0.95, weight: 2 })
+          .addTo(map)
+          .bindPopup('<strong>' + (m.municipio || '') + '</strong><br>' + (m.cantidad || 0) + ' participante(s)');
+        bounds.push([m.lat, m.lng]);
+      });
+      if (bounds.length) { try { map.fitBounds(bounds, { padding: [24, 24] }); } catch (e) {} }
+      setTimeout(function () { map.invalidateSize(); }, 200);
+    })();
+    </script>
+  </article>
+  {% endif %}
+  {% else %}
+  <article class="ops-caja"><h3>Cobertura</h3><p>Sin dato territorial para este filtro.</p></article>
+  {% endif %}
+</section>
 {% endif %}

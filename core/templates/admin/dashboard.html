@@ -11,7 +11,8 @@
 {% endblock %}
 
 {% block extrastyle %}
-<link rel="stylesheet" href="{% static 'admin/css/eki_analitica.css' %}?v=20261201f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="{% static 'admin/css/eki_analitica.css' %}?v=20261210a">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 <style>
@@ -30,7 +31,17 @@
         --eki-border: var(--eki-box-border, rgba(30, 27, 36, 0.08));
         --eki-radius: 12px;
     }
-    .dash-wrap { padding: 4px 0 24px; max-width: 100%; margin: 0; background: transparent; min-height: 0; }
+    .dash-wrap {
+        padding: 28px 28px 36px; max-width: 100%; margin: 0; min-height: 0;
+        background: #FAFAFC; color: #1F1F28; border-radius: 20px;
+        font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    }
+    .dash-wrap .ops-ana { background: transparent; padding: 0; border-radius: 0; }
+    html.dark .dash-wrap, html[data-eki-tone="noche"] .dash-wrap { background: #16131C; color: #F6F1F8; }
+    html.dark .dash-wrap .m-card, html.dark .dash-wrap .filters-bar, html.dark .dash-wrap .eki-table,
+    html[data-eki-tone="noche"] .dash-wrap .m-card, html[data-eki-tone="noche"] .dash-wrap .filters-bar, html[data-eki-tone="noche"] .dash-wrap .eki-table {
+        background: #241E2C; color: #F6F1F8; border-color: rgba(244, 232, 248, 0.14); box-shadow: none;
+    }
     .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
     .dash-header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; color: var(--eki-text); margin: 0; }
     .dash-header .dash-ts { font-size: 0.85rem; color: var(--eki-muted); }
@@ -42,26 +53,28 @@
     .dash-back:hover { text-decoration: underline; color: #7A4E8E; }
 
     /* === Tabs (pill estilo Unfold) === */
+    .ana-nav { margin: 0 0 28px; }
     .tab-nav {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.35rem;
+        gap: 8px 18px;
         border-bottom: none;
-        margin-bottom: 24px;
+        margin: 0;
         overflow-x: auto;
-        padding: 0.25rem;
-        background: rgba(30, 27, 36, 0.04);
-        border-radius: 999px;
-        width: fit-content;
+        padding: 0 0 12px;
+        background: transparent;
+        border-radius: 0;
+        width: 100%;
         max-width: 100%;
+        border-bottom: 1px solid rgba(31, 31, 40, 0.08);
     }
-    .tab-btn { padding: 0.55rem 1.1rem; font-size: 0.875rem; font-weight: 600; color: var(--eki-muted); cursor: pointer; border: none; background: none; border-bottom: none; margin-bottom: 0; border-radius: 999px; transition: all 0.15s; }
-    .tab-btn:hover { color: var(--color-primary-700, var(--eki-primary)); background: color-mix(in srgb, var(--color-primary-500) 12%, transparent); }
-    .tab-btn.active { color: var(--color-primary-700, var(--eki-primary)); background: var(--eki-box-bg, var(--eki-card)); box-shadow: 0 1px 2px rgba(30, 27, 36, 0.08); }
+    .tab-btn { padding: 0 0 2px; font-size: 0.95rem; font-weight: 600; color: #6C6C7A; cursor: pointer; border: none; background: none; border-bottom: none; margin-bottom: 0; border-radius: 0; box-shadow: none; }
+    .tab-btn:hover { color: #5F3A6E; background: transparent; }
+    .tab-btn.active { color: #5F3A6E; background: transparent; box-shadow: none; border-bottom: 2px solid #9A6CAC; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    .filters-bar { display: flex; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; align-items: flex-end; }
+    .filters-bar { display: flex; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; align-items: flex-end; background: rgb(255, 255, 255); border: 1px solid rgba(31, 31, 40, 0.08); border-radius: 16px; box-shadow: 0 10px 34px rgba(31, 31, 40, 0.06); padding: 16px 18px; }
     .filters-bar label { font-size: 0.82rem; font-weight: 600; color: var(--eki-muted); display: block; margin-bottom: 4px; }
     .filters-bar select, .filters-bar input[type="date"] { padding: 7px 12px; border: 1px solid var(--eki-border); border-radius: 6px; font-size: 0.9rem; background: var(--eki-box-bg, var(--eki-card)); color: var(--eki-text); }
     .filters-bar button { background: var(--eki-primary); color: #fff; border: none; padding: 8px 22px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
@@ -69,11 +82,8 @@
     .btn-excel:hover { opacity: 0.9; color: #fff; text-decoration: none; }
 
     .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
-    .m-card { background: var(--eki-card); padding: 20px; border-radius: var(--eki-radius); box-shadow: 0 1px 3px rgba(30,27,36,0.05); border: 1px solid var(--eki-border); border-left: 4px solid var(--eki-primary); display: flex; flex-direction: column; gap: 4px; }
-    .m-card.green { border-left-color: var(--eki-success); }
-    .m-card.orange { border-left-color: var(--eki-warning); }
-    .m-card.red { border-left-color: var(--eki-danger); }
-    .m-card.blue { border-left-color: var(--eki-info); }
+    .m-card { background: rgb(255, 255, 255); padding: 26px 24px 22px; border-radius: 16px; box-shadow: 0 10px 34px rgba(31, 31, 40, 0.06); border: 1px solid rgba(31, 31, 40, 0.08); display: flex; flex-direction: column; gap: 4px; }
+    .m-card.green, .m-card.orange, .m-card.red, .m-card.blue { border-color: rgba(31, 31, 40, 0.08); }
     .m-card .m-label { font-size: 0.78rem; font-weight: 600; color: var(--eki-muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .m-card .m-value { font-size: 1.85rem; font-weight: 700; color: var(--eki-text); }
     .m-card .m-sub { font-size: 0.78rem; color: var(--eki-muted); }
@@ -87,10 +97,10 @@
         margin: 0;
     }
     #tab-resumen .pulso-kpi .m-card {
-        border-left: none;
-        box-shadow: none;
-        border: 1px solid var(--eki-border);
-        padding: 16px 18px;
+        border: 1px solid rgba(31, 31, 40, 0.08);
+        box-shadow: 0 10px 34px rgba(31, 31, 40, 0.06);
+        border-radius: 16px;
+        padding: 26px 24px 22px;
         gap: 6px;
         cursor: default;
     }
@@ -318,7 +328,7 @@
     @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
     .chart-card { background: var(--eki-card); padding: 20px; border-radius: var(--eki-radius); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
     .chart-card h3 { font-size: 0.95rem; font-weight: 600; color: var(--eki-text); margin: 0 0 14px 0; }
-    .eki-table { width: 100%; border-collapse: collapse; background: var(--eki-card); border-radius: var(--eki-radius); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .eki-table { width: 100%; border-collapse: collapse; background: rgb(255, 255, 255); border-radius: 16px; overflow: hidden; box-shadow: 0 10px 34px rgba(31, 31, 40, 0.06); border: 1px solid rgba(31, 31, 40, 0.08); }
     /* Cabeceras: más contraste (gris-sobre-gris no se leía) + un poco más de aire */
     .eki-table th {
         background: #e8e4ee;
@@ -473,8 +483,8 @@
     .drip-badge { display: inline-block; background: var(--eki-primary-soft); color: var(--eki-primary); padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; margin-left: 8px; }
     .sub-tab-nav { display: none; gap: 8px; margin: -12px 0 20px; flex-wrap: wrap; align-items: center; }
     .sub-tab-nav.visible { display: flex; }
-    .sub-tab-btn { padding: 7px 16px; font-size: 0.85rem; font-weight: 600; border: 1px solid var(--eki-border); border-radius: 6px; background: var(--eki-box-bg, var(--eki-card)); color: var(--eki-muted); cursor: pointer; }
-    .sub-tab-btn.active { background: var(--eki-primary); color: #fff; border-color: var(--eki-primary); }
+    .sub-tab-btn { padding: 0 0 2px; font-size: 0.9rem; font-weight: 600; border: none; border-radius: 0; background: transparent; color: #6C6C7A; cursor: pointer; }
+    .sub-tab-btn.active { background: transparent; color: #5F3A6E; border-bottom: 2px solid #9A6CAC; }
     .sub-tab-link { font-size: 0.85rem; font-weight: 600; color: var(--eki-primary); text-decoration: none; margin-left: auto; }
     .mono { font-family: ui-monospace, monospace; font-size: 0.82rem; }
 </style>
@@ -488,23 +498,18 @@
         <div>
             <h1>Analítica</h1>
             <p class="dash-ts" style="margin:6px 0 0;max-width:42rem;line-height:1.4;">
-                Portfolio de clientes, glance por organización y exploración (cursos, retención, Nat, canal).
+                La misma lectura que en la app, por cliente y por grupo.
             </p>
         </div>
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-            <a href="{% url 'conversaciones' %}" style="font-size:0.88rem;font-weight:600;color:var(--eki-primary);">Conversaciones WA →</a>
-            <a href="?tab=commercial" style="font-size:0.88rem;font-weight:600;color:var(--eki-primary);">Nat →</a>
+            <a href="{% url 'conversaciones' %}" style="font-size:0.9rem;font-weight:600;color:#6C6C7A;text-decoration:none;">Conversaciones</a>
+            <a href="?tab=commercial" style="font-size:0.9rem;font-weight:600;color:#6C6C7A;text-decoration:none;">Nat</a>
         </div>
     </div>
 
-    {% if tab_actual == 'portfolio' %}
-    {% include 'admin/partials/analitica_ops_capas.html' %}
-    <p class="dash-ts" style="margin:0 0 16px;">Exploración (misma Analítica, más detalle):</p>
-    {% endif %}
-
-    <!-- ===== DASHBOARDS CANÓNICOS / EXPLORACIÓN ===== -->
+    <nav class="ana-nav" aria-label="Secciones de Analítica">
     <div class="tab-nav">
-        <button type="button" class="tab-btn {% if tab_actual == 'portfolio' %}active{% endif %}" data-tab="portfolio" onclick="switchTab('portfolio', this)" title="Presentación: ranking o glance (vista al abrir Analítica)">Portfolio</button>
+        <button type="button" class="tab-btn {% if tab_actual == 'portfolio' %}active{% endif %}" data-tab="portfolio" onclick="switchTab('portfolio', this)" title="Clientes y la lectura de la app">Clientes</button>
         <button class="tab-btn {% if tab_actual == 'learning' %}active{% endif %}" data-tab="learning" onclick="switchTab('learning', this)" title="Exploración: reportes B2B, semáforos, embudo y videos">Cursos y avance</button>
         <button type="button" class="tab-btn {% if tab_actual == 'retencion' %}active{% endif %}" data-tab="retencion" onclick="switchTab('retencion', this)" title="Exploración: riesgo y a quién contactar hoy">Centro de Éxito</button>
         <button class="tab-btn {% if tab_actual == 'commercial' %}active{% endif %}" data-tab="commercial" onclick="switchTab('commercial', this)" title="Exploración: Nat, pipeline y señal comercial">Nat / comercial</button>
@@ -512,6 +517,11 @@
         <button class="tab-btn {% if tab_actual == 'executive' %}active{% endif %}" data-tab="executive" onclick="switchTab('executive', this)" title="Exploración: KPIs filtrables y Excel (no es la vista al abrir)">Pulso (filtros)</button>
         <button class="tab-btn {% if tab_actual == 'territorio' %}active{% endif %}" data-tab="territorio" onclick="switchTab('territorio', this)" title="Exploración: mapa y cobertura territorial">Territorio y señales</button>
     </div>
+    </nav>
+
+    {% if tab_actual == 'portfolio' %}
+    {% include 'admin/partials/analitica_ops_capas.html' %}
+    {% endif %}
     <div id="learning-sub-nav" class="sub-tab-nav {% if tab_actual == 'learning' %}visible{% endif %}">
         <button type="button" class="sub-tab-btn {% if learning_section == 'reportes' %}active{% endif %}" data-section="reportes" onclick="switchLearningSection('reportes', this)">Reportes B2B</button>
         <button type="button" class="sub-tab-btn {% if learning_section == 'metricas_empresa' %}active{% endif %}" data-section="metricas_empresa" onclick="switchLearningSection('metricas_empresa', this)">Métricas por Empresa</button>
