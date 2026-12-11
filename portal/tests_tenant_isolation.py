@@ -274,6 +274,28 @@ class AislamientoPortalTests(TestCase):
             self.assertIn(resp.status_code, (403, 404), path)
             self.assertNotIn(_MARCA, _texto(resp))
 
+    def test_aula_profesor_a_no_descarga_asistencia_de_b(self):
+        """Excel de asistencia: nombre y documento de inscritos de otra org."""
+        from aprende.models import AsistenciaAula
+
+        ProgresoEstudiante.objects.get_or_create(
+            estudiante=self.est_b, curso=self.curso_b,
+        )
+        AsistenciaAula.objects.create(
+            curso=self.curso_b,
+            estudiante=self.est_b,
+            fecha=date(2026, 6, 1),
+            presente=True,
+        )
+        http = self._entrar('profesor')
+        url = f'/aprende/profesor/curso/{self.curso_b.pk}/asistencia/excel/'
+        resp = http.get(url)
+        self.assertIn(resp.status_code, (403, 404), url)
+        cuerpo = _texto(resp)
+        self.assertNotIn(_MARCA, cuerpo)
+        self.assertNotIn(_CEDULA_B, cuerpo)
+        self.assertNotIn('ZZB-NOMBRE-001', cuerpo)
+
     def test_aula_estudiante_a_no_accede_a_modulo_ni_tarea_de_b(self):
         http = Client()
         session = http.session
