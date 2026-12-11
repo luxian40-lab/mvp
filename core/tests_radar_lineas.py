@@ -93,6 +93,21 @@ class RadarComandoTests(RadarP0Base):
         self.assertIn('remedio codigo=131047 ->', texto)
         self.assertIn('plantilla Utility', texto)
 
+    def test_132001_menciona_plantilla_y_131047_sigue_en_ventana(self):
+        self.envio(linea=LINEA_1, codigo='132001')
+        self.envio(linea=LINEA_1, codigo='131047')
+
+        texto = self.correr()
+        lineas = texto.splitlines()
+
+        self.assertTrue(texto.startswith('ROJO'))
+        self.assertNotIn(TEL, texto)
+        self.assertNotIn(TEL.lstrip('+'), texto)
+        remedio_plantilla = next(l for l in lineas if l.startswith('remedio codigo=132001'))
+        remedio_ventana = next(l for l in lineas if l.startswith('remedio codigo=131047'))
+        self.assertIn('plantilla', remedio_plantilla.lower())
+        self.assertIn('ventana', remedio_ventana.lower())
+
     def test_salida_sin_linea_y_sin_errores(self):
         self.envio(linea='', codigo='131053')
 
