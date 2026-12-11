@@ -94,10 +94,11 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertEqual(resp.context['tab_actual'], 'portfolio')
         self.assertIsNotNone(resp.context.get('ops_portfolio'))
         html = resp.content.decode()
-        self.assertIn('Portfolio', html)
+        self.assertIn('Clientes', html)
+        self.assertIn('ana-nav', html)
         self.assertIn('ops-ana', html)
         self.assertIn('eki_analitica.css', html)
-        self.assertIn('v=20261209f', html)
+        self.assertIn('v=20261210a', html)
         self.assertIn('exportar=excel', html)
         self.assertIn('exportar=pdf', html)
         self.assertIn('--eki-card: var(--eki-box-bg', html)
@@ -214,7 +215,7 @@ class LegacyDashboardRedirectTests(TestCase):
         html = espera.content.decode()
         self.assertIn('Norte', html)
         self.assertNotIn('Ajeno', html)
-        self.assertIn('pulsa Cargar', html)
+        self.assertIn('La vista carga sola.', html)
 
         toda = self.client.get(
             reverse('dashboard_unificado') + f'?tab=portfolio&cliente={org.pk}&cargar=1'

@@ -7,7 +7,7 @@
     <div>
       <label for="ops-cliente">Cliente</label>
       <select id="ops-cliente" name="cliente" onchange="var g=this.form.grupo; if(g){g.value='';} this.form.submit();">
-        <option value="">Todos (portfolio)</option>
+        <option value="">Todos los clientes</option>
         {% for c in clientes %}
         <option value="{{ c.id }}" {% if c.id == cliente_filtro %}selected{% endif %}>{{ c.nombre }}</option>
         {% endfor %}
@@ -26,9 +26,6 @@
         {% endif %}
       </select>
     </div>
-    {% component "unfold/components/button.html" with name="cargar" value="1" submit=1 variant="primary" %}
-      Cargar
-    {% endcomponent %}
   </form>
 
   <p class="ops-ana__exports">
@@ -43,7 +40,7 @@
   {% elif cliente_filtro %}
   <article class="ops-caja">
     <h3>Este cliente</h3>
-    <p>Elige un grupo, o toda la organización, y pulsa Cargar.</p>
+    <p>Elige un grupo, o toda la organización. La vista carga sola.</p>
   </article>
   {% else %}
   {% include "admin/partials/analitica_ops_portfolio.html" %}
