@@ -45,7 +45,8 @@ def dashboard_unificado(request):
             tab=context.get('tab_actual', 'portfolio'),
         )
 
-    return render(request, 'admin/dashboard.html', context)
+    plantilla = 'admin/analitica/ficha.html' if context.get('tab_actual') == 'portfolio' else 'admin/dashboard.html'
+    return render(request, plantilla, context)
 
 
 @staff_member_required

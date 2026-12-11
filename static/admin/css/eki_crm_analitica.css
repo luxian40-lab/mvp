@@ -1,0 +1,186 @@
+/* Ficha de Analítica en el CRM. Tokens de Unfold, una sola piel. */
+
+.crm-ficha {
+  max-width: 1080px;
+  color: var(--color-font-default-light, inherit);
+}
+
+.crm-ficha h1 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.crm-lead {
+  margin: 0 0 22px;
+  max-width: 40rem;
+  color: var(--color-font-subtle-light, inherit);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.crm-bar,
+.crm-caja,
+.crm-tabla {
+  background: var(--color-base-50);
+  border: 1px solid var(--color-base-200);
+  border-radius: 12px;
+}
+
+.crm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  align-items: flex-end;
+  margin: 0 0 28px;
+  padding: 16px 18px;
+}
+
+.crm-bar label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-font-subtle-light, inherit);
+}
+
+.crm-bar select {
+  min-width: 220px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-base-300, var(--color-base-200));
+  background: var(--color-base-50);
+  color: inherit;
+}
+
+.crm-bar button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-primary-600, #9A6CAC);
+  color: var(--color-primary-50, #fff);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.crm-sec {
+  margin: 0 0 36px;
+}
+
+.crm-sec h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.crm-sec > p,
+.crm-caja p {
+  margin: 8px 0 0;
+  color: var(--color-font-subtle-light, inherit);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.crm-cajas,
+.crm-dos {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.crm-cajas {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.crm-dos {
+  grid-template-columns: 1fr 1fr;
+}
+
+.crm-caja {
+  padding: 20px 22px 18px;
+}
+
+.crm-caja h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.crm-num {
+  margin: 8px 0 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-font-important-light, inherit);
+}
+
+.crm-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 28px;
+  font-weight: 700;
+}
+
+.crm-links a,
+.crm-back {
+  color: var(--color-primary-700, var(--color-primary-600));
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.crm-tabla {
+  overflow: auto;
+  margin-top: 12px;
+}
+
+.crm-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.crm-tabla th,
+.crm-tabla td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-base-200);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.crm-tabla th:first-child,
+.crm-tabla td:first-child {
+  text-align: left;
+  white-space: normal;
+}
+
+.crm-tabla th {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-font-subtle-light, inherit);
+}
+
+.crm-tabla small {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-font-subtle-light, inherit);
+  font-size: 0.75rem;
+}
+
+.crm-mapa {
+  height: 360px;
+  margin-top: 12px;
+  border-radius: 8px;
+  background: var(--color-base-100);
+}
+
+.crm-lista {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 900px) {
+  .crm-cajas,
+  .crm-dos { grid-template-columns: 1fr; }
+}
