@@ -168,9 +168,10 @@ Escribe *"examen"* cuando estés listo para intentarlo."""
 
 def _texto_cierre_curso_modulo(estudiante, progreso, modulo_actual, mensaje_respuesta) -> str:
     """Completa el curso tras el último módulo: reto final, pregunta abierta o certificado."""
-    progreso.completado = True
-    progreso.fecha_completado = timezone.now()
-    progreso.save()
+    from core.conversacion.progreso_completado import marcar_progreso_curso_completado
+
+    # Mismo momento que el save directo: al cerrar el último módulo, con fecha.
+    marcar_progreso_curso_completado(progreso)
 
     _skip_cert = False
     texto_respuesta = ''

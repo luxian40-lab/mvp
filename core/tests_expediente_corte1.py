@@ -215,12 +215,20 @@ class ExpedienteModuloCierreMarcaCompletadoTests(TestCase):
     """
 
     def test_sin_gamificacion_marca_al_elegir_la_pregunta_abierta(self):
+        from unittest.mock import patch
+
         from core.conversacion.estados.modulo import _texto_cierre_curso_modulo
+        from core.conversacion.progreso_completado import marcar_progreso_curso_completado
 
         est, progreso, mod = _curso_cierre(
             gamificacion=False, cedula='EXP-C1-011', telefono='573009991411',
         )
-        _texto_cierre_curso_modulo(est, progreso, mod, 'Bien.')
+        with patch(
+            'core.conversacion.progreso_completado.marcar_progreso_curso_completado',
+            wraps=marcar_progreso_curso_completado,
+        ) as marco:
+            _texto_cierre_curso_modulo(est, progreso, mod, 'Bien.')
+        marco.assert_called_once_with(progreso)
         progreso.refresh_from_db()
         est.refresh_from_db()
         self.assertTrue(progreso.completado)
