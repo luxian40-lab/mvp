@@ -464,6 +464,11 @@ class WhatsappLog(models.Model):
                 fields=['canal', 'tipo', 'fecha'],
                 name='core_wlog_canal_tipo_fec',
             ),
+            # Listado admin: filtro por estado y orden -fecha. Ver 0222.
+            models.Index(
+                fields=['estado', '-fecha'],
+                name='core_wlog_estado_fec_idx',
+            ),
         ]
 
 
