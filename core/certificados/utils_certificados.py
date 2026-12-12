@@ -407,6 +407,10 @@ def generar_y_subir_certificado(estudiante, curso, plantilla_url=None, url_verif
                 ).rstrip('/')
                 url_verificacion = f"{base}/verificar/"
         except Exception:
+            logger.exception(
+                'No se pudo resolver la URL de verificación del certificado; '
+                'se usa la URL de respaldo genérica.',
+            )
             base = getattr(
                 settings,
                 'CERTIFICADO_VERIFICACION_BASE_URL',
