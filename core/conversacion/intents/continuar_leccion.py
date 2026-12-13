@@ -106,8 +106,18 @@ def _avanzar_si_listo(
             )
             if reto_ya_consumido:
                 from core.conversacion.avance_whatsapp import adaptar_mensaje_drip_bloqueo
+                from core.curso.frase_progreso import aplicar_frase_progreso_al_cerrar_modulo
 
-                return adaptar_mensaje_drip_bloqueo(_blk, estudiante)
+                _txt = adaptar_mensaje_drip_bloqueo(
+                    aplicar_frase_progreso_al_cerrar_modulo(
+                        _blk,
+                        modulo_actual,
+                        progreso.curso,
+                        con_espera=True,
+                    ),
+                    estudiante,
+                )
+                return _txt
 
     from core.curso.inicio_curso import falta_primera_entrega, mensaje_primera_entrega
 
@@ -321,7 +331,17 @@ def _siguiente_modulo_listo(siguiente_modulo, estudiante, progreso, modulo_actua
                 getattr(siguiente_modulo, 'numero', None),
             )
             from core.conversacion.avance_whatsapp import adaptar_mensaje_drip_bloqueo
-            return adaptar_mensaje_drip_bloqueo(_blk_fin, estudiante)
+            from core.curso.frase_progreso import aplicar_frase_progreso_al_cerrar_modulo
+
+            return adaptar_mensaje_drip_bloqueo(
+                aplicar_frase_progreso_al_cerrar_modulo(
+                    _blk_fin,
+                    modulo_actual,
+                    progreso.curso,
+                    con_espera=True,
+                ),
+                estudiante,
+            )
 
         _cp_pref = getattr(modulo_actual, 'facilitador_checkpoint', None)
         logger.info(
@@ -337,7 +357,26 @@ def _siguiente_modulo_listo(siguiente_modulo, estudiante, progreso, modulo_actua
             estudiante.id,
         )
     
-        return _texto_siguiente_modulo(es_modulo_reto, estudiante, progreso, modulo_actual, siguiente_modulo, logger, obtener_video_url, dividir_contenido_seguro, activar_checkpoint_facilitador, parte_mensaje_con_media)
+        from core.curso.frase_progreso import aplicar_frase_progreso_al_cerrar_modulo
+
+        _entrega = _texto_siguiente_modulo(
+            es_modulo_reto,
+            estudiante,
+            progreso,
+            modulo_actual,
+            siguiente_modulo,
+            logger,
+            obtener_video_url,
+            dividir_contenido_seguro,
+            activar_checkpoint_facilitador,
+            parte_mensaje_con_media,
+        )
+        return aplicar_frase_progreso_al_cerrar_modulo(
+            _entrega,
+            modulo_actual,
+            progreso.curso,
+            con_espera=False,
+        )
 
     else:
         # Completó el último módulo del curso (p. ej. balance GEI en M5)
@@ -755,7 +794,17 @@ def _cerrar_modulo_listo(usa_pasos, _n_pasos, progreso, modulo_actual, ModuloCom
                 estudiante, progreso, modulo_actual
             )
         from core.conversacion.avance_whatsapp import adaptar_mensaje_drip_bloqueo
-        return adaptar_mensaje_drip_bloqueo(_blk_pub, estudiante)
+        from core.curso.frase_progreso import aplicar_frase_progreso_al_cerrar_modulo
+
+        return adaptar_mensaje_drip_bloqueo(
+            aplicar_frase_progreso_al_cerrar_modulo(
+                _blk_pub,
+                modulo_actual,
+                progreso.curso,
+                con_espera=True,
+            ),
+            estudiante,
+        )
 
     siguiente_modulo = siguiente_modulo_publicado_wa(
         progreso.curso, modulo_actual, progreso=progreso,

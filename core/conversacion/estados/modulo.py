@@ -151,7 +151,28 @@ Escribe *"examen"* cuando estés listo para intentarlo."""
                     texto_respuesta, siguiente_modulo, activar_checkpoint_facilitador, total_modulos, usar_agentes_ia_curso, decision_cp, es_modulo_reto, drip_bloqueado = _salida
 
                     if siguiente_modulo:
-                        texto_respuesta = _texto_siguiente_modulo(modulo_actual, logger, progreso, total_modulos, usar_agentes_ia_curso, decision_cp, es_modulo_reto, estudiante, siguiente_modulo, mensaje_respuesta, activar_checkpoint_facilitador, partes_multimsg, parte_mensaje_con_media)
+                        from core.curso.frase_progreso import aplicar_frase_progreso_al_cerrar_modulo
+
+                        texto_respuesta = aplicar_frase_progreso_al_cerrar_modulo(
+                            _texto_siguiente_modulo(
+                                modulo_actual,
+                                logger,
+                                progreso,
+                                total_modulos,
+                                usar_agentes_ia_curso,
+                                decision_cp,
+                                es_modulo_reto,
+                                estudiante,
+                                siguiente_modulo,
+                                mensaje_respuesta,
+                                activar_checkpoint_facilitador,
+                                partes_multimsg,
+                                parte_mensaje_con_media,
+                            ),
+                            modulo_actual,
+                            progreso.curso,
+                            con_espera=False,
+                        )
 
                     elif not drip_bloqueado:
                         texto_respuesta = _texto_cierre_curso_modulo(
@@ -383,7 +404,14 @@ def _preparar_avance_modulo(texto_respuesta, progreso, modulo_actual, estudiante
                 [mensaje_respuesta, _dario_blk]
             )
         else:
-            texto_respuesta = f"{mensaje_respuesta}\n\n{_blk_pub_v}"
+            from core.curso.frase_progreso import aplicar_frase_progreso_al_cerrar_modulo
+
+            texto_respuesta = aplicar_frase_progreso_al_cerrar_modulo(
+                f"{mensaje_respuesta}\n\n{_blk_pub_v}",
+                modulo_actual,
+                progreso.curso,
+                con_espera=True,
+            )
         drip_bloqueado = True
         siguiente_modulo = None
     else:
@@ -399,7 +427,14 @@ def _preparar_avance_modulo(texto_respuesta, progreso, modulo_actual, estudiante
         )
         # Igual que en continuar_leccion: el drip no debe tapar el checkpoint IA.
         if _blk_v and not es_modulo_reto:
-            texto_respuesta = f"{mensaje_respuesta}\n\n{_blk_v}"
+            from core.curso.frase_progreso import aplicar_frase_progreso_al_cerrar_modulo
+
+            texto_respuesta = aplicar_frase_progreso_al_cerrar_modulo(
+                f"{mensaje_respuesta}\n\n{_blk_v}",
+                modulo_actual,
+                progreso.curso,
+                con_espera=True,
+            )
             drip_bloqueado = True
             siguiente_modulo = None
     return (texto_respuesta, siguiente_modulo, activar_checkpoint_facilitador, total_modulos, usar_agentes_ia_curso, decision_cp, es_modulo_reto, drip_bloqueado)
