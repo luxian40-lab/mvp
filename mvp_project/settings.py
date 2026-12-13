@@ -495,6 +495,10 @@ EKI_CONTEXTO_CONSERVA_CLAVES = os.environ.get('EKI_CONTEXTO_CONSERVA_CLAVES', 'f
 )
 # Log eki.motor.turno con la duración de cada turno por estado y línea. Solo mide.
 EKI_MEDIR_TURNO = os.environ.get('EKI_MEDIR_TURNO', 'true').strip().lower() in ('1', 'true', 'yes', 'on')
+# Corte G — frase «Parte N de M» al cerrar módulo en el mismo turno (P-progreso). Default apagado.
+EKI_FRASE_PROGRESO_TURNO = os.environ.get('EKI_FRASE_PROGRESO_TURNO', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
 # Asesoría de la línea principal: una pregunta abierta y el modelo elige el agente. Off = lista de agentes.
 EKI_ASESORIA_PREGUNTA = os.environ.get('EKI_ASESORIA_PREGUNTA', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
