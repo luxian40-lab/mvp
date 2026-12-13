@@ -133,8 +133,17 @@ def _aplicar_sandbox_menu_cuerpo(data):
             from core.bot_comercial.webhook import _procesar_bot_comercial_twilio_webhook
 
             try:
-                if inbound_es_meta(data) or not _encolar_bot_comercial_si_async(data, forzar_canal=True):
+                siguio_aqui = inbound_es_meta(data) or not _encolar_bot_comercial_si_async(
+                    data, forzar_canal=True,
+                )
+                if siguio_aqui:
                     _procesar_bot_comercial_twilio_webhook(data, forzar_canal=True)
+                    from core.agentes.nati import normalizar_telefono_whatsapp
+                    from core.analitica.senal_oficio import anotar_oficio_si_toca
+
+                    tel_nat = normalizar_telefono_whatsapp(str(data.get('From') or ''))
+                    if tel_nat:
+                        anotar_oficio_si_toca(telefono=tel_nat, oficio='nat')
             except Exception:
                 logger.exception('sandbox_nat_proceso_fail')
                 try:

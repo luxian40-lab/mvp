@@ -117,3 +117,22 @@ class FinalizarLlamaSenalTests(TestCase):
         self.assertNotIn('roya', str(senal.metadata).lower())
         hecho = EventOutbox.objects.get(event_type='oficio.coach')
         self.assertNotIn('roya', str(hecho.payload).lower())
+
+    @patch('core.bot_comercial.webhook._procesar_bot_comercial_twilio_webhook')
+    @patch('core.sandbox_menu.dispatch_sandbox_menu', return_value='nat')
+    @patch('core.canal.twilio_puerta.responder_aula_meta', return_value=False)
+    def test_el_agronomo_en_meta_deja_la_senal_sin_el_texto(self, _aula, _ruta, _bot):
+        from core.views.webhook_meta import _aplicar_sandbox_menu_cuerpo
+
+        _persona(telefono='573009990307')
+        with salida_por_phone_id(PHONE_L1):
+            _aplicar_sandbox_menu_cuerpo({
+                '_eki_proveedor': 'meta',
+                'From': 'whatsapp:+573009990307',
+                'Body': 'vi roya en el cafe',
+            })
+        senal = SenalTerritorial.objects.get(tipo='oficio.nat')
+        self.assertEqual(senal.metadata.get('oficio'), 'nat')
+        self.assertNotIn('roya', str(senal.metadata).lower())
+        hecho = EventOutbox.objects.get(event_type='oficio.nat')
+        self.assertNotIn('roya', str(hecho.payload).lower())
