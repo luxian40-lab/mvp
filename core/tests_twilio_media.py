@@ -1,5 +1,5 @@
 """Tests for Twilio media helpers (sin links S3 en WhatsApp)."""
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from django.test import SimpleTestCase, TestCase
 
@@ -16,6 +16,7 @@ from core.canal.twilio_media import (
     normalizar_media_url_s3,
     optimizar_mp4_bytes_whatsapp,
     persistir_media_paso_whatsapp,
+    preparar_url_media_whatsapp,
     url_no_es_media_directo,
 )
 
@@ -140,6 +141,36 @@ class TwilioMediaHelpersTests(SimpleTestCase):
             out = optimizar_mp4_bytes_whatsapp(raw)
         self.assertFalse(mp4_necesita_faststart(out))
         self.assertLess(out.find(b'moov'), out.find(b'mdat'))
+
+
+class PrepararUrlMediaWhatsappCacheTests(SimpleTestCase):
+    def test_head_object_falla_registra_y_sigue_con_descarga(self):
+        url_in = 'https://eki-produccion.s3.amazonaws.com/c1/modulo.mp4'
+        expected = normalizar_media_url_s3(url_in)
+        fake_raw = b'\x00\x00\x00\x18ftypisom' + (b'\x00' * 80)
+        mock_client = MagicMock()
+        mock_client.head_object.side_effect = Exception('fallo s3')
+
+        with patch('boto3.client', return_value=mock_client):
+            with patch('core.canal.twilio_media._descargar_bytes', return_value=fake_raw) as dl:
+                with patch('core.canal.twilio_media.mp4_bitstream_ilegible', return_value=False):
+                    with patch(
+                        'core.canal.twilio_media.mp4_necesita_reencode_whatsapp',
+                        return_value=False,
+                    ):
+                        with patch(
+                            'core.canal.twilio_media.mp4_necesita_faststart',
+                            return_value=False,
+                        ):
+                            with patch('core.canal.twilio_media.logger.exception') as log_exc:
+                                out = preparar_url_media_whatsapp(url_in)
+
+        mock_client.head_object.assert_called_once()
+        log_exc.assert_called_once_with(
+            'No se pudo mirar la caché del video; se descarga el archivo.',
+        )
+        dl.assert_called_once_with(expected)
+        self.assertEqual(out, expected)
 
 
 class EncodeWhatsappPlanTests(SimpleTestCase):

@@ -997,7 +997,7 @@ def preparar_url_media_whatsapp(url: Optional[str]) -> Optional[str]:
         logger.info('🎬 Usando MP4 H.264/AAC en caché | %s', cache_key)
         return cached_url
     except Exception:
-        pass
+        logger.exception('No se pudo mirar la caché del video; se descarga el archivo.')
 
     raw = _descargar_bytes(clean)
     if not raw:
