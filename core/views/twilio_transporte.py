@@ -8,6 +8,10 @@ from ..conversacion.response_templates import MENSAJE_CAPTION_SOLO_MEDIA as TWIL
 
 logger = logging.getLogger(__name__)
 
+_LOG_DIVIDIR_SEGURO_FALLO = (
+    'No se pudo partir el mensaje de forma segura; se usa corte por longitud.'
+)
+
 _TWILIO_STATUS_CALLBACKS = frozenset({
     'queued', 'sending', 'sent', 'delivered', 'undelivered', 'failed', 'read',
 })
@@ -207,7 +211,7 @@ def _segmentar_texto_twilio(texto: str, max_chars: int = None) -> list:
         if chunks:
             return chunks
     except Exception:
-        pass
+        logger.exception(_LOG_DIVIDIR_SEGURO_FALLO)
 
     # Fallback simple por longitud si la utilidad no está disponible.
     return [texto[i:i + limite] for i in range(0, len(texto), limite)]
