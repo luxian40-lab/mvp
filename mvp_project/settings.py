@@ -499,6 +499,10 @@ EKI_MEDIR_TURNO = os.environ.get('EKI_MEDIR_TURNO', 'true').strip().lower() in (
 EKI_FRASE_PROGRESO_TURNO = os.environ.get('EKI_FRASE_PROGRESO_TURNO', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
+# Corte L3 — tras el Flow AgriCapital, oferta de cursos y cero menú Formación/Asesoría. Default apagado.
+EKI_L3_SIN_MENU_TRAS_REGISTRO = os.environ.get(
+    'EKI_L3_SIN_MENU_TRAS_REGISTRO', 'false',
+).strip().lower() in ('1', 'true', 'yes', 'on')
 # Asesoría de la línea principal: una pregunta abierta y el modelo elige el agente. Off = lista de agentes.
 EKI_ASESORIA_PREGUNTA = os.environ.get('EKI_ASESORIA_PREGUNTA', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',

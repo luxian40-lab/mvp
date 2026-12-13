@@ -169,8 +169,25 @@ def responder_registro(telefono: str, body: str) -> str | None:
         est = estudiante_por_telefono(telefono)
         cliente_id = getattr(est, 'cliente_id', None) if est is not None else None
         if es_cliente_agricapital(cliente_id):
-            _ofrecer_menu_tras_registro(telefono)
+            _tras_listo_agricapital(telefono, cliente_id)
     return 'handled'
+
+
+def _tras_listo_agricapital(telefono: str, cliente_id: int | None) -> None:
+    """Flag apagado: menú Formación/Asesoría. Prendido: oferta de cursos, sin menú."""
+    from django.conf import settings
+
+    if not getattr(settings, 'EKI_L3_SIN_MENU_TRAS_REGISTRO', False):
+        _ofrecer_menu_tras_registro(telefono)
+        return
+    from django.db import DatabaseError
+
+    from core.lineas.registro_cursos import ofrecer_tras_registro
+
+    try:
+        ofrecer_tras_registro(telefono, cliente_id)
+    except (DatabaseError, OSError, TypeError, ValueError):
+        logger.exception('registro_cursos_tras_flow')
 
 
 def _ofrecer_menu_tras_registro(telefono: str) -> None:
