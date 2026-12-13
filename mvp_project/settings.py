@@ -503,6 +503,10 @@ EKI_FRASE_PROGRESO_TURNO = os.environ.get('EKI_FRASE_PROGRESO_TURNO', 'false').s
 EKI_L3_SIN_MENU_TRAS_REGISTRO = os.environ.get(
     'EKI_L3_SIN_MENU_TRAS_REGISTRO', 'false',
 ).strip().lower() in ('1', 'true', 'yes', 'on')
+# P-hecho — señal oficio+municipio en L1 o L3. No agrega, no guarda el texto. Default apagado.
+EKI_HECHO_OFICIO_ENABLED = os.environ.get('EKI_HECHO_OFICIO_ENABLED', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
 # Asesoría de la línea principal: una pregunta abierta y el modelo elige el agente. Off = lista de agentes.
 EKI_ASESORIA_PREGUNTA = os.environ.get('EKI_ASESORIA_PREGUNTA', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',

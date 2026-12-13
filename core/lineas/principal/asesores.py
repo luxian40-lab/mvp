@@ -247,12 +247,18 @@ def finalizar_turno_asesor_llm(
     quedan = _tope_asesor_mes(telefono) - respuestas_asesor_en_el_mes(telefono)
     if quedan == 2:
         texto = f'{texto}\n\nAviso: le quedan 2 preguntas este mes.'
+    enviado = False
     try:
         _menu().enviar_texto_sandbox(
             telefono, from_n, texto, agente=f'sandbox_{agente}',
         )
+        enviado = True
     except Exception:
         logger.exception('sandbox_agente_send_failed agente=%s', agente)
+    if enviado:
+        from core.analitica.senal_oficio import anotar_oficio_si_toca
+
+        anotar_oficio_si_toca(telefono=telefono, oficio=agente)
     if respuesta_util and not derivado and getattr(settings, 'EKI_ASESORIA_CONTEXTO', False):
         preguntar_ficha_si_toca(telefono, from_n)
     return respuesta_util
