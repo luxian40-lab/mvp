@@ -27,6 +27,10 @@ from core.bot_comercial.ficha import (
     _telefono_linea_principal,
     _toca_ficha_nat,
 )
+from core.bot_comercial.llamada import (
+    _completar_nat,
+    _emit_kill_switch_evento,
+)
 
 
 def _call_with_timeout(func, timeout_sec: int, label: str = 'op'):
@@ -273,47 +277,6 @@ def _contexto_fallback_web_agro(pregunta: str, max_chars: int = 1800) -> str:
         + "\n---\n".join(bloques)
         + "\n\n⚠️ Si hay información oficial de eki, esa SIEMPRE tiene prioridad sobre estas fuentes externas."
     )
-
-
-def _emit_kill_switch_evento(pregunta: str, respuesta: str, cliente=None) -> None:
-    try:
-        from core.agentes.eki_ia_kill_switch import motivo_kill_switch
-        from core.agentes.eventos_ia import emit_evento
-        from core.models import EventoIA
-
-        motivo = motivo_kill_switch(cliente=cliente)
-        emit_evento(
-            EventoIA.TIPO_IA_AGENT_TRIGGERED,
-            cliente=cliente,
-            agente='eki.ia',
-            canal='whatsapp_comercial',
-            regla_aplicada=motivo,
-            modelo='',
-            latencia_ms=0,
-            input_preview=pregunta,
-            output_preview=respuesta,
-            metadata={
-                'kill_switch': True,
-                'llm_llamado': False,
-            },
-        )
-    except _ERRORES_HOOK_NAT:
-        logger.exception('nat_emit_kill_switch_fail')
-
-
-def _completar_nat(client, modelo, messages, max_out, temperatura, cliente_id):
-    """Llama al modelo anotando el costo a la org; el contexto de cobro no sobrevive a la llamada."""
-    from core.agentes.openai_compat import completar_chat, contexto_uso_llm
-    from core.agentes.presupuesto_llm import modelo_segun_presupuesto
-
-    token_uso = contexto_uso_llm(cliente_id=cliente_id, agente='nati')
-    try:
-        modelo = modelo_segun_presupuesto(modelo, cliente_id)
-        texto = completar_chat(client, modelo, messages, max_out, temperatura)
-        _NAT_RESPUESTA.set(texto or '')
-        return modelo, texto
-    finally:
-        token_uso.var.reset(token_uso)
 
 
 def _bot_comercial_respuesta_catalogo(
