@@ -296,6 +296,20 @@ class AislamientoPortalTests(TestCase):
         self.assertNotIn(_CEDULA_B, cuerpo)
         self.assertNotIn('ZZB-NOMBRE-001', cuerpo)
 
+    def test_aula_profesor_a_no_descarga_calificaciones_de_b(self):
+        """Excel de calificaciones: nombre y documento de inscritos de otra org."""
+        ProgresoEstudiante.objects.get_or_create(
+            estudiante=self.est_b, curso=self.curso_b,
+        )
+        http = self._entrar('profesor')
+        url = f'/aprende/profesor/curso/{self.curso_b.pk}/calificaciones/excel/'
+        resp = http.get(url)
+        self.assertIn(resp.status_code, (403, 404), url)
+        cuerpo = _texto(resp)
+        self.assertNotIn(_MARCA, cuerpo)
+        self.assertNotIn(_CEDULA_B, cuerpo)
+        self.assertNotIn('ZZB-NOMBRE-001', cuerpo)
+
     def test_aula_estudiante_a_no_accede_a_modulo_ni_tarea_de_b(self):
         http = Client()
         session = http.session
