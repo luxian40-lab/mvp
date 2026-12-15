@@ -1,0 +1,32 @@
+{% extends "admin/eki_ops_base.html" %}
+{% load i18n %}
+
+{% block title %}Señales y conservación{% endblock %}
+{% block eki_ops_crumb %}Señales y conservación{% endblock %}
+
+{% block eki_ops_content %}
+<div style="max-width: 40rem;">
+  <h1>Señales y conservación</h1>
+
+  <h2>Señales</h2>
+  <p>
+    Las alertas internas por territorio están en
+    <a href="/admin/territorio-alertas/">alertas territoriales</a>.
+    El índice público no se calcula en esta pantalla.
+  </p>
+
+  <h2>Conservación</h2>
+  <p>
+    El plazo de los logs es {{ retencion_dias }} día{{ retencion_dias|pluralize:"s" }}.
+    {% if anonimiza %}
+      Con un plazo mayor que cero, el historial viejo se puede anonimizar.
+    {% else %}
+      En cero no se anonimiza el historial.
+    {% endif %}
+    El plazo lo fija la Ley 1581, no el disco.
+  </p>
+  <p>
+    <a href="/admin/retencion/">Retención</a> es el abandono de estudiantes, no esta política.
+  </p>
+</div>
+{% endblock %}

@@ -419,6 +419,12 @@ UNFOLD = {
                         "permission": _es_staff,
                     },
                     {
+                        "title": _("Señales y conservación"),
+                        "icon": "shield",
+                        "link": "/admin/sistema/conservacion/",
+                        "permission": _es_staff,
+                    },
+                    {
                         "title": _("Configuración global"),
                         "icon": "tune",
                         "link": reverse_lazy("admin:core_configuracionglobal_changelist"),

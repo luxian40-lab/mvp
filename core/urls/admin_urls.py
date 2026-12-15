@@ -52,6 +52,7 @@ from core.admin_vistas.views_push_estudiantes import push_estudiantes_view
 from core.admin_vistas.views_retencion_admin import retencion_admin_agente, retencion_admin_view
 from core.puentes import aula_web_admin_view
 from core.admin_vistas.views_infra_admin import infra_monitor_api, infra_monitor_view
+from core.admin_vistas.views_sistema_conservacion import sistema_conservacion_view
 from core.admin_vistas.views_lineas_admin import lineas_admin_view
 from core.admin_vistas.views_laboratorio import laboratorio_view
 from core.admin_vistas.views_territorio_alertas import territorio_alertas_view
@@ -131,6 +132,7 @@ urlpatterns = [
     path('admin/inicio/actualizar/', admin_inicio_actualizar, name='admin_inicio_actualizar'),
     path('admin/laboratorio/', laboratorio_view, name='laboratorio_agentes'),
     path('admin/infra/', infra_monitor_view, name='admin_infra_monitor'),
+    path('admin/sistema/conservacion/', sistema_conservacion_view, name='admin_sistema_conservacion'),
     path('admin/infra/api/', infra_monitor_api, name='admin_infra_monitor_api'),
     path(
         'admin/territorio-alertas/',

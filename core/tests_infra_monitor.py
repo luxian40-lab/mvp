@@ -5,6 +5,28 @@ from core.analitica.infra_monitor import _human_bytes, snapshot_infra
 
 
 class InfraMonitorHelpersTests(SimpleTestCase):
+    def test_fallos_meta_solo_traga_error_de_base(self):
+        from unittest.mock import patch
+
+        from django.db import DatabaseError
+
+        from core.analitica.infra_monitor import _playbook_fallos_meta
+
+        with patch(
+            'core.canal.meta_estados.contar_fallos_meta_24h',
+            side_effect=DatabaseError('db'),
+        ):
+            tarjeta = _playbook_fallos_meta()
+        self.assertEqual(tarjeta['verdict']['status'], 'ok')
+        self.assertEqual(tarjeta['current'], {})
+
+        with patch(
+            'core.canal.meta_estados.contar_fallos_meta_24h',
+            side_effect=TypeError('no es la base'),
+        ):
+            with self.assertRaises(TypeError):
+                _playbook_fallos_meta()
+
     def test_human_bytes(self):
         self.assertEqual(_human_bytes(500), '500 B')
         self.assertIn('KB', _human_bytes(2048))

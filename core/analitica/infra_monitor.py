@@ -844,13 +844,14 @@ def _playbook_token_meta() -> dict[str, Any]:
 def _playbook_fallos_meta() -> dict[str, Any]:
     from datetime import timedelta
 
+    from django.db import DatabaseError
     from django.utils import timezone
 
     from core.canal.meta_estados import contar_fallos_meta_24h
 
     try:
         conteo = contar_fallos_meta_24h(timezone.now() - timedelta(hours=24))
-    except Exception:
+    except DatabaseError:
         conteo = {}
     if conteo:
         status, label = 'watch', 'FALLOS META 24H'
