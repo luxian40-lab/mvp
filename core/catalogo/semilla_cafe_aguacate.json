@@ -1,0 +1,26 @@
+{
+  "productos": [
+    {
+      "nombre": "Fungicida Café Plus",
+      "descripcion": "Fungicida sistémico para control de roya en café.",
+      "problema_que_resuelve": "roya del café, manchas amarillas en hoja, anillos naranjas, humedad alta, pérdida de hoja",
+      "categoria": "fungicida",
+      "cultivos_objetivo": "café",
+      "dosis": "300-500 g por 200 L de agua",
+      "precio_cop": 125000,
+      "unidad": "500 g",
+      "url_producto": "https://ejemplo.local/agronexo/fungicida-cafe"
+    },
+    {
+      "nombre": "Bioestimulante Foliar",
+      "descripcion": "Recuperación vegetal tras estrés hídrico o daño foliar.",
+      "problema_que_resuelve": "amarilleo foliar, estrés hídrico, baja vigor, caída de hojas jóvenes",
+      "categoria": "bioestimulante",
+      "cultivos_objetivo": "café, aguacate",
+      "dosis": "2 L por ha en aplicación foliar",
+      "precio_cop": 89000,
+      "unidad": "1 L",
+      "url_producto": "https://ejemplo.local/agronexo/bioestimulante"
+    }
+  ]
+}

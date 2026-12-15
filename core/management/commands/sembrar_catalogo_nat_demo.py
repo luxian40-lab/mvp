@@ -10,10 +10,19 @@ No usa workers ni Celery; es instantáneo en consola/SSH.
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from core.models import Cliente, ProductoCatalogo
+
+
+def _productos_cafe_aguacate():
+    ruta = Path(__file__).resolve().parents[2] / 'catalogo' / 'semilla_cafe_aguacate.json'
+    datos = json.loads(ruta.read_text(encoding='utf-8'))
+    return tuple(datos['productos'])
 
 DEMO_ORGS = (
     {
@@ -23,35 +32,7 @@ DEMO_ORGS = (
         'email': 'demo@agronexo.test',
         'telefono': '573001000001',
         'nombre_bot': 'Nat',
-        'productos': (
-            {
-                'nombre': 'Fungicida Café Plus',
-                'descripcion': 'Fungicida sistémico para control de roya en café.',
-                'problema_que_resuelve': (
-                    'roya del café, manchas amarillas en hoja, anillos naranjas, '
-                    'humedad alta, pérdida de hoja'
-                ),
-                'categoria': 'fungicida',
-                'cultivos_objetivo': 'café',
-                'dosis': '300-500 g por 200 L de agua',
-                'precio_cop': 125000,
-                'unidad': '500 g',
-                'url_producto': 'https://ejemplo.local/agronexo/fungicida-cafe',
-            },
-            {
-                'nombre': 'Bioestimulante Foliar',
-                'descripcion': 'Recuperación vegetal tras estrés hídrico o daño foliar.',
-                'problema_que_resuelve': (
-                    'amarilleo foliar, estrés hídrico, baja vigor, caída de hojas jóvenes'
-                ),
-                'categoria': 'bioestimulante',
-                'cultivos_objetivo': 'café, aguacate',
-                'dosis': '2 L por ha en aplicación foliar',
-                'precio_cop': 89000,
-                'unidad': '1 L',
-                'url_producto': 'https://ejemplo.local/agronexo/bioestimulante',
-            },
-        ),
+        'productos': _productos_cafe_aguacate(),
     },
     {
         'nombre': 'Nitrofert Demo',
