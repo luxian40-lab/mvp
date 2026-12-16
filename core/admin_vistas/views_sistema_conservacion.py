@@ -4,6 +4,8 @@ from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 
+from core.analitica.cifra_cierre import cifra_cierre_curso
+
 
 @staff_member_required
 def sistema_conservacion_view(request):
@@ -15,5 +17,6 @@ def sistema_conservacion_view(request):
             'title': 'Señales y conservación',
             'retencion_dias': dias,
             'anonimiza': dias > 0,
+            'cifra': cifra_cierre_curso(),
         },
     )

@@ -15,6 +15,15 @@
     El índice público no se calcula en esta pantalla.
   </p>
 
+  <h2>Cierre</h2>
+  <p>Cursos marcados completos: {{ cifra.cursos_completos }}</p>
+  <p>Esa marca la pone el avance del curso. No es el diploma.</p>
+  <p>Diplomas emitidos: {{ cifra.diplomas_emitidos }}</p>
+  <p>Archivos de clase, últimos {{ cifra.dias }} días.</p>
+  <p>Llegaron: {{ cifra.archivos_llegaron }}</p>
+  <p>No llegaron: {{ cifra.archivos_no_llegaron }}</p>
+  <p>Sin confirmación de WhatsApp: {{ cifra.archivos_sin_confirmacion }}</p>
+
   <h2>Conservación</h2>
   <p>
     El plazo de los logs es {{ retencion_dias }} día{{ retencion_dias|pluralize:"s" }}.
