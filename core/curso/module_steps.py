@@ -351,7 +351,7 @@ def _append_cta_tras_avance_bloque(
     n: int,
     batch_orig: list,
     curso,
-) -> None:
+) -> bool:
     """CTA / eval siguiente / auto-cierre tras avanzar el puntero del bloque."""
     if progreso.paso_actual_modulo <= n:
         sig_idx = progreso.paso_actual_modulo
@@ -391,14 +391,15 @@ def _append_cta_tras_avance_bloque(
             partes.append(MSG_LISTO_ABRIR_SIGUIENTE_BLOQUE)
         else:
             partes.append(MSG_LISTO_CONTINUAR_EN_MODULO)
-        return
-    cerrar_modulo_tras_ultimo_paso_si_aplica(progreso, modulo)
+        return False
+    cerro = cerrar_modulo_tras_ultimo_paso_si_aplica(progreso, modulo)
     progreso.refresh_from_db()
     from core.conversacion.avance_whatsapp import CTX_FIN_ENTREGA_MODULO, resolver_cta_listo
 
     partes.append(
         resolver_cta_listo(progreso.estudiante, progreso.curso, CTX_FIN_ENTREGA_MODULO)
     )
+    return bool(cerro)
 
 
 def _split_media_caption_y_rest(contenido: str) -> tuple[str, str]:
@@ -769,6 +770,30 @@ def _fusionar_multimedia_con_primer_paso(
     return partes, batch[1:]
 
 
+def _con_frase_de_parte_cerrada(
+    texto: str,
+    progreso: ProgresoEstudiante,
+    modulo: Modulo,
+    curso,
+    *,
+    cerro: bool,
+) -> str:
+    """La frase va en el mismo mensaje del botón Continuar que cerró la parte."""
+    if not cerro or not texto:
+        return texto
+    from core.curso.drip_schedule import mensaje_bloqueo_avance_siguiente_modulo
+    from core.curso.frase_progreso import aplicar_frase_progreso_al_cerrar_modulo
+
+    espera = bool(
+        mensaje_bloqueo_avance_siguiente_modulo(
+            getattr(progreso, 'estudiante', None), progreso, modulo
+        )
+    )
+    return aplicar_frase_progreso_al_cerrar_modulo(
+        texto, modulo, curso, con_espera=espera
+    )
+
+
 def entregar_bloque_secciones_desde_paso(
     progreso: ProgresoEstudiante, modulo: Modulo, idx: int
 ) -> str:
@@ -806,6 +831,7 @@ def entregar_bloque_secciones_desde_paso(
         partes.extend(partes_mensaje_paso(paso, curso, progreso=progreso))
     last_paso = batch_orig[-1]
     next_idx = _siguiente_idx_tras_bloque(qs, idx, batch_orig)
+    cerro = False
 
     if last_paso.es_evaluacion:
         progreso.esperando_respuesta_evaluacion_paso = True
@@ -837,7 +863,7 @@ def entregar_bloque_secciones_desde_paso(
                 'paso_evaluacion_paso',
             ]
         )
-        _append_cta_tras_avance_bloque(
+        cerro = _append_cta_tras_avance_bloque(
             partes, progreso, modulo, qs, n, batch_orig, curso
         )
         logger.info(
@@ -887,7 +913,9 @@ def entregar_bloque_secciones_desde_paso(
     from core.curso.video_links import reescribir_videos_en_mensaje
 
     return reescribir_videos_en_mensaje(
-        unir_multimsg(partes),
+        _con_frase_de_parte_cerrada(
+            unir_multimsg(partes), progreso, modulo, curso, cerro=cerro
+        ),
         estudiante=progreso.estudiante,
         curso=curso,
         modulo=modulo,
@@ -905,6 +933,7 @@ def entregar_paso_indice(progreso: ProgresoEstudiante, modulo: Modulo, idx: int)
     paso = qs[idx - 1]
     curso = progreso.curso
     partes = partes_mensaje_paso(paso, curso, progreso=progreso)
+    cerro = False
     if paso.es_evaluacion:
         progreso.paso_actual_modulo = idx
         progreso.esperando_respuesta_evaluacion_paso = True
@@ -937,7 +966,7 @@ def entregar_paso_indice(progreso: ProgresoEstudiante, modulo: Modulo, idx: int)
         if progreso.paso_actual_modulo <= n:
             partes.append(MSG_LISTO_CONTINUAR_EN_MODULO)
         else:
-            cerrar_modulo_tras_ultimo_paso_si_aplica(progreso, modulo)
+            cerro = bool(cerrar_modulo_tras_ultimo_paso_si_aplica(progreso, modulo))
             progreso.refresh_from_db()
             from core.conversacion.avance_whatsapp import CTX_FIN_ENTREGA_MODULO, resolver_cta_listo
 
@@ -954,7 +983,9 @@ def entregar_paso_indice(progreso: ProgresoEstudiante, modulo: Modulo, idx: int)
     from core.curso.video_links import reescribir_videos_en_mensaje
 
     return reescribir_videos_en_mensaje(
-        unir_multimsg(partes),
+        _con_frase_de_parte_cerrada(
+            unir_multimsg(partes), progreso, modulo, curso, cerro=cerro
+        ),
         estudiante=progreso.estudiante,
         curso=curso,
         modulo=modulo,
