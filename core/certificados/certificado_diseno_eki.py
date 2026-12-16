@@ -125,29 +125,20 @@ def _truetype(nombres, size):
     return ImageFont.load_default()
 
 
-def _peso_variable(font, nombre):
-    try:
-        names = font.get_variation_names()
-        clave = nombre.encode('ascii') if isinstance(nombre, str) else nombre
-        if clave in names:
-            font.set_variation_by_name(nombre)
-    except Exception:
-        logger.exception('certificado_font_variation_fail')
-    return font
-
-
 def _cargar_fuentes(escala=1.0):
-    """Expletus Sans para el diploma; Covered By Your Grace solo para la palabra eki."""
+    """Literata en el texto del diploma. Covered By Your Grace solo en la palabra eki."""
     escala = max(escala, 0.25)
-    ui = ('ExpletusSans-Variable.ttf',)
+    regular = ('Literata-Regular.ttf',)
+    semi = ('Literata-SemiBold.ttf',)
+    bold = ('Literata-Bold.ttf',)
     marca = ('CoveredByYourGrace.ttf',)
     fallback = ('GreatVibes-Regular.ttf',)
-    titulo = _peso_variable(_truetype(ui + fallback, _px(34, escala)), 'SemiBold')
-    nombre = _peso_variable(_truetype(ui + fallback, _px(42, escala)), 'SemiBold')
-    medio = _truetype(ui + fallback, _px(24, escala))
-    peq = _truetype(ui + fallback, _px(18, escala))
+    titulo = _truetype(semi + fallback, _px(34, escala))
+    nombre = _truetype(semi + fallback, _px(42, escala))
+    medio = _truetype(regular + fallback, _px(24, escala))
+    peq = _truetype(regular + fallback, _px(18, escala))
     eki = _truetype(marca + fallback, _px(52, escala))
-    pill = _peso_variable(_truetype(ui + fallback, _px(36, escala)), 'Bold')
+    pill = _truetype(bold + fallback, _px(36, escala))
     return titulo, nombre, medio, peq, eki, pill
 
 

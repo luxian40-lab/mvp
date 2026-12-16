@@ -420,8 +420,8 @@ def test_reemplazo_archivo_actualiza_url_segunda_vez():
 
 def test_fuentes_diseno_eki_son_de_marca():
     titulo, nombre, _medio, _peq, eki, _pill = _cargar_fuentes(1.0)
-    assert 'Expletus' in titulo.getname()[0]
-    assert 'Expletus' in nombre.getname()[0]
+    assert titulo.getname()[0] == 'Literata'
+    assert nombre.getname()[0] == 'Literata'
     assert eki.getname()[0] == 'Covered By Your Grace'
 
 
