@@ -3,6 +3,7 @@ from . import views
 from . import views_eki_ops
 from . import views_gei
 from . import views_campanas
+from . import views_pqrs
 from . import views_analitica
 from . import views_nat
 from . import views_retencion
@@ -132,10 +133,10 @@ urlpatterns = [
     ),
     path('course-engine/status/<str:run_id>/', course_engine_views.api_course_engine_status, name='portal_ce_status'),
     path('certificados/', views.portal_certificados, name='portal_certificados'),
-    path('pqrs/', views.pqrs_lista, name='portal_pqrs'),
-    path('pqrs/<int:pqrs_id>/', views.pqrs_detalle, name='portal_pqrs_detalle'),
+    path('pqrs/', views_pqrs.pqrs_lista, name='portal_pqrs'),
+    path('pqrs/<int:pqrs_id>/', views_pqrs.pqrs_detalle, name='portal_pqrs_detalle'),
     # FAQ organización — oculto del menú por ahora (ruta viva para no romper bookmarks)
-    path('faq-organizacion/', views.faq_organizacion_lista, name='portal_faq_organizacion'),
+    path('faq-organizacion/', views_pqrs.faq_organizacion_lista, name='portal_faq_organizacion'),
     path('perfil/', views.perfil_organizacion, name='portal_perfil'),
     path('suscripcion/', views.portal_suscripcion, name='portal_suscripcion'),
     path('suscripcion-vencida/', views.suscripcion_vencida, name='portal_vencida'),
