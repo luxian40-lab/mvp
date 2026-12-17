@@ -173,6 +173,106 @@ class EnvioCertificadosServiceTests(TestCase):
         plantilla.assert_called_once()
         imagen.assert_called_once()
 
+    @patch('core.lineas.variante.perfil_de')
+    @patch('core.certificados.certificado_service._media_url_certificado', return_value='https://eki-produccion.s3.amazonaws.com/cert.png')
+    @patch(
+        'core.lineas.diploma_entrega.enviar_diploma_plantilla_meta',
+        return_value={'success': False, 'response': '132001'},
+    )
+    @patch('core.lineas.sender.sender_de_linea')
+    def test_132001_entrega_la_imagen_en_la_misma_reserva(self, sender_fn, _plantilla, _url, perfil):
+        """La plantilla inexistente no puede tragarse la imagen de esa misma llamada."""
+        from unittest.mock import MagicMock
+
+        from core.certificados.certificado_service import enviar_certificado_whatsapp
+        from core.lineas.perfil import PERFIL_SOLO_CURSOS
+
+        perfil.return_value = PERFIL_SOLO_CURSOS
+        sender = MagicMock()
+        sender.canal = 'meta'
+        sender.texto.return_value = {'success': True, 'mensaje_id': 'wamid.SES'}
+        sender_fn.return_value = sender
+
+        cert = self._cert_imagen()
+        self.assertTrue(enviar_certificado_whatsapp(cert))
+        sender.texto.assert_called_once()
+        cert.refresh_from_db()
+        self.assertTrue(cert.enviado_whatsapp)
+
+    @patch('core.lineas.variante.perfil_de')
+    @patch('core.certificados.certificado_service._media_url_certificado', return_value='https://eki-produccion.s3.amazonaws.com/cert.png')
+    @patch(
+        'core.lineas.diploma_entrega.enviar_diploma_plantilla_meta',
+        return_value={'success': False, 'response': '132001'},
+    )
+    @patch('core.lineas.sender.sender_de_linea')
+    def test_132001_con_nota_tambien_entrega_la_imagen(self, sender_fn, _plantilla, _url, perfil):
+        from unittest.mock import MagicMock
+
+        from core.certificados.certificado_service import enviar_certificado_whatsapp
+        from core.lineas.perfil import PERFIL_COMPLETA
+        from core.models import NotaCierreCurso
+
+        perfil.return_value = PERFIL_COMPLETA
+        NotaCierreCurso.objects.create(estudiante=self.est, curso=self.curso_pres, nota=8)
+        sender = MagicMock()
+        sender.canal = 'meta'
+        sender.texto.return_value = {'success': True, 'mensaje_id': 'wamid.SES'}
+        sender_fn.return_value = sender
+
+        cert = self._cert_imagen()
+        self.assertTrue(enviar_certificado_whatsapp(cert))
+        sender.texto.assert_called_once()
+
+    @patch('core.lineas.variante.perfil_de')
+    @patch('core.certificados.certificado_service._media_url_certificado', return_value='https://eki-produccion.s3.amazonaws.com/cert.png')
+    @patch('core.lineas.diploma_entrega.enviar_diploma_plantilla_meta')
+    @patch('core.lineas.sender.sender_de_linea')
+    def test_si_la_imagen_falla_la_reserva_queda_libre(self, sender_fn, plantilla, _url, perfil):
+        from unittest.mock import MagicMock
+
+        from core.certificados.certificado_service import enviar_certificado_whatsapp
+        from core.lineas.perfil import PERFIL_SOLO_CURSOS
+
+        perfil.return_value = PERFIL_SOLO_CURSOS
+        respuestas = [
+            {'success': False, 'response': '132001'},
+            {'success': False, 'response': '132001'},
+            {'success': True, 'mensaje_id': 'wamid.T'},
+        ]
+        plantilla.side_effect = respuestas
+        sender = MagicMock()
+        sender.canal = 'meta'
+        sender.texto.return_value = {'success': False, 'response': '131047'}
+        sender_fn.return_value = sender
+
+        cert = self._cert_imagen()
+        self.assertFalse(enviar_certificado_whatsapp(cert))
+        cert.refresh_from_db()
+        self.assertFalse(cert.enviado_whatsapp)
+        self.assertTrue(enviar_certificado_whatsapp(cert))
+        self.assertEqual(plantilla.call_count, 3)
+
+    def test_la_misma_llamada_reentra_y_otra_no(self):
+        import contextvars
+
+        from core.certificados.nota_antes_diploma import (
+            reservar_envio_diploma,
+            soltar_reserva_diploma,
+        )
+
+        cert = self._cert_imagen()
+        self.assertTrue(reservar_envio_diploma(cert))
+        try:
+            self.assertTrue(reservar_envio_diploma(cert))
+            soltar_reserva_diploma(cert)
+            self.assertFalse(contextvars.Context().run(lambda: reservar_envio_diploma(cert)))
+        finally:
+            soltar_reserva_diploma(cert)
+            soltar_reserva_diploma(cert)
+        self.assertTrue(reservar_envio_diploma(cert))
+        soltar_reserva_diploma(cert)
+
     @patch('core.certificados.certificado_service._media_url_certificado', return_value='https://eki-produccion.s3.amazonaws.com/cert.png')
     @patch('core.views.diploma_meta.enviar_diploma_plantilla_meta', return_value=None)
     @patch('core.certificados.certificado_service._intentar_enviar_imagen_diploma', return_value=({'success': True}, 'imagen'))
