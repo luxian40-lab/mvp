@@ -5,6 +5,8 @@ from . import views_gei
 from . import views_campanas
 from . import views_pqrs
 from . import views_cobertura
+from . import views_catalogo
+from . import views_estudiantes
 from . import views_analitica
 from . import views_nat
 from . import views_retencion
@@ -43,7 +45,7 @@ urlpatterns = [
     path('ops/api/secciones/<int:seccion_id>/pasos/', curso_editor_api.api_pasos_crear, name='portal_ops_api_pasos_crear'),
     path('ops/api/pasos/<int:paso_id>/', curso_editor_api.api_paso_detalle, name='portal_ops_api_paso'),
     path('metricas/', views_analitica.metricas_empresa, name='portal_metricas'),
-    path('margen/', views.portal_margen, name='portal_margen'),
+    path('margen/', views_catalogo.portal_margen, name='portal_margen'),
     path('retencion/', views_retencion.portal_retencion, name='portal_retencion'),
     path('retencion/agente/', views_retencion.portal_retencion_agente, name='portal_retencion_agente'),
     path('gamificacion/', views.portal_gamificacion, name='portal_gamificacion'),
@@ -69,14 +71,14 @@ urlpatterns = [
     path('biblioteca/<int:item_id>/reindexar/', views.portal_biblioteca_reindexar, name='portal_biblioteca_reindexar'),
     path('biblioteca/reindexar-todo/', views.portal_biblioteca_reindexar_todo, name='portal_biblioteca_reindexar_todo'),
     path('biblioteca/subida-masiva/', views.portal_biblioteca_subida_masiva, name='portal_biblioteca_subida_masiva'),
-    path('catalogo/', views.portal_catalogo, name='portal_catalogo'),
-    path('catalogo/nuevo/', views.portal_catalogo_crear, name='portal_catalogo_crear'),
-    path('catalogo/plantilla/', views.portal_catalogo_plantilla, name='portal_catalogo_plantilla'),
-    path('catalogo/importar/', views.portal_catalogo_importar, name='portal_catalogo_importar'),
-    path('catalogo/<int:item_id>/editar/', views.portal_catalogo_editar, name='portal_catalogo_editar'),
-    path('precios/', views.portal_precios, name='portal_precios'),
-    path('precios/nuevo/', views.portal_precios_crear, name='portal_precios_crear'),
-    path('precios/<int:item_id>/editar/', views.portal_precios_editar, name='portal_precios_editar'),
+    path('catalogo/', views_catalogo.portal_catalogo, name='portal_catalogo'),
+    path('catalogo/nuevo/', views_catalogo.portal_catalogo_crear, name='portal_catalogo_crear'),
+    path('catalogo/plantilla/', views_catalogo.portal_catalogo_plantilla, name='portal_catalogo_plantilla'),
+    path('catalogo/importar/', views_catalogo.portal_catalogo_importar, name='portal_catalogo_importar'),
+    path('catalogo/<int:item_id>/editar/', views_catalogo.portal_catalogo_editar, name='portal_catalogo_editar'),
+    path('precios/', views_catalogo.portal_precios, name='portal_precios'),
+    path('precios/nuevo/', views_catalogo.portal_precios_crear, name='portal_precios_crear'),
+    path('precios/<int:item_id>/editar/', views_catalogo.portal_precios_editar, name='portal_precios_editar'),
     path('campanas/', views_campanas.campanas_lista, name='portal_campanas'),
     path('campanas/<int:campana_id>/', views_campanas.campana_detalle, name='portal_campana_detalle'),
     path('conversaciones/', views.portal_conversaciones, name='portal_conversaciones'),
@@ -85,11 +87,11 @@ urlpatterns = [
     path('feedback/', views.portal_feedback, name='portal_feedback'),
     path('conocimiento/', views.portal_conocimiento, name='portal_conocimiento'),
     path('gei/parametros/', views_gei.portal_gei_parametros, name='portal_gei_parametros'),
-    path('estudiantes/', views.estudiantes, name='portal_estudiantes'),
-    path('estudiantes/exportar/', views.exportar_estudiantes_excel, name='portal_exportar_estudiantes'),
-    path('estudiantes/exportar/avance/', views.exportar_avance_excel, name='portal_exportar_avance'),
+    path('estudiantes/', views_estudiantes.estudiantes, name='portal_estudiantes'),
+    path('estudiantes/exportar/', views_estudiantes.exportar_estudiantes_excel, name='portal_exportar_estudiantes'),
+    path('estudiantes/exportar/avance/', views_estudiantes.exportar_avance_excel, name='portal_exportar_avance'),
     path('reportes/', views.portal_reportes, name='portal_reportes'),
-    path('estudiantes/<int:estudiante_id>/', views.estudiante_detalle, name='portal_estudiante_detalle'),
+    path('estudiantes/<int:estudiante_id>/', views_estudiantes.estudiante_detalle, name='portal_estudiante_detalle'),
     path('analitica/', views_analitica.portal_analitica, name='portal_analitica'),
     path('analitica/nps/', views_analitica.portal_analitica_nps, name='portal_analitica_nps'),
     path('analitica/personas/', views_analitica.portal_analitica_personas, name='portal_analitica_personas'),
