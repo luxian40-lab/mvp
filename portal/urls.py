@@ -8,6 +8,7 @@ from . import views_cobertura
 from . import views_catalogo
 from . import views_estudiantes
 from . import views_cursos
+from . import views_dashboard
 from . import views_reportes
 from . import views_hubs
 from . import views_gamificacion
@@ -33,7 +34,7 @@ urlpatterns = [
         password_reset.portal_recuperar_confirmar,
         name='portal_recuperar_confirmar',
     ),
-    path('dashboard/', views.dashboard, name='portal_dashboard'),
+    path('dashboard/', views_dashboard.dashboard, name='portal_dashboard'),
     path('ops/', views_eki_ops.portal_eki_ops, name='portal_eki_ops'),
     path('ops/metricas/', views_eki_ops.portal_eki_ops_metricas, name='portal_eki_ops_metricas'),
     path('ops/metricas/exportar/', views_eki_ops.portal_eki_ops_metricas_export, name='portal_eki_ops_metricas_export'),
