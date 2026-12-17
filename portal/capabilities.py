@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from functools import wraps
 
 from django.shortcuts import redirect
+
+logger = logging.getLogger(__name__)
 
 MODULOS_VALIDOS = frozenset({'cursos', 'gei', 'nat', 'empleabilidad'})
 
@@ -16,6 +19,7 @@ def _empleabilidad_portal_pausada() -> bool:
 
         return empleabilidad_en_pausa()
     except Exception:
+        logger.exception('portal_empleabilidad_pausa')
         return True
 
 CATEGORIAS_POR_TIPO_PROYECTO = {
@@ -69,21 +73,21 @@ def org_tiene_gei_operativo(org) -> bool:
         ).exists():
             return True
     except Exception:
-        pass
+        logger.exception('portal_gei_cursos')
     try:
         from formulario.models import TipoFormulario
 
         if TipoFormulario.objects.filter(curso__cliente_id=org.pk).exists():
             return True
     except Exception:
-        pass
+        logger.exception('portal_gei_tipos')
     try:
         from formulario.models import FichaGEI
 
         if FichaGEI.objects.filter(cliente_id=org.pk).exists():
             return True
     except Exception:
-        pass
+        logger.exception('portal_gei_fichas')
     return False
 
 

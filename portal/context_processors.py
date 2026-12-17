@@ -1,6 +1,9 @@
+import logging
 from urllib.parse import quote
 
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 from core.models import SolicitudSoporte
 
@@ -66,7 +69,7 @@ def pqrs_pendientes(request):
             count = pqrs_q.count()
             return {'pendientes_count': count}
         except Exception:
-            pass
+            logger.exception('portal_pqrs_pendientes')
     return {'pendientes_count': 0}
 
 
