@@ -124,7 +124,7 @@ def notificar_fallo_media_ops(log, error_code: str = '', intentos: int = 0) -> N
     try:
         _marcar_notificado_ops(log)
     except Exception:
-        pass
+        logger.exception('media_ops_marca')
 
 
 def reintentar_media_desde_log(log, error_code: str = '') -> bool:

@@ -25,7 +25,7 @@ class NotificarFalloMediaOpsTests(TestCase):
         EMAIL_SOPORTE='ops@eki.test',
         DEFAULT_FROM_EMAIL='eki@eki.test',
     )
-    @patch('core.curso.media_entrega.notify_slack_ops', return_value=True)
+    @patch('core.analitica.ops_slack.notify_slack_ops', return_value=True)
     @patch('django.core.mail.send_mail')
     def test_notifica_una_vez(self, mock_mail, mock_slack):
         notificar_fallo_media_ops(self.log, error_code='63021', intentos=2)
@@ -37,3 +37,11 @@ class NotificarFalloMediaOpsTests(TestCase):
         notificar_fallo_media_ops(self.log, error_code='63021', intentos=2)
         self.assertEqual(mock_slack.call_count, 1)
         self.assertEqual(mock_mail.call_count, 1)
+
+    @override_settings(EKI_MEDIA_FAIL_EMAIL=False)
+    @patch('core.analitica.ops_slack.notify_slack_ops', return_value=True)
+    @patch('core.curso.media_entrega._marcar_notificado_ops', side_effect=RuntimeError('marca'))
+    def test_si_la_marca_falla_se_anota_y_no_revienta(self, _marca, _slack):
+        with self.assertLogs('core.curso.media_entrega', level='ERROR') as logs:
+            notificar_fallo_media_ops(self.log, error_code='63021', intentos=2)
+        self.assertTrue(any('media_ops_marca' in linea for linea in logs.output))
