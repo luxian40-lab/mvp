@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import logging
+
 from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 from core.models import ProgresoEstudiante, SolicitudSoporte
 from core.certificados.models_certificados import Certificado
@@ -70,7 +74,7 @@ def timeline_organizacion(org, *, limite: int = 40) -> list[dict]:
                 'url': f'/portal/campanas/{r.campana_id}/',
             })
     except Exception:
-        pass
+        logger.exception('portal_timeline_campanas')
 
     eventos.sort(key=lambda e: e['fecha'] or timezone.now(), reverse=True)
     return eventos[:limite]

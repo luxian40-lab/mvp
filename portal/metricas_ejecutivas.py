@@ -1,5 +1,8 @@
 """Métricas ejecutivas y learning analytics del portal (una organización, sin mapa/cobertura)."""
+import logging
 from datetime import datetime, timedelta
+
+logger = logging.getLogger(__name__)
 
 from django.db.models import Avg, Count, Q
 from django.db.models.functions import TruncDate
@@ -109,7 +112,7 @@ def resumen_ejecutivo_portal(org, curso_id=None, grupo_id=None, desde=None, hast
             cert_q = cert_q.filter(fecha_emision__date__lte=hasta_dt)
         total_certificados = cert_q.count()
     except Exception:
-        pass
+        logger.exception('portal_metricas_certificados')
 
     puntos_promedio = 0
     try:
@@ -121,7 +124,7 @@ def resumen_ejecutivo_portal(org, curso_id=None, grupo_id=None, desde=None, hast
             or 0
         )
     except Exception:
-        pass
+        logger.exception('portal_metricas_puntos')
 
     hoy = hasta_dt or timezone.localdate()
     hace_7 = hoy - timedelta(days=6)
@@ -179,7 +182,7 @@ def detalle_estudiantes_learning(org, curso_id=None, grupo_id=None, desde=None, 
             )
         )
     except Exception:
-        pass
+        logger.exception('portal_metricas_puntos_detalle')
 
     progresos = (
         progreso_q.filter(estudiante_id__in=est_ids)

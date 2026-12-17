@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
+
+logger = logging.getLogger(__name__)
 import unicodedata
 from dataclasses import dataclass
 from difflib import get_close_matches
@@ -292,7 +295,7 @@ def aplicar_ubicacion_dane(
 
             cache.delete('eki_cobertura_global_v2')
         except Exception:
-            pass
+            logger.exception('portal_geo_cache')
     return True
 
 
