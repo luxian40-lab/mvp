@@ -2,6 +2,7 @@ from core.admin._common import *  # noqa: F401,F403
 from core.admin.curso_acciones_activo import CursoAccionesActivoMixin
 from core.admin.curso_acciones_publicacion import CursoAccionesPublicacionMixin
 from core.admin.curso_acciones_rag import CursoAccionesRagMixin
+from core.admin.curso_columnas import CursoColumnasListadoMixin
 from core.admin.forms_course_engine import (
     CursoCourseEngineForm,
     autofill_voice_label,
@@ -289,6 +290,7 @@ class CursoAdmin(
     CursoAccionesActivoMixin,
     CursoAccionesPublicacionMixin,
     CursoAccionesRagMixin,
+    CursoColumnasListadoMixin,
     admin.ModelAdmin,
 ):
     """Administración de cursos"""
@@ -430,13 +432,6 @@ class CursoAdmin(
         }),
     )
     
-    def cliente_nombre(self, obj):
-        """Muestra si es curso específico de un cliente"""
-        if obj.cliente:
-            return obj.cliente.nombre
-        return format_html('<span style="color:#999;font-style:italic;">General (eki)</span>')
-    cliente_nombre.short_description = "Organización"
-
     def tope_whatsapp_resumen(self, obj):
         from core.curso.modulo_publicacion import resumen_tope_avance_wa
 
@@ -449,15 +444,6 @@ class CursoAdmin(
             info.get('texto_admin') or '',
         )
     tope_whatsapp_resumen.short_description = 'Hasta dónde llega WhatsApp'
-
-    def logo_org(self, obj):
-        from core.admin.clientes import ClienteAdmin
-
-        cli = getattr(obj, 'cliente', None)
-        if not cli:
-            return '—'
-        return ClienteAdmin.logo_thumb(self, cli)
-    logo_org.short_description = ''
 
     def add_view(self, request, form_url='', extra_context=None):
         return redirect('admin_curso_nuevo')
@@ -585,26 +571,6 @@ class CursoAdmin(
         kwargs.pop('exclude', None)
         return CursoCourseEngineForm
 
-    @admin.display(description='Experiencia', ordering='modo_aula')
-    def experiencia_display(self, obj):
-        if obj.es_modo_clases():
-            return format_html(
-                '<span style="background:#efe8f5;color:#5F3A6E;padding:3px 8px;'
-                'border-radius:6px;font-size:11px;font-weight:700;">Clases · Aprende</span>'
-            )
-        return format_html(
-            '<span style="background:#e8f0fe;color:#1a56a0;padding:3px 8px;'
-            'border-radius:6px;font-size:11px;font-weight:700;">Módulos · WhatsApp</span>'
-        )
-    
-    def total_modulos_display(self, obj):
-        count = obj.modulos.count()
-        return format_html(
-            '<span style="font-variant-numeric:tabular-nums;">{}</span>',
-            count
-        )
-    total_modulos_display.short_description = "Módulos"
-    
     def ver_modulos_link(self, obj):
         """Link para ver todos los módulos del curso"""
         url = f"/admin/core/modulo/?curso__id__exact={obj.id}"
