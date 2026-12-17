@@ -52,6 +52,7 @@ from core.admin.estudiantes_listado import (  # noqa: F401
     ordenes_studio,
     resumen_estudiantes,
 )
+from core.admin.estudiante_acciones_crm import EstudianteAccionesCrmMixin
 from core.admin.estudiante_acciones_whatsapp import EstudianteAccionesWhatsappMixin
 from core.admin.estudiante_columnas_crm import EstudianteColumnasCrmMixin
 from core.admin.estudiante_importar_legacy import EstudianteImportarLegacyMixin
@@ -61,6 +62,7 @@ from core.admin.estudiante_importar_legacy import EstudianteImportarLegacyMixin
 class EstudianteAdmin(
     EstudianteImportarLegacyMixin,
     EstudianteAccionesWhatsappMixin,
+    EstudianteAccionesCrmMixin,
     EstudianteColumnasCrmMixin,
     admin.ModelAdmin,
 ):
@@ -355,69 +357,6 @@ class EstudianteAdmin(
         return super().get_search_results(request, queryset, search_term)
 
 
-    @action(description='Abrir conversación', url_path='crm-chat', icon='forum', permissions=['view'])
-    def crm_abrir_chat(self, request, object_id):
-        return redirect(reverse('conversaciones') + f'?estudiante={object_id}')
-
-    @action(description='Diagnosticar', url_path='crm-diagnostico', icon='troubleshoot', permissions=['view'])
-    def crm_diagnosticar(self, request, object_id):
-        from django.core.management import call_command
-
-        est = self.get_object(request, object_id)
-        if est is None:
-            messages.error(request, 'No se encontró el estudiante.')
-            return redirect('admin:core_estudiante_changelist')
-        buf = StringIO()
-        try:
-            call_command('diagnosticar_telefono', est.telefono or '', stdout=buf)
-        except Exception as exc:
-            buf.write(f'No se pudo diagnosticar: {exc}')
-        contexto = {
-            **self.admin_site.each_context(request),
-            'title': f'Diagnóstico de {est.nombre}',
-            'texto': buf.getvalue(),
-        }
-        return render(request, 'admin/estudiante_crm_diagnostico.html', contexto)
-
-    @action(
-        description='Añadir nota',
-        url_path='crm-nota',
-        icon='edit_note',
-        permissions=['change'],
-        dialog={
-            'title': 'Nota del equipo',
-            'description': 'Queda en esta fila. No se envía por WhatsApp.',
-            'form_class': NotaEquipoForm,
-            'form_submit_text': 'Guardar',
-        },
-    )
-    def crm_anadir_nota(self, request, form, object_id):
-        from django.utils.http import url_has_allowed_host_and_scheme
-
-        from core.models import NotaEstudiante
-
-        lista = reverse('admin:core_estudiante_changelist')
-        est = self.get_object(request, object_id)
-        if est is None:
-            messages.error(request, 'No se encontró el estudiante.')
-            return redirect(lista)
-        NotaEstudiante.objects.create(
-            estudiante=est,
-            autor=request.user,
-            texto=form.cleaned_data['texto'].strip(),
-        )
-        messages.success(request, 'Nota guardada.')
-        referer = request.META.get('HTTP_REFERER') or ''
-        destino = lista
-        if (
-            url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()})
-            and lista in referer
-            and '/crm-nota/' not in referer
-        ):
-            destino = referer
-        respuesta = redirect(destino)
-        respuesta['HX-Redirect'] = destino
-        return respuesta
 
     def get_queryset(self, request):
         from core.conversacion.estado_linea import EstadoLinea
