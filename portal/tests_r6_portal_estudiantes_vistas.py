@@ -1,5 +1,8 @@
 """Estudiantes vive en otro módulo; views.py sigue exportando el mismo objeto."""
-from django.test import SimpleTestCase
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from portal import views
@@ -34,3 +37,33 @@ class EstudiantesMismoObjetoTests(SimpleTestCase):
             reverse('portal_exportar_avance'),
             '/portal/estudiantes/exportar/avance/',
         )
+
+
+class EstudianteDetalleNoSeCaeTests(TestCase):
+    def test_la_ficha_sigue_si_la_gamificacion_falla(self):
+        from core.models import Cliente, Estudiante
+        from portal.views_estudiantes import estudiante_detalle
+
+        org = Cliente.objects.create(
+            nombre='Org Ficha',
+            contacto_principal='A',
+            email='ficha@test.com',
+            telefono='573001110099',
+            activo=True,
+        )
+        est = Estudiante.objects.create(
+            cedula='ficha1',
+            nombre='Ana Ficha',
+            telefono='573001110098',
+            cliente=org,
+            activo=True,
+            estado_chat='ACTIVO',
+        )
+        request = RequestFactory().get(f'/portal/estudiantes/{est.pk}/')
+        request.portal_usuario = SimpleNamespace(organizacion=org, rol='admin')
+        with patch(
+            'core.gamificacion.modo.gamificacion_activa',
+            side_effect=RuntimeError('gamificacion'),
+        ):
+            resp = estudiante_detalle(request, est.pk)
+        self.assertEqual(resp.status_code, 200)

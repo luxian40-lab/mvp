@@ -1,7 +1,11 @@
 """Estudiantes y Excel del portal (extracto R6)."""
 from __future__ import annotations
 
+import logging
+
 from django.shortcuts import get_object_or_404, redirect, render
+
+logger = logging.getLogger(__name__)
 
 from core.certificados.models_certificados import Certificado
 from core.curso.drip_schedule import max_modulo_alcanzado
@@ -101,7 +105,7 @@ def estudiante_detalle(request, estudiante_id):
             from core.gamificacion.actions import obtener_estadisticas_estudiante
             gamificacion = obtener_estadisticas_estudiante(estudiante)
     except Exception:
-        pass
+        logger.exception('portal_estudiante_gamificacion')
 
     mensajes_recientes = []
     try:
@@ -112,7 +116,7 @@ def estudiante_detalle(request, estudiante_id):
                 .order_by('-fecha')[:6]
             )
     except Exception:
-        pass
+        logger.exception('portal_estudiante_mensajes')
 
     return render(request, 'portal/estudiante_detalle.html', {
         'org': org,
