@@ -4,6 +4,7 @@ from . import views_eki_ops
 from . import views_gei
 from . import views_campanas
 from . import views_pqrs
+from . import views_cobertura
 from . import views_analitica
 from . import views_nat
 from . import views_retencion
@@ -47,10 +48,10 @@ urlpatterns = [
     path('retencion/agente/', views_retencion.portal_retencion_agente, name='portal_retencion_agente'),
     path('gamificacion/', views.portal_gamificacion, name='portal_gamificacion'),
     path('empleabilidad/', views.portal_empleabilidad, name='portal_empleabilidad'),
-    path('cobertura/', views.portal_cobertura, name='portal_cobertura'),
-    path('cobertura/datos.json', views.portal_cobertura_api, name='portal_cobertura_api'),
-    path('cobertura/departamentos.geojson', views.portal_cobertura_geojson, name='portal_cobertura_geojson'),
-    path('cobertura/municipios.geojson', views.portal_cobertura_municipios_geojson, name='portal_cobertura_municipios_geojson'),
+    path('cobertura/', views_cobertura.portal_cobertura, name='portal_cobertura'),
+    path('cobertura/datos.json', views_cobertura.portal_cobertura_api, name='portal_cobertura_api'),
+    path('cobertura/departamentos.geojson', views_cobertura.portal_cobertura_geojson, name='portal_cobertura_geojson'),
+    path('cobertura/municipios.geojson', views_cobertura.portal_cobertura_municipios_geojson, name='portal_cobertura_municipios_geojson'),
     path('gei/', views_gei.portal_gei, name='portal_gei'),
     path('gei/exportar/', views_gei.portal_gei_exportar, name='portal_gei_exportar'),
     path('gei/sandbox/', views_gei.portal_gei_sandbox, name='portal_gei_sandbox'),
