@@ -7,6 +7,7 @@ from . import views_pqrs
 from . import views_cobertura
 from . import views_catalogo
 from . import views_estudiantes
+from . import views_cursos
 from . import views_analitica
 from . import views_nat
 from . import views_retencion
@@ -103,10 +104,10 @@ urlpatterns = [
     ),
     path('soporte/', views.portal_soporte_hub, name='portal_soporte'),
     path('configuracion/', views.portal_configuracion, name='portal_configuracion'),
-    path('cursos/', views.cursos_lista, name='portal_cursos'),
-    path('cursos/nuevo/', views.portal_curso_crear_stub, name='portal_curso_crear_stub'),
-    path('cursos/<int:curso_id>/flujo/', views.portal_curso_flujo, name='portal_curso_flujo'),
-    path('cursos/<int:curso_id>/modulos/agregar/', views.portal_curso_agregar_modulo, name='portal_curso_agregar_modulo'),
+    path('cursos/', views_cursos.cursos_lista, name='portal_cursos'),
+    path('cursos/nuevo/', views_cursos.portal_curso_crear_stub, name='portal_curso_crear_stub'),
+    path('cursos/<int:curso_id>/flujo/', views_cursos.portal_curso_flujo, name='portal_curso_flujo'),
+    path('cursos/<int:curso_id>/modulos/agregar/', views_cursos.portal_curso_agregar_modulo, name='portal_curso_agregar_modulo'),
     path('cursos/<int:curso_id>/course-engine/', course_engine_views.portal_curso_course_engine, name='portal_curso_course_engine'),
     path('cursos/<int:curso_id>/autoria/', autoria_views.portal_curso_autoria, name='portal_curso_autoria'),
     path(
