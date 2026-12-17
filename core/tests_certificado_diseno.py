@@ -174,6 +174,76 @@ def test_generar_y_guardar_usa_diseno_eki(monkeypatch):
     assert guardados and 'Diseño eki' in guardados[0]
 
 
+@pytest.mark.django_db
+def test_plantilla_de_imagen_no_cae_en_la_hoja_generica(monkeypatch):
+    cliente = Cliente.objects.create(
+        nombre='Org Alitic',
+        contacto_principal='Director Demo',
+        email='alitic@test.com',
+        telefono='573001100030',
+        activo=True,
+    )
+    curso = Curso.objects.create(nombre='Crea y Vende', descripcion='d', cliente=cliente, activo=True)
+    est = Estudiante.objects.create(
+        cedula='333333333',
+        nombre='Estudiante Hoja',
+        telefono='573001100031',
+        cliente=cliente,
+        estado_chat='ACTIVO',
+        activo=True,
+    )
+    plantilla = PlantillaCertificado.objects.create(
+        nombre='Certificadoalitic',
+        curso=curso,
+        cliente=cliente,
+        modo_plantilla='imagen',
+        url_plantilla_imagen='https://ejemplo.test/certificado-alitic.png',
+        activa=True,
+    )
+    cert = Certificado.objects.create(
+        estudiante=est,
+        curso=curso,
+        calificacion_final=100,
+        fecha_inicio='2026-01-01',
+        fecha_completado='2026-12-16',
+    )
+    urls = []
+
+    def marcadores_falla(**kwargs):
+        urls.append(kwargs.get('plantilla_url_o_path'))
+        raise ValueError('sin marcador')
+
+    def simple_en_la_misma_hoja(**kwargs):
+        urls.append(kwargs.get('plantilla_url'))
+        buf = BytesIO()
+        Image.new('RGB', (40, 20), (10, 20, 30)).save(buf, format='PNG')
+        buf.seek(0)
+        return buf
+
+    monkeypatch.setattr(
+        'core.certificados.utils_certificados.generar_certificado_marcadores',
+        marcadores_falla,
+    )
+    monkeypatch.setattr(
+        'core.certificados.certificado_service._generar_certificado_simple',
+        simple_en_la_misma_hoja,
+    )
+    monkeypatch.setattr(
+        'core.certificados.certificado_service._guardar_cert_s3',
+        lambda certificado, img_buffer, label='': True,
+    )
+
+    from core.certificados.certificado_service import generar_y_guardar_certificado
+
+    ok = generar_y_guardar_certificado(cert, plantilla=plantilla, force=True)
+    assert ok is True
+    assert urls == [
+        'https://ejemplo.test/certificado-alitic.png',
+        'https://ejemplo.test/certificado-alitic.png',
+    ]
+    assert not any('certificadoeki' in (u or '') for u in urls)
+
+
 def _png_bytes(color=(200, 200, 200)) -> bytes:
     buf = BytesIO()
     Image.new('RGB', (400, 280), color).save(buf, format='PNG')

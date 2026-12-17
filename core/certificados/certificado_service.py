@@ -540,11 +540,14 @@ def generar_y_guardar_certificado(certificado, plantilla=None, force=False):
                     generado = _guardar_cert_s3(certificado, img_buffer, "P0 Marcadores+DB")
             except Exception as e:
                 logger.warning(f"⚠️ P0 falló ({e}), continuando...")
-        
+
+        # La hoja del curso no se cambia por la plantilla genérica de otro curso.
+        plantilla_propia = bool(plantilla and modo == 'imagen' and plantilla_url_db)
+
         # =====================================================
         # PRIORIDAD 1: Marcadores RGB con plantilla eki default (S3)
         # =====================================================
-        if not generado:
+        if not generado and not plantilla_propia:
             for url_template in [DEFAULT_TEMPLATE_URL, DEFAULT_TEMPLATE_URL_JPG]:
                 try:
                     from core.certificados.utils_certificados import generar_certificado_marcadores
@@ -569,8 +572,13 @@ def generar_y_guardar_certificado(certificado, plantilla=None, force=False):
         # PRIORIDAD 2: FALLBACK SIMPLE (texto sobre imagen, sin marcadores)
         # =====================================================
         if not generado:
-            template_url = plantilla_url_db or None
-            for url_try in [u for u in [template_url, DEFAULT_TEMPLATE_URL, DEFAULT_TEMPLATE_URL_JPG] if u]:
+            if plantilla_propia:
+                urls_simples = [plantilla_url_db]
+            else:
+                urls_simples = [
+                    u for u in [plantilla_url_db, DEFAULT_TEMPLATE_URL, DEFAULT_TEMPLATE_URL_JPG] if u
+                ]
+            for url_try in urls_simples:
                 try:
                     img_buffer = _generar_certificado_simple(
                         plantilla_url=url_try,
@@ -589,7 +597,7 @@ def generar_y_guardar_certificado(certificado, plantilla=None, force=False):
         # =====================================================
         # PRIORIDAD 3: Generar imagen desde cero con Pillow
         # =====================================================
-        if not generado:
+        if not generado and not plantilla_propia:
             try:
                 from PIL import Image, ImageDraw, ImageFont
                 from io import BytesIO
