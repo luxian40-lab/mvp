@@ -1,4 +1,6 @@
 """Cabecera del portal: mismo universo que analítica (flow + sin hooks)."""
+from unittest.mock import patch
+
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -77,3 +79,12 @@ class HeaderStatsUniversoTests(TestCase):
         self.assertEqual(data['cursos'], 2)
         self.assertEqual(data['certificados'], 1)
         self.assertEqual(data['avance_pct'], 50)
+
+    def test_si_el_universo_falla_la_cabecera_queda_vacia(self):
+        with patch(
+            'portal.analitica_universo.ids_estudiantes_analitica',
+            side_effect=RuntimeError('cabecera'),
+        ):
+            with self.assertLogs('portal.context_processors', level='ERROR') as logs:
+                self.assertIsNone(_resumen_header_org(self.org))
+        self.assertTrue(any('portal_header_cifras' in linea for linea in logs.output))

@@ -52,6 +52,7 @@ def _resumen_header_org(org):
             'avance_pct': avance_pct,
         }
     except Exception:
+        logger.exception('portal_header_cifras')
         return None
 
 
