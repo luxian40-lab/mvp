@@ -1,8 +1,12 @@
 """Usuarios, empleabilidad, suscripción, perfil y feedback (extracto R6)."""
 from __future__ import annotations
 
+import logging
+
 from django.conf import settings
 from django.shortcuts import redirect, render
+
+logger = logging.getLogger(__name__)
 
 from .authz import requiere_portal_admin
 from .capabilities import requiere_modulo
@@ -80,6 +84,7 @@ def portal_suscripcion(request):
         from core.curso.media_entrega import metricas_media_cliente
         media_ops = metricas_media_cliente(org, dias=30)
     except Exception:
+        logger.exception('portal_suscripcion_media')
         media_ops = None
 
     return render(request, 'portal/suscripcion.html', {
@@ -132,6 +137,7 @@ def perfil_organizacion(request):
         except ValueError as exc:
             mensaje_error = str(exc)
         except Exception:
+            logger.exception('portal_perfil_branding')
             mensaje_error = 'No se pudo guardar el branding. Intente de nuevo o use una URL.'
 
     elif request.method == 'POST' and not puede_editar:
