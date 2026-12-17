@@ -8,6 +8,12 @@ from . import views_cobertura
 from . import views_catalogo
 from . import views_estudiantes
 from . import views_cursos
+from . import views_reportes
+from . import views_hubs
+from . import views_gamificacion
+from . import views_conversaciones
+from . import views_cuenta
+from . import views_conocimiento
 from . import views_analitica
 from . import views_nat
 from . import views_retencion
@@ -49,8 +55,8 @@ urlpatterns = [
     path('margen/', views_catalogo.portal_margen, name='portal_margen'),
     path('retencion/', views_retencion.portal_retencion, name='portal_retencion'),
     path('retencion/agente/', views_retencion.portal_retencion_agente, name='portal_retencion_agente'),
-    path('gamificacion/', views.portal_gamificacion, name='portal_gamificacion'),
-    path('empleabilidad/', views.portal_empleabilidad, name='portal_empleabilidad'),
+    path('gamificacion/', views_gamificacion.portal_gamificacion, name='portal_gamificacion'),
+    path('empleabilidad/', views_cuenta.portal_empleabilidad, name='portal_empleabilidad'),
     path('cobertura/', views_cobertura.portal_cobertura, name='portal_cobertura'),
     path('cobertura/datos.json', views_cobertura.portal_cobertura_api, name='portal_cobertura_api'),
     path('cobertura/departamentos.geojson', views_cobertura.portal_cobertura_geojson, name='portal_cobertura_geojson'),
@@ -82,16 +88,16 @@ urlpatterns = [
     path('precios/<int:item_id>/editar/', views_catalogo.portal_precios_editar, name='portal_precios_editar'),
     path('campanas/', views_campanas.campanas_lista, name='portal_campanas'),
     path('campanas/<int:campana_id>/', views_campanas.campana_detalle, name='portal_campana_detalle'),
-    path('conversaciones/', views.portal_conversaciones, name='portal_conversaciones'),
-    path('timeline/', views.portal_timeline, name='portal_timeline'),
-    path('usuarios/', views.portal_usuarios, name='portal_usuarios'),
-    path('feedback/', views.portal_feedback, name='portal_feedback'),
-    path('conocimiento/', views.portal_conocimiento, name='portal_conocimiento'),
+    path('conversaciones/', views_conversaciones.portal_conversaciones, name='portal_conversaciones'),
+    path('timeline/', views_conversaciones.portal_timeline, name='portal_timeline'),
+    path('usuarios/', views_cuenta.portal_usuarios, name='portal_usuarios'),
+    path('feedback/', views_cuenta.portal_feedback, name='portal_feedback'),
+    path('conocimiento/', views_conocimiento.portal_conocimiento, name='portal_conocimiento'),
     path('gei/parametros/', views_gei.portal_gei_parametros, name='portal_gei_parametros'),
     path('estudiantes/', views_estudiantes.estudiantes, name='portal_estudiantes'),
     path('estudiantes/exportar/', views_estudiantes.exportar_estudiantes_excel, name='portal_exportar_estudiantes'),
     path('estudiantes/exportar/avance/', views_estudiantes.exportar_avance_excel, name='portal_exportar_avance'),
-    path('reportes/', views.portal_reportes, name='portal_reportes'),
+    path('reportes/', views_reportes.portal_reportes, name='portal_reportes'),
     path('estudiantes/<int:estudiante_id>/', views_estudiantes.estudiante_detalle, name='portal_estudiante_detalle'),
     path('analitica/', views_analitica.portal_analitica, name='portal_analitica'),
     path('analitica/nps/', views_analitica.portal_analitica_nps, name='portal_analitica_nps'),
@@ -102,8 +108,8 @@ urlpatterns = [
         views_analitica.portal_analitica_curso_inscritos,
         name='portal_analitica_curso_inscritos',
     ),
-    path('soporte/', views.portal_soporte_hub, name='portal_soporte'),
-    path('configuracion/', views.portal_configuracion, name='portal_configuracion'),
+    path('soporte/', views_hubs.portal_soporte_hub, name='portal_soporte'),
+    path('configuracion/', views_hubs.portal_configuracion, name='portal_configuracion'),
     path('cursos/', views_cursos.cursos_lista, name='portal_cursos'),
     path('cursos/nuevo/', views_cursos.portal_curso_crear_stub, name='portal_curso_crear_stub'),
     path('cursos/<int:curso_id>/flujo/', views_cursos.portal_curso_flujo, name='portal_curso_flujo'),
@@ -141,7 +147,7 @@ urlpatterns = [
     path('pqrs/<int:pqrs_id>/', views_pqrs.pqrs_detalle, name='portal_pqrs_detalle'),
     # FAQ organización — oculto del menú por ahora (ruta viva para no romper bookmarks)
     path('faq-organizacion/', views_pqrs.faq_organizacion_lista, name='portal_faq_organizacion'),
-    path('perfil/', views.perfil_organizacion, name='portal_perfil'),
-    path('suscripcion/', views.portal_suscripcion, name='portal_suscripcion'),
-    path('suscripcion-vencida/', views.suscripcion_vencida, name='portal_vencida'),
+    path('perfil/', views_cuenta.perfil_organizacion, name='portal_perfil'),
+    path('suscripcion/', views_cuenta.portal_suscripcion, name='portal_suscripcion'),
+    path('suscripcion-vencida/', views_cuenta.suscripcion_vencida, name='portal_vencida'),
 ]
