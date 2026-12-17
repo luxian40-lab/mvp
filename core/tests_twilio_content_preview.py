@@ -3,6 +3,7 @@ from django.test import SimpleTestCase
 from django.utils.safestring import SafeString
 
 from core.canal.twilio_content_preview import (
+    _as_dict,
     _parse_types,
     content_sid_de_campana,
     fill_samples,
@@ -76,3 +77,11 @@ class TwilioContentPreviewTests(SimpleTestCase):
         self.assertIn('Empezar', text)
         self.assertIn('María', text)
         self.assertIn('HX', text)
+
+    def test_as_dict_roto_no_revienta(self):
+        class Roto:
+            def items(self):
+                raise RuntimeError('roto')
+
+        self.assertEqual(_as_dict(Roto()), {})
+        self.assertEqual(_as_dict(None), {})

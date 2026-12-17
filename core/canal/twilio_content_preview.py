@@ -81,7 +81,7 @@ def _as_dict(raw) -> dict:
         try:
             return dict(raw.items())
         except Exception:
-            pass
+            logger.exception('twilio_content_as_dict')
     return {}
 
 
@@ -122,6 +122,7 @@ def _fetch_from_twilio(sid: str) -> dict:
             approval = str(approval.get('status') or approval.get('name') or '')
         approval = str(approval or '')
     except Exception:
+        logger.exception('twilio_content_approval_fetch sid=%s', sid)
         approval = ''
 
     return {
