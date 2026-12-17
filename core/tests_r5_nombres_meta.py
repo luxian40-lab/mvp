@@ -34,3 +34,23 @@ class NombresMetaTests(SimpleTestCase):
 
         self.assertFalse(hasattr(canal, 'sender_de_linea'))
         self.assertTrue(callable(sender_de_linea))
+
+    def test_el_alias_delega_en_solo_cursos(self):
+        import inspect
+
+        from core.lineas.variante import es_modo_twilio
+
+        self.assertIn('return es_solo_cursos(phone_id)', inspect.getsource(es_modo_twilio))
+
+    def test_el_producto_no_llama_el_alias(self):
+        raiz = Path(__file__).resolve().parent
+        culpables = []
+        for path in raiz.rglob('*.py'):
+            rel = path.relative_to(raiz).as_posix()
+            if 'test' in path.name or rel == 'lineas/variante.py':
+                continue
+            if rel.startswith('canal/twilio'):
+                continue
+            if 'es_modo_twilio' in path.read_text(encoding='utf-8'):
+                culpables.append(rel)
+        self.assertEqual(culpables, [])
