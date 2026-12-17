@@ -742,9 +742,9 @@ def enviar_certificados_seleccion(
                     continue
 
             if enviar_whatsapp_certificado:
-                from core.certificados.nota_antes_diploma import omite_diploma_sin_nota
+                from core.certificados.nota_antes_diploma import omite_envio_sin_nota
 
-                if omite_diploma_sin_nota(est, curso):
+                if omite_envio_sin_nota(est, curso):
                     resumen['omitidos'] += 1
                     continue
 

@@ -512,6 +512,31 @@ class CerrarCursoAlDiplomaTests(TestCase):
         prog = ProgresoEstudiante.objects.get(estudiante=self.est, curso=self.curso)
         self.assertTrue(prog.completado)
 
+    @patch('core.certificados.certificado_presencial_service.enviar_certificado_whatsapp', return_value=True)
+    @patch('core.certificados.certificado_presencial_service.generar_y_guardar_certificado', return_value=True)
+    @patch('core.certificados.certificado_presencial_service.enviar_previo_whatsapp')
+    def test_lote_en_linea_con_nota_no_avisa_sin_numero(self, mock_previo, _gen, _wa):
+        from core.certificados.certificado_presencial_service import enviar_certificados_seleccion
+        from core.conversacion.estado_linea import EstadoLinea
+
+        EstadoLinea.objects.create(
+            estudiante=self.est,
+            phone_id='495439026995771',
+            estado_chat='ACTIVO',
+            estado_onboarding='esperando_nota_cierre',
+            contexto_temporal={'curso_activo_id': self.curso.id},
+        )
+        resumen = enviar_certificados_seleccion(
+            {self.est.id},
+            self.curso,
+            mensaje_previo='Hola {nombre}',
+            emitir_certificado=True,
+            enviar_whatsapp_certificado=True,
+        )
+        self.assertEqual(resumen['omitidos'], 1)
+        self.assertEqual(resumen['mensajes_previos'], 0)
+        mock_previo.assert_not_called()
+
 
 class EnvioCertificadosAdminTests(TestCase):
     def setUp(self):
