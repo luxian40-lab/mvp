@@ -162,3 +162,92 @@ class ContinuarEnUltimoPasoTests(TestCase):
         self.assertIn('CLASE_ULTIMO_PASO', r1)
         self.assertNotIn('Parte 1 de 2', r1)
         self.assertIn(MARCADOR_BOTON_CONTINUEMOS, r1)
+
+
+@override_settings(EKI_FRASE_PROGRESO_TURNO=True)
+class ContinuarCierraYAbreCompaneroTests(TestCase):
+    """Prod 16-dic 0629: la frase salía otra vez en «Soy el Compañero»."""
+
+    def setUp(self):
+        self.curso = Curso.objects.create(
+            nombre='Curso con checkpoint',
+            descripcion='d',
+            dias_espera_entre_modulos=0,
+            usar_agentes_ia=True,
+            nombre_agente_asistente='Compañero',
+            nombre_agente_tutor='Formador',
+        )
+        self.m1 = Modulo.objects.create(
+            curso=self.curso,
+            numero=1,
+            titulo='Parte uno',
+            descripcion='d',
+            contenido='legacy uno',
+            duracion_dias=7,
+            modo_entrega=Modulo.MODO_ENTREGA_PASOS,
+            publicado_wa=True,
+            facilitador_checkpoint=Modulo.FACILITADOR_CP_SI,
+        )
+        self.m2 = Modulo.objects.create(
+            curso=self.curso,
+            numero=2,
+            titulo='Parte dos',
+            descripcion='d',
+            contenido='legacy dos',
+            duracion_dias=7,
+            modo_entrega=Modulo.MODO_ENTREGA_PASOS,
+            publicado_wa=True,
+        )
+        s1 = SeccionModulo.objects.create(modulo=self.m1, orden=1, titulo='')
+        PasoModulo.objects.create(
+            modulo=self.m1,
+            seccion=s1,
+            orden=1,
+            titulo='Unico paso',
+            tipo=PasoModulo.TIPO_CONTENIDO,
+            contenido='CLASE_UNICO',
+            activo=True,
+        )
+        s2 = SeccionModulo.objects.create(modulo=self.m2, orden=1, titulo='')
+        PasoModulo.objects.create(
+            modulo=self.m2,
+            seccion=s2,
+            orden=1,
+            titulo='Arranque parte dos',
+            tipo=PasoModulo.TIPO_CONTENIDO,
+            contenido='CLASE_PARTE_DOS',
+            activo=True,
+        )
+        self.est = Estudiante.objects.create(
+            cedula='88001123',
+            nombre='Con Companero',
+            telefono='573009988002',
+            acepto_terminos=True,
+            estado_chat='ACTIVO',
+            estado_onboarding='completado',
+        )
+        self.prog = ProgresoEstudiante.objects.create(
+            estudiante=self.est,
+            curso=self.curso,
+            modulo_actual=self.m1,
+            paso_actual_modulo=1,
+            esperando_respuesta_evaluacion_paso=False,
+        )
+
+    def _continuar(self):
+        _soltar_candado(self.est)
+        return get_response_for_intent(
+            'continuar_leccion',
+            self.est.nombre,
+            estudiante_id=self.est.id,
+            mensaje_original='continuemos',
+            _bypass_anti_duplicado=True,
+        )
+
+    def test_el_companero_no_repite_la_frase(self):
+        r1 = self._continuar()
+        self.assertIn(_FRASE, r1)
+        r2 = self._continuar()
+        self.assertIn('Compañero', r2)
+        self.assertNotIn('sale el diploma', r2)
+        self.assertEqual(r2.count('Parte 1 de 2'), 0)

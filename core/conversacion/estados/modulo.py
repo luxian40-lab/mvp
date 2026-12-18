@@ -153,26 +153,30 @@ Escribe *"examen"* cuando estés listo para intentarlo."""
                     if siguiente_modulo:
                         from core.curso.frase_progreso import aplicar_frase_progreso_al_cerrar_modulo
 
-                        texto_respuesta = aplicar_frase_progreso_al_cerrar_modulo(
-                            _texto_siguiente_modulo(
-                                modulo_actual,
-                                logger,
-                                progreso,
-                                total_modulos,
-                                usar_agentes_ia_curso,
-                                decision_cp,
-                                es_modulo_reto,
-                                estudiante,
-                                siguiente_modulo,
-                                mensaje_respuesta,
-                                activar_checkpoint_facilitador,
-                                partes_multimsg,
-                                parte_mensaje_con_media,
-                            ),
+                        _sig = _texto_siguiente_modulo(
                             modulo_actual,
-                            progreso.curso,
-                            con_espera=False,
+                            logger,
+                            progreso,
+                            total_modulos,
+                            usar_agentes_ia_curso,
+                            decision_cp,
+                            es_modulo_reto,
+                            estudiante,
+                            siguiente_modulo,
+                            mensaje_respuesta,
+                            activar_checkpoint_facilitador,
+                            partes_multimsg,
+                            parte_mensaje_con_media,
                         )
+                        if es_modulo_reto:
+                            texto_respuesta = _sig
+                        else:
+                            texto_respuesta = aplicar_frase_progreso_al_cerrar_modulo(
+                                _sig,
+                                modulo_actual,
+                                progreso.curso,
+                                con_espera=False,
+                            )
 
                     elif not drip_bloqueado:
                         texto_respuesta = _texto_cierre_curso_modulo(

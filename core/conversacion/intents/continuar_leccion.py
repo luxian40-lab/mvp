@@ -371,6 +371,9 @@ def _siguiente_modulo_listo(siguiente_modulo, estudiante, progreso, modulo_actua
             activar_checkpoint_facilitador,
             parte_mensaje_con_media,
         )
+        # El Compañero es otro SENT; la frase ya salió al cerrar la parte.
+        if es_modulo_reto:
+            return _entrega
         return aplicar_frase_progreso_al_cerrar_modulo(
             _entrega,
             modulo_actual,
