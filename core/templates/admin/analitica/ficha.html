@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block extrastyle %}
-<link rel="stylesheet" href="{% static 'admin/css/eki_crm_analitica.css' %}?v=20261210b">
+<link rel="stylesheet" href="{% static 'admin/css/eki_crm_analitica.css' %}?v=20261217a">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 {% endblock %}
 
@@ -95,6 +95,7 @@
   <p class="crm-links">
     <a href="{{ ops_glance.ce_url }}">Centro de Éxito</a>
     <a href="?tab=learning&amp;cliente={{ ops_glance.org_id }}">Cursos</a>
+    <a href="?tab=learning&amp;section=embudo&amp;cliente={{ ops_glance.org_id }}{% if grupo_filtro %}&amp;grupo={{ grupo_filtro }}{% endif %}">Embudo</a>
   </p>
 
   {% if ops_glance.chart_data %}
@@ -127,7 +128,7 @@
         <tbody>
           {% for c in linea.cursos %}
           <tr>
-            <td>{{ c.nombre }}{% if c.general %}<small>Curso general de eki</small>{% endif %}</td>
+            <td>{{ c.nombre }}{% if c.general %}<small>Curso general de eki</small>{% endif %}<small><a href="?tab=learning&amp;section=embudo&amp;cliente={{ ops_glance.org_id }}&amp;curso={{ c.id }}{% if grupo_filtro %}&amp;grupo={{ grupo_filtro }}{% endif %}">Ver embudo</a></small></td>
             <td>{{ c.inscritos }}</td>
             <td>{% if c.inicio_pct is None %}Sin dato{% else %}{{ c.inicio_pct|stringformat:".1f" }}%<small>{{ c.iniciaron }} de {{ c.inscritos }}</small>{% endif %}</td>
             <td>{% if c.culminacion_iniciados_pct is None %}Sin dato{% else %}{{ c.culminacion_iniciados_pct|stringformat:".1f" }}%<small>{{ c.terminaron }} de {{ c.iniciaron }} que iniciaron</small>{% endif %}</td>
@@ -253,5 +254,5 @@
   {% endif %}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="{% static 'admin/js/eki_crm_analitica.js' %}?v=20261210b"></script>
+<script src="{% static 'admin/js/eki_crm_analitica.js' %}?v=20261217a"></script>
 {% endblock %}

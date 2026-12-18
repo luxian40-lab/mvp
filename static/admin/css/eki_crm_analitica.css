@@ -175,6 +175,34 @@
   background: var(--color-base-100);
 }
 
+.crm-paso {
+  margin-top: 16px;
+}
+
+.crm-paso strong {
+  display: block;
+}
+
+.crm-paso span {
+  color: var(--color-font-subtle-light, inherit);
+  font-size: 0.82rem;
+}
+
+.crm-barra {
+  height: 28px;
+  margin-top: 6px;
+  border-radius: 8px;
+  background: var(--color-base-100);
+  overflow: hidden;
+}
+
+.crm-barra > span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  background: var(--color-primary-600, #9A6CAC);
+}
+
 .crm-lista {
   margin: 8px 0 0;
   padding-left: 18px;

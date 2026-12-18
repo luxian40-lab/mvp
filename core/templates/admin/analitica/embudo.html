@@ -1,0 +1,131 @@
+{% extends "admin/base_site.html" %}
+{% load l10n static %}
+
+{% block title %}Embudo - Analítica - Eki{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Inicio</a>
+    &rsaquo; <a href="{% url 'dashboard_unificado' %}">Analítica</a>
+    &rsaquo; Embudo
+</div>
+{% endblock %}
+
+{% block extrastyle %}
+<link rel="stylesheet" href="{% static 'admin/css/eki_crm_analitica.css' %}?v=20261217a">
+{% endblock %}
+
+{% block content %}
+<div class="crm-ficha" id="crm-analitica">
+  <h1>Embudo</h1>
+  <p class="crm-lead">Dónde está hoy cada persona de un curso. No es un embudo de conversión: nadie cae de un paso a otro. Cada persona cuenta en un solo lugar.</p>
+
+  <p>
+    <a class="crm-back" href="?tab=portfolio{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}&amp;cargar=1{% endif %}{% if grupo_filtro %}&amp;grupo={{ grupo_filtro }}{% endif %}">← Ficha del cliente</a>
+  </p>
+
+  <form id="crm-ficha-form" method="get" class="crm-bar">
+    <input type="hidden" name="tab" value="learning">
+    <input type="hidden" name="section" value="embudo">
+    <div>
+      <label for="crm-cliente">Cliente</label>
+      <select id="crm-cliente" name="cliente">
+        <option value="">Todos los clientes</option>
+        {% for c in clientes %}
+        <option value="{{ c.id }}" {% if c.id == cliente_filtro %}selected{% endif %}>{{ c.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="crm-grupo">Grupo</label>
+      <select id="crm-grupo" name="grupo" {% if not cliente_filtro %}disabled{% endif %}>
+        {% if not cliente_filtro %}
+        <option value="">Primero elige un cliente</option>
+        {% else %}
+        <option value="">Toda la organización</option>
+        {% for g in grupos %}
+        <option value="{{ g.id }}" {% if grupo_filtro == g.id %}selected{% endif %}>{{ g.nombre }}</option>
+        {% endfor %}
+        {% endif %}
+      </select>
+    </div>
+    <div>
+      <label for="crm-curso">Curso</label>
+      <select id="crm-curso" name="curso">
+        <option value="">Elija un curso</option>
+        {% for c in cursos %}
+        <option value="{{ c.id }}" {% if c.id == curso_filtro %}selected{% endif %}>{% if not cliente_filtro and c.cliente %}{{ c.cliente.nombre }} · {% endif %}{{ c.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit">Ver</button>
+  </form>
+
+  {% if not curso_filtro %}
+  <article class="crm-caja">
+    <h3>Elija un curso</h3>
+    <p>El catálogo de Formación no entra aquí. Con el curso elegido se ve dónde está hoy cada persona.</p>
+  </article>
+  {% elif not embudo_learning %}
+  <article class="crm-caja">
+    <h3>Sin dato</h3>
+    <p>No se encontró el curso o no hay datos.</p>
+  </article>
+  {% else %}
+  <h2>Dónde están hoy · {{ embudo_learning.curso.nombre }}{% if embudo_learning.organizacion %} · {{ embudo_learning.organizacion.nombre }}{% endif %}</h2>
+  <p class="crm-lead">La primera barra es el 100&nbsp;% de inscritos del filtro. Abajo, cada persona está en un solo lugar: sin iniciar, en un módulo, o ya completó.</p>
+
+  <div class="crm-cajas">
+    <article class="crm-caja">
+      <h3>Inscritos</h3>
+      <p class="crm-num">{{ embudo_learning.total_inscritos }}</p>
+      <p>Personas del filtro.</p>
+    </article>
+    <article class="crm-caja">
+      <h3>Sin iniciar</h3>
+      <p class="crm-num">{{ embudo_learning.sin_iniciar }}</p>
+      <p>{{ embudo_learning.sin_iniciar_pct_label }}% del total.</p>
+    </article>
+    <article class="crm-caja">
+      <h3>Completaron</h3>
+      <p class="crm-num">{{ embudo_learning.completados }}</p>
+      <p>{{ embudo_learning.completados_pct_label }}% del total.</p>
+    </article>
+  </div>
+
+  {% if embudo_learning.pasos %}
+  <section class="crm-sec" aria-label="Distribución actual por módulo">
+    <div class="crm-paso">
+      <strong>Inscritos (filtro)</strong>
+      <span>{{ embudo_learning.total_inscritos }} · {{ embudo_learning.inscritos_pct_label }}% inscritos</span>
+      <div class="crm-barra"><span style="width: {{ embudo_learning.inscritos_bar_pct|unlocalize }}%;"></span></div>
+    </div>
+    <div class="crm-paso">
+      <strong>Sin iniciar</strong>
+      <span>{{ embudo_learning.sin_iniciar }} · {{ embudo_learning.sin_iniciar_pct_label }}% inscritos</span>
+      <div class="crm-barra"><span style="width: {{ embudo_learning.sin_iniciar_bar_pct|unlocalize }}%;"></span></div>
+    </div>
+    {% for paso in embudo_learning.pasos %}
+    <div class="crm-paso">
+      <strong>En M{{ paso.numero }}</strong>
+      {% if paso.titulo %}<span>{{ paso.titulo }}</span>{% endif %}
+      <span>{{ paso.estudiantes }} · {{ paso.pct_label }}% inscritos</span>
+      <div class="crm-barra"><span style="width: {{ paso.bar_pct|unlocalize }}%;"></span></div>
+    </div>
+    {% endfor %}
+    <div class="crm-paso">
+      <strong>Completaron el curso</strong>
+      <span>{{ embudo_learning.completados }} · {{ embudo_learning.completados_pct_label }}% inscritos</span>
+      <div class="crm-barra"><span style="width: {{ embudo_learning.completados_bar_pct|unlocalize }}%;"></span></div>
+    </div>
+  </section>
+  {% else %}
+  <article class="crm-caja">
+    <h3>Sin módulos</h3>
+    <p>Este curso aún no tiene módulos.</p>
+  </article>
+  {% endif %}
+  {% endif %}
+</div>
+<script src="{% static 'admin/js/eki_crm_analitica.js' %}?v=20261217a"></script>
+{% endblock %}

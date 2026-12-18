@@ -3,14 +3,21 @@
   if (!form) return;
   var cliente = form.querySelector("[name=cliente]");
   var grupo = form.querySelector("[name=grupo]");
+  var curso = form.querySelector("[name=curso]");
   if (cliente) {
     cliente.addEventListener("change", function () {
       if (grupo) grupo.value = "";
+      if (curso) curso.value = "";
       form.submit();
     });
   }
   if (grupo) {
     grupo.addEventListener("change", function () {
+      form.submit();
+    });
+  }
+  if (curso) {
+    curso.addEventListener("change", function () {
       form.submit();
     });
   }

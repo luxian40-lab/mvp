@@ -97,7 +97,7 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('id="crm-analitica"', html)
         self.assertIn('eki_crm_analitica.css', html)
         self.assertIn('eki_crm_analitica.js', html)
-        self.assertIn('v=20261210b', html)
+        self.assertIn('v=20261217a', html)
         self.assertIn('exportar=excel', html)
         self.assertIn('exportar=pdf', html)
         self.assertIn('Activos 7 días · NS', html)
@@ -160,6 +160,8 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('cursos_lineas', ctx)
         self.assertIn('Todavía no hay cursos con inscritos.', html)
         self.assertIn('Centro de Éxito', html)
+        self.assertIn('Embudo', html)
+        self.assertIn(f'?tab=learning&amp;section=embudo&amp;cliente={org.pk}', html)
         self.assertIn(f'?tab=learning&amp;cliente={org.pk}', html)
         ce_url = ctx['ce_url']
         self.assertTrue(
@@ -223,6 +225,47 @@ class LegacyDashboardRedirectTests(TestCase):
         )
         self.assertIsNone(ajeno.context['grupo_filtro'])
         self.assertEqual(ajeno.context['ops_glance']['kpis']['registrados'], 2)
+
+    def test_embudo_es_una_pagina_aparte_de_retencion(self):
+        from core.models import Cliente, Curso, Estudiante, Modulo, ProgresoEstudiante
+
+        org = Cliente.objects.create(
+            nombre='EmbudoOrg',
+            contacto_principal='E',
+            email='embudo@test.com',
+            telefono='573009990601',
+            activo=True,
+        )
+        curso = Curso.objects.create(nombre='Café', descripcion='c', cliente=org, activo=True)
+        modulo = Modulo.objects.create(
+            curso=curso, numero=1, titulo='Intro', descripcion='', contenido='c',
+        )
+        persona = Estudiante.objects.create(
+            nombre='Ana', cedula='601001', telefono='573001110601', cliente=org, activo=True,
+        )
+        ProgresoEstudiante.objects.create(estudiante=persona, curso=curso, modulo_actual=modulo)
+
+        vacio = self.client.get(
+            reverse('dashboard_unificado') + f'?tab=learning&section=embudo&cliente={org.pk}'
+        )
+        self.assertEqual(vacio.status_code, 200)
+        html_vacio = vacio.content.decode()
+        self.assertIn('id="crm-analitica"', html_vacio)
+        self.assertIn('Elija un curso', html_vacio)
+        self.assertNotIn('id="tab-retencion"', html_vacio)
+        self.assertNotIn('¿A quién contacto hoy?', html_vacio)
+
+        lleno = self.client.get(
+            reverse('dashboard_unificado')
+            + f'?tab=learning&section=embudo&cliente={org.pk}&curso={curso.pk}'
+        )
+        html = lleno.content.decode()
+        self.assertIn('Dónde están hoy', html)
+        self.assertIn('En M1', html)
+        self.assertIn('Intro', html)
+        self.assertIn('crm-barra', html)
+        self.assertIn('No es un embudo de conversión', html)
+        self.assertNotIn('id="tab-retencion"', html)
 
     def test_dashboard_tab_learning_y_retencion_exploracion(self):
         resp_learning = self.client.get(reverse('dashboard_unificado') + '?tab=learning')
