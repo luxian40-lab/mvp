@@ -35,3 +35,14 @@ class InfraAvisoNoSeCaeTests(SimpleTestCase):
         self.assertTrue(
             any('infra_monitor_aviso_nivel' in linea for linea in logs.output)
         )
+
+    def test_si_no_lee_el_nivel_el_aviso_sigue(self):
+        with patch.object(
+            infra_monitor.cache, 'get', side_effect=RuntimeError('cache'),
+        ):
+            with self.assertLogs(infra_monitor.__name__, level='ERROR') as logs:
+                result = infra_monitor.maybe_notify_infra_act({'overall': 'ok'})
+        self.assertEqual(result, {'sent': False, 'skipped': True, 'reason': 'ok_or_watch'})
+        self.assertTrue(
+            any('infra_monitor_aviso_lectura' in linea for linea in logs.output)
+        )

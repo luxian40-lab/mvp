@@ -664,6 +664,7 @@ def maybe_notify_infra_act(snapshot: dict[str, Any]) -> dict[str, Any]:
     try:
         prev = cache.get(NOTIFY_CACHE_KEY)
     except Exception:
+        logger.exception('infra_monitor_aviso_lectura')
         prev = None
 
     try:
