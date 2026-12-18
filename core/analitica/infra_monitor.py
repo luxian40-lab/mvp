@@ -669,7 +669,7 @@ def maybe_notify_infra_act(snapshot: dict[str, Any]) -> dict[str, Any]:
     try:
         cache.set(NOTIFY_CACHE_KEY, overall, 24 * 3600)
     except Exception:
-        pass
+        logger.exception('infra_monitor_aviso_nivel')
 
     if overall != 'act':
         return result

@@ -22,3 +22,16 @@ class InfraCacheNoSeCaeTests(SimpleTestCase):
         finally:
             infra_monitor._LOCAL.clear()
             infra_monitor._LOCAL.update(previo)
+
+
+class InfraAvisoNoSeCaeTests(SimpleTestCase):
+    def test_si_no_guarda_el_nivel_el_aviso_sigue(self):
+        with patch.object(
+            infra_monitor.cache, 'set', side_effect=RuntimeError('cache'),
+        ):
+            with self.assertLogs(infra_monitor.__name__, level='ERROR') as logs:
+                result = infra_monitor.maybe_notify_infra_act({'overall': 'ok'})
+        self.assertEqual(result, {'sent': False, 'skipped': True, 'reason': 'ok_or_watch'})
+        self.assertTrue(
+            any('infra_monitor_aviso_nivel' in linea for linea in logs.output)
+        )
