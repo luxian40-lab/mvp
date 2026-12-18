@@ -5,11 +5,14 @@ Incluye playbooks detallados: cuándo NO tocar vs cuándo cambiar instancia / El
 """
 from __future__ import annotations
 
+import logging
 import time
 from typing import Any
 
 from django.conf import settings
 from django.core.cache import cache
+
+logger = logging.getLogger(__name__)
 
 CACHE_KEY = 'eki_infra_monitor_v2'
 CACHE_SECONDS = 20
@@ -64,7 +67,7 @@ def _cache_set(payload: dict[str, Any]) -> None:
     try:
         cache.set(CACHE_KEY, payload, CACHE_SECONDS)
     except Exception:
-        pass
+        logger.exception('infra_monitor_cache')
 
 
 def _mask_url(url: str) -> str:
