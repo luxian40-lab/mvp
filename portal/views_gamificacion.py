@@ -8,7 +8,7 @@ from core.models import Curso
 
 from .capabilities import requiere_modulo
 from .ranking_portal import ranking_portal
-from .views import _portal_org, portal_login_required
+from .vistas_base import _portal_org, portal_login_required
 
 
 @portal_login_required

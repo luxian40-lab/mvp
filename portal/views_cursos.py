@@ -11,7 +11,7 @@ from core.models import Curso, Modulo
 
 from .capabilities import requiere_modulo
 from .tenancy import scoped_to_org
-from .views import _portal_org, portal_login_required
+from .vistas_base import _portal_org, portal_login_required
 
 
 # Catálogo público de eki.com.co/programas, verificado el 30 de octubre de 2026.

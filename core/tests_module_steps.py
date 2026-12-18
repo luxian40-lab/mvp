@@ -120,6 +120,14 @@ class ModuleStepsModelTests(TestCase):
             tipo=PasoModulo.TIPO_CONTENIDO,
             contenido='Solo este bloque',
         )
+        PasoModulo.objects.create(
+            modulo=self.mod,
+            seccion=s1,
+            orden=2,
+            titulo='Paso dos',
+            tipo=PasoModulo.TIPO_CONTENIDO,
+            contenido='El siguiente',
+        )
         reset_progreso_pasos_modulo(self.prog, save=True)
         self.assertEqual(self.prog.paso_actual_modulo, 1)
         msg = entregar_paso_indice(self.prog, self.mod, 1)

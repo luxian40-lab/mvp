@@ -105,7 +105,7 @@ class ContratoLinea2Tests(ContratoLineaTestCase):
         self.assertIn(RESPUESTA_LLM, planteo[0].texto)
         cierre = self.escribir2('Primero anoto todo y reviso cada semana con mi familia')
         self.assertIn('Ha completado el curso: *Lineal1*', cierre[0].texto)
-        self.assertIn('*asesor*', cierre[0].texto)
+        self.assertNotIn('*asesor*', cierre[0].texto)
         self.assertNotIn('De 1 a 10', cierre[0].texto)
         self.assertIn('certificado', cierre[-1].texto.lower())
         self.assertTrue(self._progreso(self.curso_1).completado)

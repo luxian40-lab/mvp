@@ -5,7 +5,7 @@ from django.shortcuts import redirect, render
 
 from .capabilities import modulos_portal
 from .gei_service import parse_filtros_gei
-from .views import _filtros_portal_cursos_grupos, _portal_org, portal_login_required
+from .vistas_base import _filtros_portal_cursos_grupos, _portal_org, portal_login_required
 
 
 @portal_login_required

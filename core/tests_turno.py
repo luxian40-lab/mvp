@@ -53,9 +53,9 @@ class TurnoEnElWrapperTests(ContratoLineaTestCase):
         capturados = []
         with (
             patch(f'{WRAPPER}._procesar_twilio_webhook_cuerpo', side_effect=lambda _p: capturados.append(turno_actual())),
-            patch(f'{WRAPPER}._cortar_certificado_meta', return_value=False),
-            patch(f'{WRAPPER}._cortar_habeas_meta', return_value=False),
-            patch(f'{WRAPPER}._menu_tras_confirmar_datos_meta', return_value=False),
+            patch('core.lineas.identidad.cortar_certificado_meta', return_value=False),
+            patch('core.lineas.identidad.cortar_habeas_meta', return_value=False),
+            patch('core.lineas.identidad.menu_tras_confirmar_datos_meta', return_value=False),
             patch(f'{WRAPPER}._intentar_aula_twilio_fuera_de_activo', return_value=False),
         ):
             _procesar_twilio_webhook(post_data)

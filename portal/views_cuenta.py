@@ -12,7 +12,7 @@ from .authz import requiere_portal_admin
 from .capabilities import requiere_modulo
 from .models import PortalFeedback, PortalUsuario
 from .utils import limpiar_numero_whatsapp
-from .views import _portal_org, portal_login_required
+from .vistas_base import _portal_org, portal_login_required
 
 
 @portal_login_required

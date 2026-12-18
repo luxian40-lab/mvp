@@ -251,7 +251,7 @@ def test_limpiar_logs_borra_eventos_de_mas_de_10_dias():
 
     from core.canal.webhook_evento import purgar_eventos_procesados
 
-    tarea = Path('core/tasks.py').read_text(encoding='utf-8')
+    tarea = Path('core/tareas/ops.py').read_text(encoding='utf-8')
     assert 'purgar_eventos_procesados(10)' in tarea
 
     viejo = WebhookEventoProcesado.objects.create(canal=CANAL_META, external_id='wamid.viejo')

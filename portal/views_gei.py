@@ -23,7 +23,7 @@ from .gei_sandbox import (
     queryset_sandbox_org,
     resumen_slot,
 )
-from .views import _portal_org, portal_login_required
+from .vistas_base import _portal_org, portal_login_required
 
 
 def _resumen_gei_portal(org):

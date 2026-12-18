@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from core.models import SolicitudSoporte
 
-from .views import _filtrar_pqrs_por_tipo_proyecto, _portal_org, portal_login_required
+from .vistas_base import _filtrar_pqrs_por_tipo_proyecto, _portal_org, portal_login_required
 
 
 @portal_login_required

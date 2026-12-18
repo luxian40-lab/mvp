@@ -9,7 +9,7 @@ from django.shortcuts import redirect, render
 from .agente_retencion import responder_agente_retencion
 from .capabilities import requiere_modulo
 from .retencion_service import analitica_retencion_portal
-from .views import _filtros_portal_cursos_grupos, _portal_org, portal_login_required
+from .vistas_base import _filtros_portal_cursos_grupos, _portal_org, portal_login_required
 
 
 def _curso_filtro_portal(request, org, cursos):

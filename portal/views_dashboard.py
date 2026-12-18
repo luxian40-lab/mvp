@@ -21,7 +21,7 @@ from .dashboard_ops import (
 )
 from .nat_service import analitica_nat
 from .timeline_service import timeline_organizacion
-from .views import _agentes_hub, _portal_org, portal_login_required
+from .vistas_base import _agentes_hub, _portal_org, portal_login_required
 
 
 @portal_login_required

@@ -59,7 +59,7 @@ class EntregaDelaysCeleryTests(TestCase):
             return {'success': True}
 
         with (
-            patch('core.locks.telefono_lock', return_value=nullcontext()),
+            patch('core.conversacion.locks.telefono_lock', return_value=nullcontext()),
             patch('core.lineas.envio._enviar_partes_marcadas', side_effect=fake),
         ):
             continuar_entrega_marcada_async.run(

@@ -8,7 +8,7 @@ from core.models import Estudiante
 from .capabilities import requiere_modulo
 from .timeline_service import timeline_organizacion
 from .utils import enviar_whatsapp_respuesta, limpiar_numero_whatsapp
-from .views import _portal_org, portal_login_required
+from .vistas_base import _portal_org, portal_login_required
 
 
 @portal_login_required

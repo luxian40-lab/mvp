@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from django.shortcuts import redirect, render
 
-from .views import _portal_org, portal_login_required
+from .vistas_base import _portal_org, portal_login_required
 
 
 @portal_login_required

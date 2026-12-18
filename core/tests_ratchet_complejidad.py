@@ -223,12 +223,13 @@ def test_el_paquete_models_no_cuenta_como_movimiento(tmp_path):
     assert any('ciclo_mayor subió' in p for p in problemas)
 
 
-def test_un_nombre_parecido_a_puertas_no_cuenta_como_movimiento(tmp_path):
+def test_un_nombre_parecido_a_un_modulo_movido_no_cuenta(tmp_path):
+    """principal_extra no es core.lineas.principal. Todo core.conversacion sí está permitido."""
     raiz = _arbol(tmp_path, _CICLO)
     base = ratchet.medir(raiz)
     _arbol(raiz, {
-        'core/a.py': 'from core import b\nfrom core.conversacion import puertas_extra\n',
-        'core/conversacion/puertas_extra.py': 'from core import a\n',
+        'core/a.py': 'from core import b\nfrom core.lineas import principal_extra\n',
+        'core/lineas/principal_extra.py': 'from core import a\n',
     })
     problemas = ratchet.comparar(base, ratchet.medir(raiz), aceptar_movimiento=True)
     assert any('ciclo_mayor subió' in p for p in problemas)

@@ -9,7 +9,7 @@ from django.shortcuts import redirect, render
 from core.models import Curso
 
 from .capabilities import requiere_modulo
-from .views import _portal_org, portal_login_required
+from .vistas_base import _portal_org, portal_login_required
 
 
 @portal_login_required

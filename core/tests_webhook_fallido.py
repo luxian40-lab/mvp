@@ -34,7 +34,7 @@ def test_timeouts_de_llm_no_pasan_de_30():
 
     assert LLM_HTTP_TIMEOUT_SEG <= 30
     assert GEMINI_HTTP_TIMEOUT_SEG <= 30
-    texto = Path('core/openai_compat.py').read_text(encoding='utf-8')
+    texto = Path('core/agentes/openai_compat.py').read_text(encoding='utf-8')
     assert 'timeout=22' in texto
     assert 'timeout=LLM_HTTP_TIMEOUT_SEG' in texto
 
@@ -63,7 +63,7 @@ def test_admin_webhook_fallido_es_solo_lectura_de_staff():
 def test_purga_de_fallidos_a_los_10_dias():
     from core.canal.webhook_evento import WebhookFallido, purgar_webhooks_fallidos
 
-    tarea = Path('core/tasks.py').read_text(encoding='utf-8')
+    tarea = Path('core/tareas/ops.py').read_text(encoding='utf-8')
     assert 'purgar_webhooks_fallidos(10)' in tarea
 
     viejo = WebhookFallido.objects.create(canal='meta', external_id='wamid.viejo', payload={}, error='x')

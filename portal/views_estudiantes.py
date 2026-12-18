@@ -19,7 +19,7 @@ from .exports import (
     validar_filtros_export,
 )
 from .metricas_ejecutivas import detalle_estudiantes_learning
-from .views import (
+from .vistas_base import (
     _estudiantes_org,
     _filtrar_pqrs_por_tipo_proyecto,
     _filtros_portal_cursos_grupos,

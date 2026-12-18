@@ -7,7 +7,7 @@ from core.models import Curso
 
 from .capabilities import modulos_portal
 from .rag_curso_service import crear_documento_curso, listar_documentos_curso_org
-from .views import _modulo_facilitador_ia, _portal_org, portal_login_required
+from .vistas_base import _modulo_facilitador_ia, _portal_org, portal_login_required
 
 
 @portal_login_required

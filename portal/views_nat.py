@@ -8,7 +8,7 @@ from core.models import SolicitudSoporte
 from .authz import requiere_portal_admin
 from .capabilities import requiere_modulo
 from .nat_service import analitica_nat
-from .views import _filtrar_pqrs_por_tipo_proyecto, _portal_org, portal_login_required
+from .vistas_base import _filtrar_pqrs_por_tipo_proyecto, _portal_org, portal_login_required
 
 
 @portal_login_required

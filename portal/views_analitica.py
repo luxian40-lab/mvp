@@ -18,7 +18,7 @@ from .ranking_portal import ranking_portal
 from .retencion_service import analitica_retencion_portal
 from .uso_ia_agentes import uso_ia_por_persona
 from .uso_plataforma import uso_plataforma
-from .views import _filtros_portal_cursos_grupos, _portal_org, portal_login_required
+from .vistas_base import _filtros_portal_cursos_grupos, _portal_org, portal_login_required
 
 
 @portal_login_required

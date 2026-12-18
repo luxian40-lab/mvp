@@ -4,7 +4,7 @@ from __future__ import annotations
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .capabilities import requiere_modulo
-from .views import _portal_org, portal_login_required
+from .vistas_base import _portal_org, portal_login_required
 
 
 # ── Catálogo de recomendaciones + lista de precios (Nat) ───────────────────

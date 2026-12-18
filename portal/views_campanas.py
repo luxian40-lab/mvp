@@ -7,7 +7,7 @@ from core.models import CampanaUnica, RespuestaCampanaUnica
 from core.campanas.campana_respuestas import destinatarios_efectivos_qs
 
 from .capabilities import requiere_modulo
-from .views import _portal_org, portal_login_required
+from .vistas_base import _portal_org, portal_login_required
 
 
 @portal_login_required
