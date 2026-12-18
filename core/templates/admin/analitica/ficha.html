@@ -94,7 +94,7 @@
 
   <p class="crm-links">
     <a href="{{ ops_glance.ce_url }}">Centro de Éxito</a>
-    <a href="?tab=learning&amp;cliente={{ ops_glance.org_id }}">Cursos</a>
+    <a href="#crm-cursos">Cursos</a>
     <a href="?tab=learning&amp;section=embudo&amp;cliente={{ ops_glance.org_id }}{% if grupo_filtro %}&amp;grupo={{ grupo_filtro }}{% endif %}">Embudo</a>
   </p>
 
@@ -108,7 +108,7 @@
   </section>
   {% endif %}
 
-  <section class="crm-sec">
+  <section class="crm-sec" id="crm-cursos">
     <h2>Cursos</h2>
     <p>Una fila por curso. Inicio y culminación usan los mismos denominadores que el resumen.</p>
     {% for linea in ops_glance.cursos_lineas %}

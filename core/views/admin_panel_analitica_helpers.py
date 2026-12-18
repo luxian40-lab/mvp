@@ -13,16 +13,25 @@ _NPS_VACIO = {
 
 
 def _cursos_selector_analitica(*, cliente_id=None, para_embudo=False):
-    """Lista de cursos del filtro. Embudo excluye vitrina/carrusel general."""
+    """Lista de cursos del filtro.
+
+    Sin cliente, el embudo no lista el carrusel de Formación.
+    Con cliente, el embudo sí incluye el curso general en el que esa gente está inscrita.
+    """
     from django.db.models import Q
 
     qs = Curso.objects.filter(activo=True).select_related('cliente')
-    if cliente_id:
+    if cliente_id and para_embudo:
+        from core.models import ProgresoEstudiante
+
+        con_gente = ProgresoEstudiante.objects.filter(
+            estudiante__cliente_id=cliente_id,
+            estudiante__activo=True,
+        ).values('curso_id')
+        qs = qs.filter(Q(cliente_id=cliente_id) | Q(pk__in=con_gente))
+    elif cliente_id:
         qs = qs.filter(cliente_id=cliente_id)
     elif para_embudo:
-        # Sin org: no inundar con catálogo Formación (carrusel).
-        qs = qs.exclude(Q(cliente__isnull=True) & Q(catalogo_menu=True))
-    if para_embudo:
         qs = qs.exclude(Q(cliente__isnull=True) & Q(catalogo_menu=True))
     return qs.order_by('cliente__nombre', 'orden', 'nombre', 'id')
 

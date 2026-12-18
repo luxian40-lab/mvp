@@ -162,7 +162,8 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('Centro de Éxito', html)
         self.assertIn('Embudo', html)
         self.assertIn(f'?tab=learning&amp;section=embudo&amp;cliente={org.pk}', html)
-        self.assertIn(f'?tab=learning&amp;cliente={org.pk}', html)
+        self.assertIn('href="#crm-cursos"', html)
+        self.assertNotIn(f'?tab=learning&amp;cliente={org.pk}', html)
         ce_url = ctx['ce_url']
         self.assertTrue(
             ce_url in html or ce_url.replace('&', '&amp;') in html,
@@ -266,6 +267,28 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('crm-barra', html)
         self.assertIn('No es un embudo de conversión', html)
         self.assertNotIn('id="tab-retencion"', html)
+
+        general = Curso.objects.create(
+            nombre='Crea y vende',
+            descripcion='c',
+            cliente=None,
+            activo=True,
+            catalogo_menu=True,
+        )
+        Modulo.objects.create(
+            curso=general, numero=1, titulo='Parte 1', descripcion='', contenido='c',
+        )
+        ProgresoEstudiante.objects.create(estudiante=persona, curso=general)
+        general_resp = self.client.get(
+            reverse('dashboard_unificado')
+            + f'?tab=learning&section=embudo&cliente={org.pk}&curso={general.pk}'
+        )
+        self.assertEqual(general_resp.status_code, 200)
+        self.assertEqual(general_resp.context['curso_filtro'], general.pk)
+        html_general = general_resp.content.decode()
+        self.assertIn('Dónde están hoy', html_general)
+        self.assertIn('Crea y vende', html_general)
+        self.assertIn('Parte 1', html_general)
 
     def test_dashboard_tab_learning_y_retencion_exploracion(self):
         resp_learning = self.client.get(reverse('dashboard_unificado') + '?tab=learning')
