@@ -299,11 +299,14 @@ class ModuleBuilderViewTests(TestCase):
     @override_settings(EKI_MODULE_BUILDER_BETA=True, SECURE_SSL_REDIRECT=False)
     def test_add_micro_form_accepts_pdf(self):
         self.client.force_login(self.staff)
-        agregar_seccion(self.mod, 'A')
+        sa = agregar_seccion(self.mod, 'A')
+        agregar_micro(self.mod, sa, contenido='Mira el PDF')
         r = self.client.get(f'/admin/module-builder/{self.mod.id}/', secure=True)
         self.assertEqual(r.status_code, 200)
         html = r.content.decode('utf-8')
-        idx = html.find('value="add_micro"')
+        idx = html.find('class="eki-mb__add-micro"')
+        if idx < 0:
+            idx = html.find('class="eki-mb__upload-replace"')
         self.assertGreater(idx, -1)
         chunk = html[idx:idx + 900]
         self.assertIn('application/pdf', chunk)
