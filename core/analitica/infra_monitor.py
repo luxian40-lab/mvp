@@ -682,6 +682,7 @@ def maybe_notify_infra_act(snapshot: dict[str, Any]) -> dict[str, Any]:
     try:
         last_ts = float(cache.get(NOTIFY_COOLDOWN_KEY) or 0)
     except Exception:
+        logger.exception('infra_monitor_aviso_plazo')
         last_ts = 0.0
     now = time.time()
     if last_ts and (now - last_ts) < NOTIFY_COOLDOWN_SECONDS:

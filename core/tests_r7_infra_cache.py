@@ -46,3 +46,17 @@ class InfraAvisoNoSeCaeTests(SimpleTestCase):
         self.assertTrue(
             any('infra_monitor_aviso_lectura' in linea for linea in logs.output)
         )
+
+    def test_si_no_lee_el_plazo_el_aviso_sigue(self):
+        def leer(key, default=None):
+            if key == infra_monitor.NOTIFY_COOLDOWN_KEY:
+                raise RuntimeError('cache')
+            return None
+
+        with patch.object(infra_monitor.cache, 'get', side_effect=leer):
+            with self.assertLogs(infra_monitor.__name__, level='ERROR') as logs:
+                result = infra_monitor.maybe_notify_infra_act({'overall': 'act'})
+        self.assertEqual(result, {'sent': False, 'skipped': True, 'reason': 'no_recipients'})
+        self.assertTrue(
+            any('infra_monitor_aviso_plazo' in linea for linea in logs.output)
+        )
