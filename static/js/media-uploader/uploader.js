@@ -289,13 +289,12 @@
       };
       xhr.onload = function () {
         if (xhr.status >= 200 && xhr.status < 400) {
-          trabajo.estado = 'preparando';
-          var trans = Math.round((Date.now() - trabajo.inicio) / 1000);
+          trabajo.estado = 'guardando';
           pintar(trabajo, {
-            etapa: 'preparando',
+            etapa: 'guardando',
             porcentaje: null,
-            megas: 'Tiempo transcurrido: ' + trans + ' s',
-            espera: 'Sin porcentaje: el servidor no informa el avance de la conversión.',
+            megas: 'Guardando en el almacenamiento',
+            espera: '',
           });
           var despues = opciones.despues;
           var hecho = function (info) {
@@ -319,7 +318,17 @@
             terminar(trabajo, 'upload:done', info);
           };
           if (typeof despues === 'function') {
-            Promise.resolve(despues(trabajo, xhr)).then(hecho).catch(function () {
+            var espera = despues(trabajo, xhr);
+            if (espera && typeof espera.then === 'function') {
+              trabajo.estado = 'preparando';
+              pintar(trabajo, {
+                etapa: 'preparando',
+                porcentaje: null,
+                megas: 'Preparando para WhatsApp',
+                espera: 'Sin porcentaje: el servidor no informa el avance de la conversión.',
+              });
+            }
+            Promise.resolve(espera).then(hecho).catch(function () {
               hecho({ apto: null, motivo: 'No se pudo leer el estado. El archivo ya se guardó.' });
             });
           } else {

@@ -370,6 +370,11 @@ def module_builder_view(request, modulo_id: int):
                 paso = get_object_or_404(PasoModulo, pk=paso_id, modulo=modulo)
                 uploaded = request.FILES.get('media_file')
                 if not uploaded:
+                    if request.POST.get('ajax') == '1':
+                        return JsonResponse(
+                            {'ok': False, 'error': 'Elegí un archivo para subir.'},
+                            status=400,
+                        )
                     messages.error(request, 'Elegí un archivo para subir.')
                 else:
                     from core.admin._common import guardar_upload_admin_media_resultado
@@ -413,6 +418,15 @@ def module_builder_view(request, modulo_id: int):
                             request,
                             f'Micro #{paso.orden}: archivo subido y listo para WhatsApp.',
                         )
+                    if request.POST.get('ajax') == '1':
+                        paso.refresh_from_db()
+                        return JsonResponse({
+                            'ok': True,
+                            'paso_id': paso.pk,
+                            'media_url': paso.media_url or '',
+                            'media_wa_apto': paso.media_wa_apto,
+                            'async_encode': bool(resultado.get('async_encode')),
+                        })
             elif action == 'set_video_entrega':
                 paso_id = int(request.POST.get('paso_id') or 0)
                 paso = get_object_or_404(PasoModulo, pk=paso_id, modulo=modulo)

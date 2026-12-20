@@ -154,6 +154,8 @@ html[data-eki-tone="noche"] .eki-mb-shell.eki-mb-shell--v2,
   background: #f3d48a;
   color: #3d3550;
   font-size: 0.72rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .eki-mb-shell--v2 .eki-mb__sec {
@@ -200,9 +202,6 @@ html[data-eki-tone="noche"] .eki-mb-shell.eki-mb-shell--v2,
 }
 
 .eki-mb-shell--v2 .eki-mu__pantalla {
-  position: sticky;
-  top: 0.5rem;
-  z-index: 3;
   margin: 0 0 1rem;
   padding: 1rem 1.1rem;
   border: 1px solid var(--eki-mb-line);

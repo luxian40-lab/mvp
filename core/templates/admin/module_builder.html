@@ -12,18 +12,18 @@
 
 {{ block.super }}
 
-<link rel="stylesheet" href="{% static 'admin/css/module_builder.css' %}?v=39">
+<link rel="stylesheet" href="{% static 'admin/css/module_builder.css' %}?v=41">
 {% if mb_ui_v2 %}
-<link rel="stylesheet" href="{% static 'admin/css/module_builder_v2.css' %}?v=7">
-<link rel="stylesheet" href="{% static 'js/media-uploader/uploader.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'admin/css/module_builder_v2.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'js/media-uploader/uploader.css' %}?v=4">
 {% endif %}
 
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js" defer></script>
 
 {% if mb_ui_v2 %}
-<script src="{% static 'js/media-uploader/uploader.js' %}?v=5" defer></script>
+<script src="{% static 'js/media-uploader/uploader.js' %}?v=6" defer></script>
 {% endif %}
-<script src="{% static 'admin/js/module_builder.js' %}?v=40" defer></script>
+<script src="{% static 'admin/js/module_builder.js' %}?v=41" defer></script>
 
 {% endblock %}
 

@@ -47,3 +47,21 @@ class MediaUploadServicioTests(SimpleTestCase):
             hecho.find("terminar(trabajo, 'upload:done'"),
         )
         self.assertIn("etapa: 'preparando'", hecho)
+
+    def test_imagen_no_entra_a_preparando_antes_de_saber_si_comprime(self):
+        js = Path('static/js/media-uploader/uploader.js').read_text(encoding='utf-8')
+        idx = js.find('xhr.onload = function ()')
+        self.assertGreater(idx, 0)
+        bloque = js[idx : idx + 1400]
+        self.assertNotIn("etapa: 'preparando'", bloque.split('var despues')[0])
+        self.assertIn('despues(trabajo, xhr)', bloque)
+
+    def test_chip_mixto_no_se_parte_y_la_carga_no_queda_pegada(self):
+        css_v2 = Path('static/admin/css/module_builder_v2.css').read_text(encoding='utf-8')
+        mixto = css_v2.split('.eki-mb-shell--v2 .eki-mb-mixto {', 1)[1].split('}', 1)[0]
+        self.assertIn('white-space: nowrap', mixto)
+        pantalla = css_v2.split('.eki-mb-shell--v2 .eki-mu__pantalla {', 1)[1].split('}', 1)[0]
+        self.assertNotIn('position: sticky', pantalla)
+        js = Path('static/admin/js/module_builder.js').read_text(encoding='utf-8')
+        self.assertIn("campos.ajax = '1'", js)
+        self.assertIn('async_encode', js)

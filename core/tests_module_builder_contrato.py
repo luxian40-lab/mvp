@@ -225,6 +225,25 @@ class ModuleBuilderContratoFase0Tests(TestCase):
         self.assertTrue((self.paso.media_url or '').strip())
         self.assertEqual(self.paso.contenido, 'texto uno')
 
+    @override_settings(STORAGES=STORAGE_LOCAL)
+    def test_replace_media_ajax_devuelve_json_sin_redirigir(self):
+        pdf = SimpleUploadedFile('nota.pdf', b'%PDF-1.4', content_type='application/pdf')
+        r = self._post({
+            'action': 'replace_media',
+            'ajax': '1',
+            'paso_id': str(self.paso.id),
+            'media_file': pdf,
+        })
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertTrue(data['ok'])
+        self.assertEqual(data['paso_id'], self.paso.id)
+        self.assertTrue((data.get('media_url') or '').strip())
+        self.assertFalse(data.get('async_encode'))
+        self.paso.refresh_from_db()
+        self.assertEqual(self.paso.media_url, data['media_url'])
+        self.assertEqual(self.paso.contenido, 'texto uno')
+
     def test_delete_media_conserva_el_texto(self):
         self.paso.media_url = 'https://ejemplo.test/a.pdf'
         self.paso.media_wa_apto = True

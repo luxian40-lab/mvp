@@ -990,8 +990,30 @@
         }
         return '';
       },
-      campos: function (trabajo) { return trabajo.campos || {}; },
-      despues: function (trabajo) {
+      campos: function (trabajo) {
+        var campos = Object.assign({}, trabajo.campos || {});
+        campos.ajax = '1';
+        return campos;
+      },
+      despues: function (trabajo, xhr) {
+        var data = null;
+        try {
+          data = JSON.parse((xhr && xhr.responseText) || '');
+        } catch (err) {
+          data = null;
+        }
+        if (data && data.ok === false) {
+          return { apto: false, motivo: data.error || 'No se pudo subir.' };
+        }
+        if (data && data.ok && !data.async_encode) {
+          if (data.media_wa_apto === false) {
+            return { apto: false, motivo: 'No es apto para WhatsApp.' };
+          }
+          if (data.media_wa_apto === true) {
+            return { apto: true, motivo: 'Apto para WhatsApp.' };
+          }
+          return { apto: null, motivo: 'El archivo está listo.' };
+        }
         var pasoId = trabajo.campos && trabajo.campos.paso_id;
         var intentos = 0;
         var maxIntentos = 24;
