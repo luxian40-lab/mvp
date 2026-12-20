@@ -26,7 +26,7 @@ class MediaUploadServicioTests(SimpleTestCase):
 
     def test_el_javascript_no_importa_el_builder(self):
         js = Path('static/js/media-uploader/uploader.js').read_text(encoding='utf-8')
-        py = Path('core/media_upload_servicio.py').read_text(encoding='utf-8')
+        py = Path('core/curso/media_upload_servicio.py').read_text(encoding='utf-8')
         self.assertNotIn('module_builder', js)
         self.assertNotIn('unfold', js.lower())
         self.assertNotIn('module_builder', py)
