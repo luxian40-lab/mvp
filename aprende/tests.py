@@ -842,8 +842,8 @@ class AprendeWebTests(TestCase):
 
 @override_settings(SECURE_SSL_REDIRECT=False)
 class AprendeProfesorAuthTests(TestCase):
-    """Portal B2B y aula docente comparten sesión; is_staff no debe bloquear.
-    Superuser sí se bloquea (no mezclar con admin).
+    """Portal B2B y aula docente comparten sesión.
+    Staff y superuser no entran: esas cuentas son del admin.
     """
 
     def setUp(self):
@@ -858,8 +858,6 @@ class AprendeProfesorAuthTests(TestCase):
         )
         self.curso = Curso.objects.create(nombre='Curso Doc', cliente=self.cliente, activo=True)
         self.user_staff = User.objects.create_user('coord_admin', 'c@t.com', 'pass1234')
-        self.user_staff.is_staff = True
-        self.user_staff.save(update_fields=['is_staff'])
         PortalUsuario.objects.create(
             user=self.user_staff, organizacion=self.cliente, rol='admin',
         )
@@ -868,7 +866,7 @@ class AprendeProfesorAuthTests(TestCase):
             user=self.viewer, organizacion=self.cliente, rol='viewer',
         )
 
-    def test_staff_admin_entra_aprende_profesor(self):
+    def test_coordinador_entra_aprende_profesor(self):
         r = self.http.post('/aprende/profesor/login/', {
             'username': 'coord_admin',
             'password': 'pass1234',
@@ -898,6 +896,18 @@ class AprendeProfesorAuthTests(TestCase):
         self.assertContains(r, 'hero-docente.png')
         self.assertContains(r, 'eki-login-visual__media--docente')
 
+    def test_staff_no_entra_profesor_login(self):
+        staff = User.objects.create_user('staff_aula', 'sa@t.com', 'pass1234')
+        staff.is_staff = True
+        staff.save(update_fields=['is_staff'])
+        PortalUsuario.objects.create(user=staff, organizacion=self.cliente, rol='admin')
+        r = self.http.post('/aprende/profesor/login/', {
+            'username': 'staff_aula',
+            'password': 'pass1234',
+        })
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'admin.eki.technology')
+
     def test_superuser_no_entra_profesor_login(self):
         su = User.objects.create_superuser('su_luisa', 'su@t.com', 'pass1234')
         PortalUsuario.objects.create(user=su, organizacion=self.cliente, rol='admin')
@@ -906,7 +916,7 @@ class AprendeProfesorAuthTests(TestCase):
             'password': 'pass1234',
         })
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'superadmin')
+        self.assertContains(r, 'admin.eki.technology')
 
 
 @override_settings(

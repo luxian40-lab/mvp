@@ -603,11 +603,10 @@ def profesor_login(request):
                 f'Tu usuario tiene rol «{pu.get_rol_display()}». '
                 'Solo Administrador o Profesor pueden entrar al aula docente.'
             )
-        elif user.is_superuser:
-            error = (
-                'Esta cuenta es superadmin de eki. '
-                'Entrá en admin.eki.technology — no uses esa contraseña en Aprende.'
-            )
+        elif user.is_staff or user.is_superuser:
+            from core.acceso_cuentas import MENSAJE_CUENTA_ADMIN
+
+            error = MENSAJE_CUENTA_ADMIN
         else:
             from aprende.session_auth import limpiar_estudiante_al_entrar_docente
 

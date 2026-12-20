@@ -79,12 +79,10 @@ def portal_login(request):
         from .provision import destino_post_autenticacion
 
         pu = portal_usuario_de_user(user) if user else None
-        if user and user.is_superuser:
-            # Nunca degradar ni mezclar: superadmin solo en admin.*
-            error = (
-                'Esta cuenta es superadmin de eki. '
-                'Entrá en admin.eki.technology — no uses esa contraseña en el portal.'
-            )
+        from core.acceso_cuentas import MENSAJE_CUENTA_ADMIN, es_cuenta_admin
+
+        if user and es_cuenta_admin(user):
+            error = MENSAJE_CUENTA_ADMIN
         elif puede_acceder_portal(pu):
             iniciar_sesion_portal(request, pu)
             if pu.debe_cambiar_credenciales:

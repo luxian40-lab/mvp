@@ -36,6 +36,12 @@ class SuscripcionMiddleware:
                 ).get(pk=portal_usuario_id, user__is_active=True)
             except PortalUsuario.DoesNotExist:
                 request.session.pop(PORTAL_SESSION_KEY, None)
+            else:
+                from core.acceso_cuentas import es_cuenta_admin
+
+                if request.portal_usuario and es_cuenta_admin(request.portal_usuario.user):
+                    request.session.pop(PORTAL_SESSION_KEY, None)
+                    request.portal_usuario = None
 
         path = request.path
         if path.startswith('/portal/') and not any(path.startswith(p) for p in _PATHS_SIN_SESION):
