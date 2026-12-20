@@ -85,7 +85,7 @@ def autenticar_cuenta_aula(
         return None, 'Esta cuenta no tiene acceso al aula. Regístrate en Studio.'
     if not cuenta.activo:
         return None, 'Cuenta desactivada. Contacta a soporte.'
-    from core.acceso_cuentas import MENSAJE_CUENTA_ADMIN, es_cuenta_admin
+    from core.cuentas.acceso import MENSAJE_CUENTA_ADMIN, es_cuenta_admin
 
     if es_cuenta_admin(user):
         return None, MENSAJE_CUENTA_ADMIN
@@ -139,7 +139,7 @@ def cuenta_desde_request(request) -> CuentaAula | None:
     ).first()
     if cuenta is None:
         return None
-    from core.acceso_cuentas import es_cuenta_admin
+    from core.cuentas.acceso import es_cuenta_admin
 
     if es_cuenta_admin(cuenta.user):
         return None

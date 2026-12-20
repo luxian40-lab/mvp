@@ -604,7 +604,7 @@ def profesor_login(request):
                 'Solo Administrador o Profesor pueden entrar al aula docente.'
             )
         elif user.is_staff or user.is_superuser:
-            from core.acceso_cuentas import MENSAJE_CUENTA_ADMIN
+            from core.cuentas.acceso import MENSAJE_CUENTA_ADMIN
 
             error = MENSAJE_CUENTA_ADMIN
         else:

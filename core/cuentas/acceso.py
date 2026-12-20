@@ -23,12 +23,13 @@ def es_cuenta_admin(user) -> bool:
 def cuenta_de_la_app(user) -> bool:
     if not user or not getattr(user, 'pk', None):
         return False
-    from portal.models import PortalUsuario
-    from studio.models import CuentaAula
+    from django.apps import apps
 
-    if PortalUsuario.objects.filter(user_id=user.pk).exists():
+    portal_usuario = apps.get_model('portal', 'PortalUsuario')
+    cuenta_aula = apps.get_model('studio', 'CuentaAula')
+    if portal_usuario.objects.filter(user_id=user.pk).exists():
         return True
-    return CuentaAula.objects.filter(user_id=user.pk).exists()
+    return cuenta_aula.objects.filter(user_id=user.pk).exists()
 
 
 def cerrar_admin_a_cuentas_de_app() -> None:

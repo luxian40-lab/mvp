@@ -37,7 +37,7 @@ class SuscripcionMiddleware:
             except PortalUsuario.DoesNotExist:
                 request.session.pop(PORTAL_SESSION_KEY, None)
             else:
-                from core.acceso_cuentas import es_cuenta_admin
+                from core.cuentas.acceso import es_cuenta_admin
 
                 if request.portal_usuario and es_cuenta_admin(request.portal_usuario.user):
                     request.session.pop(PORTAL_SESSION_KEY, None)

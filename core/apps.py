@@ -32,5 +32,5 @@ class CoreConfig(AppConfig):
 
         import core.avisos.admin  # noqa: F401
 
-        from core.acceso_cuentas import cerrar_admin_a_cuentas_de_app
+        from core.cuentas.acceso import cerrar_admin_a_cuentas_de_app
         cerrar_admin_a_cuentas_de_app()
