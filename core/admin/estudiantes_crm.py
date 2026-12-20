@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from datetime import timedelta
+
+logger = logging.getLogger(__name__)
 
 from django.db.models import (
     BooleanField,
@@ -637,5 +640,5 @@ def datos_crm(modeladmin, request, cl):
     try:
         cache.set(clave, payload, CACHE_SEGUNDOS)
     except Exception:
-        pass
+        logger.exception('crm_cache_guardar')
     return payload
