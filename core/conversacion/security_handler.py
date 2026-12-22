@@ -351,7 +351,7 @@ def verificar_terminos(estudiante, mensaje_texto):
 
                 aplicar_ubicacion_dane(estudiante, municipio=municipio, save=False)
             except Exception:
-                pass
+                logger.exception('security_ubicacion_dane')
             estudiante.save()
             
             logger.info(f"✅ Onboarding completado: {nombre} de {municipio} - {tipo_doc}: {cedula}")
