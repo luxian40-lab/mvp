@@ -117,6 +117,7 @@ def estado_una_linea(phone_id: str, nombre: str) -> dict:
     try:
         hit = cache.get(key)
     except Exception:
+        logger.exception('inicio_linea_cache_lectura')
         hit = None
     if isinstance(hit, dict) and hit.get('id') == phone_id:
         return hit

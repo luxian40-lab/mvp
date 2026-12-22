@@ -74,3 +74,27 @@ class InicioCacheLecturaNoSeCaeTests(SimpleTestCase):
             any('inicio_cache_lectura' in linea for linea in logs.output)
         )
 
+
+class InicioLineaCacheLecturaNoSeCaeTests(SimpleTestCase):
+    def test_si_el_cache_de_linea_no_lee_pide_el_dato(self):
+        dato = {'estado': 'Conectada', 'numero': '***', 'calidad': 'Alta'}
+        with patch(
+            'core.admin.home_data.cache.get',
+            side_effect=RuntimeError('cache'),
+        ):
+            with patch('core.admin.home_data.cache.set'):
+                with patch(
+                    'core.admin.home_data._graph_linea',
+                    return_value=dict(dato),
+                ):
+                    with self.assertLogs(
+                        'core.admin.home_data',
+                        level='ERROR',
+                    ) as logs:
+                        salida = estado_una_linea('123', 'L1')
+        self.assertEqual(salida['estado'], 'Conectada')
+        self.assertEqual(salida['id'], '123')
+        self.assertTrue(
+            any('inicio_linea_cache_lectura' in linea for linea in logs.output)
+        )
+
