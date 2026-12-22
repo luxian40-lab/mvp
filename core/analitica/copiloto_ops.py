@@ -217,7 +217,7 @@ def snapshot_ops(*, horas: int = 24) -> dict[str, Any]:
             actualizado_en__gte=desde,
         ).count()
     except Exception:
-        pass
+        logger.exception('copiloto_media_fallida')
 
     videos_no_aptos = 0
     try:
@@ -225,7 +225,7 @@ def snapshot_ops(*, horas: int = 24) -> dict[str, Any]:
 
         videos_no_aptos = PasoModulo.objects.filter(media_wa_apto=False, activo=True).count()
     except Exception:
-        pass
+        logger.exception('copiloto_videos_no_aptos')
 
     infra = []
     try:
