@@ -31,7 +31,7 @@ def manejar(contexto: Contexto) -> Respuesta | None:
 
             enviar_respuesta_turno(msg_from, respuesta, agente='menu_ayuda')
         except Exception:
-            pass
+            logger.exception('menu_ayuda_envio')
         return CORTAR
     
     # Detectar "corregir datos" / "me equivoqué" -> iniciar autocorreccion guiada
