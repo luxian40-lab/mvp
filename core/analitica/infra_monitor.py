@@ -729,7 +729,7 @@ def maybe_notify_infra_act(snapshot: dict[str, Any]) -> dict[str, Any]:
         try:
             cache.set(NOTIFY_COOLDOWN_KEY, now, NOTIFY_COOLDOWN_SECONDS)
         except Exception:
-            pass
+            logger.exception('infra_monitor_aviso_cooldown')
         result = {'sent': True, 'skipped': False, 'reason': 'transition_to_act'}
     except Exception as exc:
         result = {'sent': False, 'skipped': True, 'reason': str(exc)[:120]}
