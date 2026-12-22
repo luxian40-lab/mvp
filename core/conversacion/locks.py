@@ -54,7 +54,7 @@ def contar_entrega(canal: str, external_id: str) -> int:
         try:
             cliente.close()
         except Exception:
-            pass
+            logger.exception('entrega_redis_cerrar')
 
 
 def borrar_entrega(canal: str, external_id: str) -> None:
@@ -74,7 +74,7 @@ def borrar_entrega(canal: str, external_id: str) -> None:
             try:
                 cliente.close()
             except Exception:
-                pass
+                logger.exception('borrar_entrega_redis_cerrar')
     except Exception:
         logger.exception(
             'webhook_entrega_no_borrada canal=%s external_id=%s',
@@ -128,4 +128,4 @@ def telefono_lock(
         try:
             cliente.close()
         except Exception:
-            pass
+            logger.exception('telefono_lock_redis_cerrar')
