@@ -56,6 +56,7 @@ def home_para(user, *, force: bool = False) -> dict:
         try:
             hit = cache.get(key)
         except Exception:
+            logger.exception('inicio_cache_lectura')
             hit = None
         if isinstance(hit, dict):
             return hit
