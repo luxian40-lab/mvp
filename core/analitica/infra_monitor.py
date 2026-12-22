@@ -1009,7 +1009,7 @@ def header_health_strip(*, force: bool = False) -> list[dict[str, Any]]:
             if cached:
                 return cached
         except Exception:
-            pass
+            logger.exception('infra_monitor_header_lectura')
 
     # La barra va en cada listado. No dispara el snapshot completo (colas y playbooks).
     redis_ok = bool(_redis_status().get('ok'))
@@ -1056,5 +1056,5 @@ def header_health_strip(*, force: bool = False) -> list[dict[str, Any]]:
     try:
         cache.set(HEADER_HEALTH_CACHE_KEY, chips, HEADER_HEALTH_CACHE_SECONDS)
     except Exception:
-        pass
+        logger.exception('infra_monitor_header_cache')
     return chips
