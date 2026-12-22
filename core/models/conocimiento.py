@@ -7,6 +7,9 @@ from django.db import models
 import os
 from core.models.clientes import Cliente
 from core.models.cursos import Curso
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class DocumentoRAG(models.Model):
@@ -167,7 +170,7 @@ class DocumentoRAG(models.Model):
                 try:
                     os.unlink(ruta_temp)
                 except Exception:
-                    pass
+                    logger.exception('conocimiento_temp_borrar')
 
     def _descargar_temp(self):
         """Descarga archivo desde storage (S3) a /tmp para procesamiento."""
@@ -311,7 +314,7 @@ class DocumentoRAGComercial(models.Model):
                 if hasattr(self.archivo, 'path') and os.path.exists(self.archivo.path):
                     ruta = self.archivo.path
             except Exception:
-                pass
+                logger.exception('conocimiento_archivo_path')
             if not ruta:
                 ruta_temp = self._descargar_temp()
                 ruta = ruta_temp
@@ -378,7 +381,7 @@ class DocumentoRAGComercial(models.Model):
                 try:
                     os.unlink(ruta_temp)
                 except Exception:
-                    pass
+                    logger.exception('conocimiento_comercial_temp_borrar')
 
     def _descargar_temp(self):
         """Descarga archivo desde storage a un temporal local para indexación."""
