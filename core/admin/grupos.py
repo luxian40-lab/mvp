@@ -3,6 +3,10 @@ from django import forms
 from core.admin._common import *  # noqa: F401,F403
 from core.admin.estudiantes import EnvioProgramadoForm
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 # Opciones de cohorte y cultivo. El valor guardado sigue siendo el emoji.
 EMOJI_GRUPO = (
     ('👥', '👥 Personas'),
@@ -554,7 +558,7 @@ class ArchivoModuloAdmin(admin.ModelAdmin):
             for a in avisos:
                 self.message_user(request, f'⚠️ 3G: {a}', level='warning')
         except Exception:
-            pass
+            logger.exception('grupo_aviso_3g')
 
     @admin.action(description='📤 Enviar video por WhatsApp')
     def enviar_video_whatsapp_action(self, request, queryset):
