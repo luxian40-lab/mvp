@@ -179,7 +179,7 @@ def manejar_onboarding_natural(estudiante: Estudiante, mensaje: str) -> tuple:
                     save=False,
                 )
             except Exception:
-                pass
+                logger.exception('onboarding_audio_ubicacion')
             estudiante.estado_onboarding = 'esperando_ubicacion_detalle'
             estudiante.save()
             return (False, "¿Puedes darme un detalle adicional de tu ubicación? (vereda, barrio, etc.)")
