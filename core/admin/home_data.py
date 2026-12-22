@@ -126,7 +126,7 @@ def estado_una_linea(phone_id: str, nombre: str) -> dict:
         try:
             cache.set(key, base, META_LINEA_TTL_FALLO)
         except Exception:
-            pass
+            logger.exception('inicio_linea_cache_fallo')
         return base
     dato['id'] = phone_id
     dato['nombre'] = nombre or 'Línea'

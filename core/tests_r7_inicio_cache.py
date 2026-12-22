@@ -1,0 +1,29 @@
+"""Si el caché de fallo de la línea del inicio no guarda, el inicio sigue."""
+from unittest.mock import patch
+
+from django.test import SimpleTestCase
+
+from core.admin.home_data import estado_una_linea
+
+
+class InicioLineaCacheFalloNoSeCaeTests(SimpleTestCase):
+    def test_si_no_guarda_el_fallo_el_inicio_sigue(self):
+        with patch('core.admin.home_data.cache.get', return_value=None):
+            with patch(
+                'core.admin.home_data.cache.set',
+                side_effect=RuntimeError('cache'),
+            ):
+                with patch(
+                    'core.admin.home_data._graph_linea',
+                    side_effect=RuntimeError('graph'),
+                ):
+                    with self.assertLogs(
+                        'core.admin.home_data',
+                        level='ERROR',
+                    ) as logs:
+                        dato = estado_una_linea('123', 'L1')
+        self.assertEqual(dato['estado'], 'Sin dato')
+        self.assertEqual(dato['id'], '123')
+        self.assertTrue(
+            any('inicio_linea_cache_fallo' in linea for linea in logs.output)
+        )
