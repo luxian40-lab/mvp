@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import FileResponse, Http404, JsonResponse
@@ -12,6 +13,8 @@ from core.models import Cliente, Curso
 
 from core.puentes import resumen_cobertura_geografica
 from core.puentes import ruta_geojson_municipios
+
+logger = logging.getLogger(__name__)
 
 COBERTURA_GLOBAL_CACHE_KEY = 'eki_cobertura_global_v2'
 COBERTURA_GLOBAL_CACHE_SECONDS = 45
@@ -28,7 +31,7 @@ def get_cobertura_global(*, force: bool = False) -> dict:
             if cached:
                 return cached
         except Exception:
-            pass
+            logger.exception('cobertura_cache_lectura')
 
     data = resumen_cobertura_geografica(
         None, None, include_por_curso=False, include_puntos=False
