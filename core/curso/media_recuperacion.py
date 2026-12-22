@@ -1,8 +1,11 @@
 """Recuperación de media de curso: reenvío cuando el video/adjunto no llegó."""
 from __future__ import annotations
 
+import logging
 import re
 import unicodedata
+
+logger = logging.getLogger(__name__)
 
 _KEYWORDS = frozenset({
     'reenvia video',
@@ -87,7 +90,7 @@ def intentar_reenvio_media_curso(estudiante, mensaje: str) -> str | None:
             from core.curso.media_entrega import marcar_paquete_recuperado_por_telefono
             marcar_paquete_recuperado_por_telefono(estudiante.telefono or '')
         except Exception:
-            pass
+            logger.exception('media_recuperacion_marcar')
         return out
     if agri_duda:
         from core.lineas.agricapital_experiencia import texto_tip_media_agricapital
