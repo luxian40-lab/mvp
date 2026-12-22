@@ -19,7 +19,7 @@ def manejar(contexto: Contexto) -> Respuesta:
     try:
         _prog = estudiante.progresos.order_by('-fecha_inicio').first()
     except Exception:
-        pass
+        logger.exception('intent_ia_progreso')
     intent = detectar_intent_con_evento(
         msg_body,
         estudiante=estudiante,
