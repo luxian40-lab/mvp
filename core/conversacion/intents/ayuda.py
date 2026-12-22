@@ -1,4 +1,7 @@
 """Intent `ayuda` de get_response_for_intent. Movido tal cual (fase G7)."""
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def responder(intent, nombre_usuario, kwargs):
@@ -41,7 +44,7 @@ Escribe *"menú"* para volver al inicio."""
                 est.contexto_temporal = ctx
                 est.save()
         except Exception:
-            pass
+            logger.exception('intent_ayuda_contexto')
     
     return """☕ AYUDA - CURSOS DE CAFÉ eki
 
