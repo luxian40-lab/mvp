@@ -1,6 +1,7 @@
 """Ops Fase C: snapshot municipio×ventana×conteo + transiciones de alerta (interno eki)."""
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from typing import Any
 
@@ -9,6 +10,8 @@ from django.db.models import Avg, Count
 from django.utils import timezone
 
 from core.models import AlertaTerritorial, SenalTerritorial
+
+logger = logging.getLogger(__name__)
 
 # Runbook interno — no publica a cliente ni WA.
 RUNBOOK_PASOS: list[dict[str, str]] = [
@@ -102,7 +105,7 @@ def etiqueta_territory_id(territory_id: str) -> str:
                 dep = partes[1].title() if len(partes) > 1 else ''
                 return f'{mun} ({dep})' if dep else mun
     except Exception:
-        pass
+        logger.exception('alerta_territorio_nombre')
     return tid
 
 
