@@ -6,12 +6,15 @@ Si el sobre no trae marca de tiempo, edad_seg queda null (sigue reportando LLEN)
 from __future__ import annotations
 
 import json
+import logging
 import time
 from datetime import datetime
 from typing import Any
 
 from django.conf import settings
 from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 COLAS_W2 = ('conversacion', 'masivo', 'media_encode')
 
@@ -130,7 +133,7 @@ def snapshot_colas_w2(*, cliente=None) -> dict[str, Any]:
             try:
                 r.close()
             except Exception:
-                pass
+                logger.exception('colas_w2_cerrar')
 
     edades = [
         int(v['edad_seg'])
