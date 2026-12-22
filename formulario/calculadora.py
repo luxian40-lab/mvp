@@ -5,9 +5,12 @@ Factores alineados con metodología simplificada acordada (GWP N₂O=273, red Co
 """
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from django.db import transaction
+
+logger = logging.getLogger(__name__)
 
 # Conversión N₂O-N → CO₂e
 GWP_N2O = 273.0
@@ -57,7 +60,7 @@ def factores_para_cliente_id(cliente_id) -> dict[str, float]:
                     except (TypeError, ValueError):
                         continue
     except Exception:
-        pass
+        logger.exception('gei_factores_cliente')
     return merged
 
 
