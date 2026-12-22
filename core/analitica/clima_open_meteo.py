@@ -351,7 +351,7 @@ def obtener_bloque_clima_para_nat(
                 ctx_agro.metadata = meta
                 ctx_agro.save(update_fields=['metadata', 'updated_at'])
             except Exception:
-                pass
+                logger.exception('clima_metadata_guardar')
         return (
             'CLIMA: el productor pregunta por condiciones climáticas pero '
             'aún no hay ubicación clara en BD.\n'
