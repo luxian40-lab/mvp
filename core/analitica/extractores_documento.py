@@ -101,7 +101,7 @@ def _extraer_pypdf2(ruta: str) -> str:
             try:
                 reader.decrypt('')
             except Exception:
-                pass
+                logger.exception('pdf_decrypt_vacio')
         return '\n'.join((p.extract_text() or '') for p in reader.pages)
     except Exception as exc:
         logger.debug('[Extract] PyPDF2 falló %s: %s', ruta, exc)
@@ -163,7 +163,7 @@ def diagnostico_pdf(ruta: str) -> dict:
         with fitz.open(ruta) as doc:
             info['paginas'] = doc.page_count
     except Exception:
-        pass
+        logger.exception('pdf_paginas')
     texto, metodo = extraer_texto_pdf(ruta)
     info['metodo'] = metodo
     info['chars'] = len(texto)
