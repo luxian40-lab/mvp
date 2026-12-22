@@ -147,7 +147,7 @@ def otorgar_badge_por_curso_completado(sender, instance, **kwargs):
                     _avisar_insignia_linea(instance.estudiante, badge_curso)
                 logger.info(f"🏆 {instance.estudiante.nombre} obtuvo badge: {badge_curso.nombre}")
         except Exception:
-            pass
+            logger.exception('signal_badge_curso')
         
         # Badge por cantidad de cursos completados
         cursos_completados = ProgresoEstudiante.objects.filter(
