@@ -180,7 +180,7 @@ def descargar_certificado_view(request, codigo_verificacion):
                         filename=f'certificado_{codigo_verificacion}.pdf',
                     )
             except Exception:
-                pass
+                logger.exception('certificado_pdf_local')
             pdf_url = obtener_url_pdf_certificado(certificado)
             if pdf_url:
                 return redirect(pdf_url)
@@ -196,7 +196,7 @@ def descargar_certificado_view(request, codigo_verificacion):
                         filename=f'certificado_{codigo_verificacion}.png',
                     )
             except Exception:
-                pass
+                logger.exception('certificado_png_local')
             img_url = obtener_url_certificado_twilio(certificado)
             if img_url:
                 return redirect(img_url)
