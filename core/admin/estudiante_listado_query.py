@@ -1,4 +1,6 @@
 """Búsqueda y queryset del listado de estudiantes (extracto R6, solo movimiento)."""
+import logging
+
 from core.admin._common import *  # noqa: F401,F403
 from core.admin.estudiantes_crm import (
     anotar_progresos_lista,
@@ -10,6 +12,8 @@ from core.admin.estudiantes_crm import (
 )
 from django.db.models import Prefetch, Q
 from core.admin.estudiantes_form_plan import etiquetas_plan_pagina
+
+logger = logging.getLogger(__name__)
 
 
 class EstudianteListadoQueryMixin:
@@ -58,7 +62,7 @@ class EstudianteListadoQueryMixin:
             try:
                 cache.delete(clave_crm(request))
             except Exception:
-                pass
+                logger.exception('crm_cache_borrar')
             params = request.GET.copy()
             params.pop('crm_refresh', None)
             destino = request.path
