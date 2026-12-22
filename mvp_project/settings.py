@@ -1544,7 +1544,8 @@ try:
 
     iniciar_sentry()
 except Exception:
-    pass
+    import logging
+    logging.getLogger(__name__).exception('sentry_iniciar')
 # Publicar módulo: HEAD a URLs de media + exigir media_wa_apto en videos.
 PUBLICAR_MODULO_HEAD_QA = os.environ.get('PUBLICAR_MODULO_HEAD_QA', 'False') == 'True'
 PUBLICAR_MODULO_REQUIRE_MEDIA_QA = os.environ.get('PUBLICAR_MODULO_REQUIRE_MEDIA_QA', 'False') == 'True'
