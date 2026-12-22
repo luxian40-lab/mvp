@@ -1,9 +1,14 @@
 """Normaliza departamento/municipio y territory_id DIVIPOLA de estudiantes."""
 
+import logging
+
 from django.core.management.base import BaseCommand
 
 from core.models import Estudiante
 from core.puentes import resolver_ubicacion
+
+logger = logging.getLogger(__name__)
+
 
 
 class Command(BaseCommand):
@@ -88,7 +93,7 @@ class Command(BaseCommand):
 
                 cache.delete('eki_cobertura_global_v2')
             except Exception:
-                pass
+                logger.exception('cobertura_cache_borrar')
 
         modo = 'APLICADO' if apply else 'SIMULACIÓN'
         self.stdout.write(self.style.SUCCESS(f'\n[{modo}] Revisados: {total}'))
