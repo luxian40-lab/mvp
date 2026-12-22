@@ -11,6 +11,9 @@ import os
 from django.db import IntegrityError
 from core.models.clientes import Cliente
 from core.models.estudiantes import Estudiante
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 # 2. PLANTILLA
@@ -445,7 +448,7 @@ class WhatsappLog(models.Model):
                 if est:
                     self.estudiante = est
             except Exception:
-                pass
+                logger.exception('whatsapplog_asociar_estudiante')
         super().save(*args, **kwargs)
 
     class Meta:
