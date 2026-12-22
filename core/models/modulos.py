@@ -8,6 +8,9 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from core.models.estudiantes import Estudiante
 from core.models.cursos import Curso
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class Modulo(models.Model):
@@ -112,7 +115,7 @@ class Modulo(models.Model):
                         ExpiresIn=3600
                     )
                 except Exception:
-                    pass
+                    logger.exception('modulo_s3_url_archivo')
             return self.video_url
         if self.video_archivo:
             try:
@@ -126,7 +129,7 @@ class Modulo(models.Model):
                     ExpiresIn=3600
                 )
             except Exception:
-                pass
+                logger.exception('modulo_s3_url')
         return None
 
     archivo_pdf_url = models.URLField(
