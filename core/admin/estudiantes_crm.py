@@ -633,6 +633,7 @@ def datos_crm(modeladmin, request, cl):
     try:
         guardado = cache.get(clave)
     except Exception:
+        logger.exception('crm_cache_lectura')
         guardado = None
     if guardado is not None:
         return guardado
