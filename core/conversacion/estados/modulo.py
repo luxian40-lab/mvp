@@ -391,7 +391,7 @@ def _preparar_avance_modulo(texto_respuesta, progreso, modulo_actual, estudiante
             origen='pregunta_modulo',
         )
     except Exception:
-        pass
+        logger.exception('pregunta_modulo_telemetria')
 
     drip_bloqueado = False
     _blk_pub_v = mensaje_bloqueo_sin_siguiente_publicado(
