@@ -10,6 +10,9 @@ from django.dispatch import receiver
 from django.utils import timezone
 from datetime import timedelta
 from core.models import Estudiante, Curso
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class PerfilGamificacion(models.Model):
@@ -235,7 +238,7 @@ class PerfilGamificacion(models.Model):
                     badge=badge
                 )
         except Exception:
-            pass
+            logger.exception('badge_curso_otorgar')
     
     def _otorgar_badge_racha(self, dias):
         """Otorga el badge RACHA configurado en admin para ese número de días."""
@@ -251,7 +254,7 @@ class PerfilGamificacion(models.Model):
                         self.badges_racha_nuevos = []
                     self.badges_racha_nuevos.append(badge)
         except Exception:
-            pass
+            logger.exception('badge_racha_otorgar')
     
     def porcentaje_nivel(self):
         """Retorna el porcentaje de progreso en el nivel actual"""
