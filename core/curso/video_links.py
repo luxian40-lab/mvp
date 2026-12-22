@@ -119,7 +119,7 @@ def identificar_video(modulo, url: str) -> tuple[str, str, str, str]:
                 try:
                     candidatos.append((arch.get_url_para_envio() or '').strip())
                 except Exception:
-                    pass
+                    logger.exception('video_url_envio')
                 if any(c and c.split('?', 1)[0] == base for c in candidatos):
                     video_id = f'archivo:{arch.pk}'
                     break
