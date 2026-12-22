@@ -71,7 +71,7 @@ def manejar(contexto: Contexto) -> Respuesta:
                         fail_silently=True
                     )
                 except Exception:
-                    pass
+                    logger.exception('no_registrado_correo')
                 
                 texto_respuesta = (
                     "✅ *¡Perfecto!*\n\n"
