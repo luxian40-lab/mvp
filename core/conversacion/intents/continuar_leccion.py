@@ -784,7 +784,7 @@ def _cerrar_modulo_listo(usa_pasos, _n_pasos, progreso, modulo_actual, ModuloCom
             origen='continuar_leccion',
         )
     except Exception:
-        pass
+        logger.exception('continuar_leccion_telemetria')
 
     _blk_pub = mensaje_bloqueo_sin_siguiente_publicado(
         estudiante, progreso, modulo_actual
@@ -1109,7 +1109,7 @@ def _preparar_progresos(kwargs, _turno_estudiante, estudiante_id, _retener_turno
         )
         marcar_recordatorio_respondido(estudiante)
     except Exception:
-        pass
+        logger.exception('continuar_leccion_recordatorio')
 
     mensaje_original = kwargs.get('mensaje_original', '').lower()
 
