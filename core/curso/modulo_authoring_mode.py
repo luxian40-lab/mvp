@@ -1,6 +1,10 @@
 """Modo de authoring al crear/editar módulo: clase rápida (A) vs Builder (B)."""
 from __future__ import annotations
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 MODO_CLASE = 'clase'
 MODO_BUILDER = 'builder'
 MODOS = (MODO_CLASE, MODO_BUILDER)
@@ -29,7 +33,7 @@ def set_modulo_modo(request, modulo_id, modo: str) -> str:
     try:
         request.session.modified = True
     except Exception:
-        pass
+        logger.exception('authoring_session_modified')
     return modo_n
 
 
