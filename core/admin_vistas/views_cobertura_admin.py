@@ -40,7 +40,7 @@ def get_cobertura_global(*, force: bool = False) -> dict:
     try:
         cache.set(COBERTURA_GLOBAL_CACHE_KEY, data, COBERTURA_GLOBAL_CACHE_SECONDS)
     except Exception:
-        pass
+        logger.exception('cobertura_cache_guardar')
     return data
 
 
