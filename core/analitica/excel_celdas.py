@@ -1,8 +1,11 @@
 """Celdas Excel → texto sin perder dígitos de teléfono/documento."""
 from __future__ import annotations
 
+import logging
 import re
 from decimal import Decimal, InvalidOperation
+
+logger = logging.getLogger(__name__)
 
 
 def celda_excel_a_texto(val) -> str:
@@ -32,7 +35,7 @@ def celda_excel_a_texto(val) -> str:
             if val == val.to_integral_value():
                 return str(int(val))
         except Exception:
-            pass
+            logger.exception('excel_decimal_celda')
         return format(val, 'f').rstrip('0').rstrip('.')
 
     s = str(val).strip()
