@@ -48,6 +48,7 @@ def bloque_conocimiento(agente: str, cliente_id=None) -> str:
     try:
         guardado = cache.get(key)
     except Exception:
+        logger.exception('conocimiento_cache_lectura')
         guardado = None
     if guardado is not None:
         return guardado
