@@ -127,3 +127,43 @@ class InfraHeaderCacheNoSeCaeTests(SimpleTestCase):
         self.assertTrue(
             any('infra_monitor_header_lectura' in linea for linea in logs.output)
         )
+
+    def test_si_no_guarda_el_strip_el_header_sigue(self):
+        probes = {
+            '_redis_status': {'ok': True},
+            '_db_status': {'ok': True},
+            '_s3_status': {'ok': True},
+            '_celery_workers_ok': {'ok': True, 'mode': 'ok'},
+            '_whatsapp_configured': {'ok': True, 'hint': 'ok'},
+        }
+        with patch.object(infra_monitor.cache, 'get', return_value=None):
+            with patch.object(
+                infra_monitor.cache, 'set', side_effect=RuntimeError('cache'),
+            ):
+                with patch.object(
+                    infra_monitor, '_redis_status', return_value=probes['_redis_status'],
+                ):
+                    with patch.object(
+                        infra_monitor, '_db_status', return_value=probes['_db_status'],
+                    ):
+                        with patch.object(
+                            infra_monitor, '_s3_status', return_value=probes['_s3_status'],
+                        ):
+                            with patch.object(
+                                infra_monitor,
+                                '_celery_workers_ok',
+                                return_value=probes['_celery_workers_ok'],
+                            ):
+                                with patch.object(
+                                    infra_monitor,
+                                    '_whatsapp_configured',
+                                    return_value=probes['_whatsapp_configured'],
+                                ):
+                                    with self.assertLogs(
+                                        infra_monitor.__name__, level='ERROR',
+                                    ) as logs:
+                                        chips = infra_monitor.header_health_strip()
+        self.assertEqual(len(chips), 5)
+        self.assertTrue(
+            any('infra_monitor_header_cache' in linea for linea in logs.output)
+        )
