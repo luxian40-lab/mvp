@@ -327,7 +327,7 @@ def validar_respuesta(estudiante, respuesta_letra):
             },
         )
     except Exception:
-        pass
+        logger.exception('mini_examen_telemetria')
     
     # REFRESCAR perfil después del signal (que ya otorgó +10 pts)
     perfil.refresh_from_db()
