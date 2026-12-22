@@ -211,7 +211,7 @@ def otorgar_puntos_primer_curso(estudiante):
             )
             resultado['badge_obtenido'] = badge_primer_curso.nombre
     except Exception:
-        pass
+        logger.exception('badge_primer_curso')
     
     return resultado
 
@@ -257,7 +257,7 @@ def otorgar_puntos_curso_completado(estudiante, curso, promedio_final=None):
                 )
                 resultado['badge_obtenido'] = badge_curso.nombre
         except Exception:
-            pass
+            logger.exception('badge_curso_completar')
         
         resultado['promedio'] = promedio_final
         resultado['excelencia'] = promedio_final >= 90 if promedio_final else False
@@ -407,7 +407,7 @@ def verificar_y_otorgar_badges_automaticos(estudiante):
                 if created:
                     badges_otorgados.append(badge_nivel)
         except Exception:
-            pass
+            logger.exception('badge_nivel')
         
         # Badge por racha
         if perfil.racha_dias_actual >= 30:
@@ -424,7 +424,7 @@ def verificar_y_otorgar_badges_automaticos(estudiante):
                     if created:
                         badges_otorgados.append(badge_racha)
             except Exception:
-                pass
+                logger.exception('badge_racha_dias')
         elif perfil.racha_dias_actual >= 7:
             try:
                 badge_racha = Badge.objects.filter(
@@ -439,7 +439,7 @@ def verificar_y_otorgar_badges_automaticos(estudiante):
                     if created:
                         badges_otorgados.append(badge_racha)
             except Exception:
-                pass
+                logger.exception('badge_racha_dias')
         
         return badges_otorgados
         
