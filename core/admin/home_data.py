@@ -133,7 +133,7 @@ def estado_una_linea(phone_id: str, nombre: str) -> dict:
     try:
         cache.set(key, dato, META_LINEA_TTL)
     except Exception:
-        pass
+        logger.exception('inicio_linea_cache_guardar')
     return dato
 
 

@@ -27,3 +27,25 @@ class InicioLineaCacheFalloNoSeCaeTests(SimpleTestCase):
         self.assertTrue(
             any('inicio_linea_cache_fallo' in linea for linea in logs.output)
         )
+
+    def test_si_no_guarda_el_dato_el_inicio_sigue(self):
+        dato = {'estado': 'Conectada', 'numero': '***', 'calidad': 'Alta'}
+        with patch('core.admin.home_data.cache.get', return_value=None):
+            with patch(
+                'core.admin.home_data.cache.set',
+                side_effect=RuntimeError('cache'),
+            ):
+                with patch(
+                    'core.admin.home_data._graph_linea',
+                    return_value=dict(dato),
+                ):
+                    with self.assertLogs(
+                        'core.admin.home_data',
+                        level='ERROR',
+                    ) as logs:
+                        salida = estado_una_linea('123', 'L1')
+        self.assertEqual(salida['estado'], 'Conectada')
+        self.assertEqual(salida['id'], '123')
+        self.assertTrue(
+            any('inicio_linea_cache_guardar' in linea for linea in logs.output)
+        )
