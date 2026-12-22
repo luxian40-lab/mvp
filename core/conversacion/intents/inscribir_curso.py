@@ -1,4 +1,7 @@
 """Intent `inscribir_curso` de get_response_for_intent. Movido tal cual (fase G7)."""
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def responder(intent, nombre_usuario, kwargs):
@@ -218,7 +221,7 @@ def _texto_gamificacion_inscripcion(estudiante):
         if estudiante and hasattr(estudiante, 'telefono'):
             cliente_obj = Cliente.objects.filter(estudiantes=estudiante).first()
     except Exception:
-        pass
+        logger.exception('inscribir_curso_cliente')
     usar_gamificacion = (cliente_obj.usar_gamificacion if cliente_obj else True) if cliente_obj else True
     if not usar_gamificacion:
         return ""
