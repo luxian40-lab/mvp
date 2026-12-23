@@ -226,6 +226,7 @@ class LegacyDashboardRedirectTests(TestCase):
         )
         self.assertEqual(uno.context['ops_glance']['kpis']['registrados'], 1)
         self.assertIn('Grupo Norte', uno.content.decode())
+        self.assertIn('onchange="this.form.submit()"', uno.content.decode())
 
         ajeno = self.client.get(
             reverse('dashboard_unificado')
@@ -317,5 +318,7 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode()
         self.assertIn('¿KPI filtrable y Excel para junta?', html)
+        self.assertIn('.filters-bar select[name="grupo"]', html)
+        self.assertIn('cargarMetricasEmpresa()', html)
         resp_home = self.client.get(reverse('dashboard_unificado'))
         self.assertEqual(resp_home.context['tab_actual'], 'portfolio')

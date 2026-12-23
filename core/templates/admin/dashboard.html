@@ -2214,6 +2214,21 @@ function iniciarAutoRefreshResumen() {
         });
     });
 
+    // Grupo, curso y municipio recargan igual que Organización.
+    document.querySelectorAll('.filters-bar select[name="grupo"], .filters-bar select[name="curso"], .filters-bar select[name="municipio"]').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+            if (!sel.form || sel.form.id === 'form-metricas-empresa') return;
+            sel.form.submit();
+        });
+    });
+
+    var filtroGrupoMetricas = document.getElementById('filtro_grupo');
+    if (filtroGrupoMetricas) {
+        filtroGrupoMetricas.addEventListener('change', function () {
+            if (typeof cargarMetricasEmpresa === 'function') cargarMetricasEmpresa();
+        });
+    }
+
     // Reportes B2B: ordenar tabla por estudiante (clic en cabecera o select).
     (function initB2BEstudiantesSort() {
         var table = document.getElementById('tabla-estudiantes-b2b');

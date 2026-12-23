@@ -35,7 +35,7 @@
     </div>
     <div>
       <label for="crm-grupo">Grupo</label>
-      <select id="crm-grupo" name="grupo" {% if not cliente_filtro %}disabled{% endif %}>
+      <select id="crm-grupo" name="grupo" {% if not cliente_filtro %}disabled{% endif %} onchange="this.form.submit()">
         {% if not cliente_filtro %}
         <option value="">Primero elige un cliente</option>
         {% else %}
@@ -257,5 +257,5 @@
   {% endif %}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="{% static 'admin/js/eki_crm_analitica.js' %}?v=20261217a"></script>
+<script src="{% static 'admin/js/eki_crm_analitica.js' %}?v=20261223a"></script>
 {% endblock %}
