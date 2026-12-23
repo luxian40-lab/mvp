@@ -349,13 +349,16 @@ def ejecutar_llm_turno_whatsapp_async(
     body: str = '',
     derivado: bool = False,
     agente_secundario: str = '',
+    phone_id: str = '',
 ):
     """G4: completa el chat en cola llm y envía la respuesta por sandbox/Meta.
 
     Con post_asesor=True usa el mismo cierre/cupo/ficha que el camino sync.
+    phone_id: línea del turno que encoló. El worker no hereda el ContextVar.
     """
     from django.conf import settings
 
+    from core.canal.sandbox_canal import canal_sandbox_meta, salida_por_phone_id
     from core.conversacion.locks import telefono_lock
     from core.agentes.nati import normalizar_telefono_whatsapp
     from core.agentes.openai_compat import cliente_openai, completar_chat, contexto_uso_llm
@@ -385,26 +388,27 @@ def ejecutar_llm_turno_whatsapp_async(
                     texto = _respuesta_si_falla(agente or 'coach', body)
                 else:
                     return None
-            if post_asesor:
-                from core.lineas.principal.asesores import finalizar_turno_asesor_llm
+            with salida_por_phone_id(phone_id or ''), canal_sandbox_meta():
+                if post_asesor:
+                    from core.lineas.principal.asesores import finalizar_turno_asesor_llm
 
-                return finalizar_turno_asesor_llm(
-                    telefono=tel,
-                    from_number=from_number or '',
-                    agente=agente or 'coach',
-                    body=body or '',
-                    texto=texto,
-                    derivado=bool(derivado),
-                    agente_secundario=agente_secundario or '',
+                    return finalizar_turno_asesor_llm(
+                        telefono=tel,
+                        from_number=from_number or '',
+                        agente=agente or 'coach',
+                        body=body or '',
+                        texto=texto,
+                        derivado=bool(derivado),
+                        agente_secundario=agente_secundario or '',
+                    )
+                from core.lineas.envio import enviar_sandbox
+
+                return enviar_sandbox(
+                    tel,
+                    texto,
+                    from_number=from_number or None,
+                    agente_evento=agente or 'llm_diferido',
                 )
-            from core.lineas.envio import enviar_sandbox
-
-            return enviar_sandbox(
-                tel,
-                texto,
-                from_number=from_number or None,
-                agente_evento=agente or 'llm_diferido',
-            )
     except Exception as exc:
         _reintentar_si_lock(self, exc)
 @shared_task(name='core.tasks.continuar_entrega_marcada_async', bind=True, max_retries=2, default_retry_delay=5, acks_late=True, soft_time_limit=55, time_limit=60)

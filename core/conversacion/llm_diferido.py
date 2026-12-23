@@ -50,6 +50,8 @@ def completar_chat_o_diferir(
         'core.tasks',
     ).ejecutar_llm_turno_whatsapp_async
 
+    from core.canal.sandbox_canal import phone_id_de_salida
+
     payload: dict[str, Any] = {
         'modelo': modelo,
         'messages': messages,
@@ -58,6 +60,7 @@ def completar_chat_o_diferir(
         'telefono': telefono,
         'agente': agente,
         'from_number': from_number or '',
+        'phone_id': phone_id_de_salida(),
         'post_asesor': bool(post_asesor),
         'body': body or '',
         'derivado': bool(derivado),
