@@ -112,7 +112,9 @@ def _construir_dashboard_unificado_contexto(request, incluir_detalle=True):
         except (TypeError, ValueError):
             return None
 
-    cliente_id = _to_int((request.GET.get('cliente') or '').strip())
+    cliente_id = _to_int(
+        (request.GET.get('cliente') or request.GET.get('cliente_id') or '').strip()
+    )
     curso_id = _to_int((request.GET.get('curso') or '').strip())
     fecha_inicio_raw = (request.GET.get('fecha_inicio') or '').strip()
     fecha_fin_raw = (request.GET.get('fecha_fin') or '').strip()

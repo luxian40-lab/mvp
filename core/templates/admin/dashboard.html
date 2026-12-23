@@ -1794,7 +1794,10 @@ function syncUrlMetricasEmpresa() {
     const cu = document.getElementById('me-curso')?.value;
     const d1 = document.getElementById('me-desde')?.value;
     const d2 = document.getElementById('me-hasta')?.value;
-    if (cid) params.set('cliente_id', cid);
+    if (cid) {
+        params.set('cliente', cid);
+        params.set('cliente_id', cid);
+    }
     if (gid) params.set('grupo_id', gid);
     if (cu) params.set('curso', cu);
     const modH = document.getElementById('me-modulo-hasta')?.value;

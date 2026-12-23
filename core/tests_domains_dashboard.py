@@ -322,3 +322,45 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('cargarMetricasEmpresa()', html)
         resp_home = self.client.get(reverse('dashboard_unificado'))
         self.assertEqual(resp_home.context['tab_actual'], 'portfolio')
+
+    def test_metricas_empresa_acepta_cliente_id_y_grupo_id(self):
+        from core.analitica.models_extras import GrupoEstudiantes
+        from core.models import Cliente, Estudiante
+
+        org = Cliente.objects.create(
+            nombre='MetricasOrg',
+            contacto_principal='M',
+            email='metricas@test.com',
+            telefono='573009990701',
+            activo=True,
+        )
+        otra = Cliente.objects.create(
+            nombre='OtraMetricas',
+            contacto_principal='O',
+            email='otrame@test.com',
+            telefono='573009990702',
+            activo=True,
+        )
+        grupo = GrupoEstudiantes.objects.create(nombre='Norte metricas', cliente=org, activo=True)
+        GrupoEstudiantes.objects.create(nombre='Ajeno metricas', cliente=otra, activo=True)
+        persona = Estudiante.objects.create(
+            nombre='Dentro metricas',
+            cedula='701001',
+            telefono='573001110701',
+            cliente=org,
+            activo=True,
+        )
+        persona.grupos.add(grupo)
+
+        resp = self.client.get(
+            reverse('dashboard_unificado')
+            + f'?tab=learning&section=metricas_empresa&cliente_id={org.pk}&grupo_id={grupo.pk}'
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context['cliente_filtro'], org.pk)
+        self.assertEqual(resp.context['grupo_filtro'], grupo.pk)
+        html = resp.content.decode()
+        self.assertIn('MetricasOrg', html)
+        self.assertIn('Norte metricas', html)
+        self.assertNotIn('Ajeno metricas', html)
+        self.assertIn(f'value="{org.pk}" selected', html)
