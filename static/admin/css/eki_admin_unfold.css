@@ -3,6 +3,7 @@
  * Personalización real = UNFOLD (COLORS, BORDER_RADIUS, ENVIRONMENT, SITE_DROPDOWN).
  * Este CSS alinea hub + dashboards + hace visibles fieldsets/inlines (cajas).
  */
+/* Movimiento productivo: Carbon (110 ms hover, 240 ms entrada) y Primer (reduced motion). */
 :root {
   --eki-accent: #9A6CAC;
   --eki-accent-deep: #7A4E8E;
@@ -10,6 +11,10 @@
   --eki-radius: 12px;
   --eki-box-border: rgba(30, 27, 36, 0.16);
   --eki-box-bg: #ffffff;
+  --eki-motion-hover: 110ms;
+  --eki-motion-enter: 240ms;
+  --eki-ease-productive: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --eki-ease-enter: cubic-bezier(0, 0, 0.38, 0.9);
 }
 
 /* Hub inicio (templates/admin/index.html) → cards Unfold */
@@ -1311,7 +1316,6 @@ html.dark .eki-panel-eco__reset {
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
-  transition: filter 0.18s ease;
 }
 .eki-panel-eco__orb:hover {
   z-index: 5;
@@ -2093,6 +2097,80 @@ html[data-theme="dark"] .eki-import-check,
 html[data-eki-tone="noche"] .eki-import-check {
   background: #231e2b;
   border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Panel izquierdo: sombra corta, sin cambiar el menú. */
+#nav-sidebar,
+#nav-sidebar-inner,
+[data-sidebar] {
+  box-shadow: 10px 0 28px rgba(30, 27, 36, 0.10);
+}
+
+html[data-eki-tone="noche"] #nav-sidebar,
+html.dark #nav-sidebar {
+  box-shadow: 10px 0 28px rgba(0, 0, 0, 0.35);
+}
+
+/* Hover 110 ms: solo enlaces/botones del contenido que ya declaran transition (o clase Tailwind). */
+@media (prefers-reduced-motion: no-preference) {
+  #content .eki-panel-eco__orb {
+    transition: filter var(--eki-motion-hover) var(--eki-ease-productive);
+  }
+
+  #content a[class*="transition"],
+  #content button[class*="transition"] {
+    transition-duration: var(--eki-motion-hover);
+    transition-timing-function: var(--eki-ease-productive);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #content .eki-panel-eco__orb,
+  #content a[class*="transition"],
+  #content button[class*="transition"] {
+    transition: none;
+  }
+}
+
+/* Si Unfold queda en dark pero el tono no es Oscuro, el fondo sigue claro. */
+html.dark:not([data-eki-tone="noche"]) body,
+html.dark:not([data-eki-tone="noche"]) #container,
+html.dark:not([data-eki-tone="noche"]) #main,
+html.dark:not([data-eki-tone="noche"]) #content {
+  background-color: #f4f5f7 !important;
+  color: #1a1a1a !important;
+}
+
+/* Piso de contraste en contenido claro: letra oscura, acento solo en acción. */
+html:not([data-eki-tone="noche"]) #content,
+html:not([data-eki-tone="noche"]) #content h1,
+html:not([data-eki-tone="noche"]) #content h2,
+html:not([data-eki-tone="noche"]) #content h3,
+html:not([data-eki-tone="noche"]) #content p,
+html:not([data-eki-tone="noche"]) #content label,
+html:not([data-eki-tone="noche"]) #content th,
+html:not([data-eki-tone="noche"]) #content td,
+html:not([data-eki-tone="noche"]) #content li,
+html:not([data-eki-tone="noche"]) #content .text-base-500,
+html:not([data-eki-tone="noche"]) #content .text-base-400,
+html:not([data-eki-tone="noche"]) #content .text-font-subtle-light {
+  color: #1a1a1a;
+}
+
+html:not([data-eki-tone="noche"]) #content a:not(.button):not([class*="bg-primary"]) {
+  color: #1a1a1a;
+}
+
+html:not([data-eki-tone="noche"]) #changelist table,
+html:not([data-eki-tone="noche"]) #result_list {
+  color: #1a1a1a;
+}
+
+html:not([data-eki-tone="noche"]) #changelist-filter,
+html:not([data-eki-tone="noche"]) #changelist-filter h2,
+html:not([data-eki-tone="noche"]) #changelist-filter h3,
+html:not([data-eki-tone="noche"]) #changelist-filter a {
+  color: #1a1a1a;
 }
 
 

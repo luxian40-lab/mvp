@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block extrastyle %}
-<link rel="stylesheet" href="{% static 'admin/css/eki_crm_analitica.css' %}?v=20261217a">
+<link rel="stylesheet" href="{% static 'admin/css/eki_crm_analitica.css' %}?v=20261222i">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 {% endblock %}
 
@@ -19,6 +19,7 @@
 <div class="crm-ficha" id="crm-analitica">
   <h1>Analítica</h1>
   <p class="crm-lead">La ficha del cliente: cómo va, sus cursos y dónde están.</p>
+  {% include 'admin/analitica/nav.html' %}
 
   <form id="crm-ficha-form" method="get" class="crm-bar">
     <input type="hidden" name="tab" value="portfolio">
@@ -103,7 +104,9 @@
     <h2>Activos por mes</h2>
     <p>Personas con avance o mensaje, mes a mes.</p>
     <article class="crm-caja">
-      {% component "unfold/components/chart/bar.html" with data=ops_glance.chart_data options=ops_glance.chart_options height=220 %}{% endcomponent %}
+      <div class="crm-chart">
+        {% component "unfold/components/chart/bar.html" with data=ops_glance.chart_data options=ops_glance.chart_options height=160 %}{% endcomponent %}
+      </div>
     </article>
   </section>
   {% endif %}

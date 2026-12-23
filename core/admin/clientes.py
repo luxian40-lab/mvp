@@ -1,5 +1,52 @@
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Value
+from django.db.models.functions import Coalesce
+
 from core.admin._common import *  # noqa: F401,F403
 from core.models import FaqOrganizacion
+
+
+def _conteo_por_cliente(qs):
+    return Coalesce(
+        Subquery(
+            qs.order_by().values('cliente_id').annotate(total=Count('pk')).values('total')[:1],
+            output_field=IntegerField(),
+        ),
+        Value(0),
+    )
+
+
+def _anotacion_fallos_entrega_hoy():
+    hoy = timezone.localdate()
+    fallo = (
+        Q(estado__iexact='failed')
+        | Q(estado__iexact='undelivered')
+        | Q(estado__iexact='error')
+        | (Q(error_codigo__isnull=False) & ~Q(error_codigo=''))
+    )
+    return Coalesce(
+        Subquery(
+            WhatsappLog.objects.filter(
+                estudiante__cliente_id=OuterRef('pk'),
+                canal='meta',
+                tipo='SENT',
+                fecha__date=hoy,
+            )
+            .filter(fallo)
+            .order_by()
+            .values('estudiante__cliente_id')
+            .annotate(total=Count('pk'))
+            .values('total')[:1],
+            output_field=IntegerField(),
+        ),
+        Value(0),
+    )
+
+
+_PLAN_META_CHIPS = {
+    'curso_asesor': 'OP1',
+    'dos_cursos': 'OP2',
+    'asesor_60': 'OP3',
+}
 
 
 # ========== CLIENTE (NUEVO) ==========
@@ -145,6 +192,7 @@ class ClienteAdmin(admin.ModelAdmin):
         'estudiantes_activos',
         'cursos_asignados',
     )
+    list_display_links = ('nombre',)
     list_filter = ('activo', 'plan_linea_meta')
     search_fields = ('nombre', 'nit', 'contacto_principal', 'email')
     list_per_page = 50
@@ -160,6 +208,70 @@ class ClienteAdmin(admin.ModelAdmin):
         'aviso_formato_whatsapp',
     )
     
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.annotate(
+            n_estudiantes_act=_conteo_por_cliente(
+                Estudiante.objects.filter(cliente_id=OuterRef('pk'), activo=True)
+            ),
+            n_cursos=_conteo_por_cliente(Curso.objects.filter(cliente_id=OuterRef('pk'))),
+            n_fallos_hoy=_anotacion_fallos_entrega_hoy(),
+        )
+
+    @admin.display(description='Organización', ordering='nombre')
+    def nombre(self, obj):
+        if not obj:
+            return '—'
+        demo = ''
+        if getattr(obj, 'es_demo', False):
+            demo = format_html(
+                ' <span style="font-size:10px;font-weight:600;color:#7A4E8E;">Demo</span>'
+            )
+        nit = (getattr(obj, 'nit', None) or '').strip()
+        meta = ''
+        if nit:
+            meta = format_html(
+                '<div style="font-size:11px;color:#666;margin-top:2px;">NIT {}</div>',
+                nit,
+            )
+        return format_html('<div><strong>{}</strong>{}</div>{}', obj.nombre, demo, meta)
+
+    @admin.display(description='Activo', ordering='activo', boolean=False)
+    def activo(self, obj):
+        if not obj:
+            return '—'
+        if obj.activo:
+            return format_html(
+                '<span style="background:#4caf50;color:#fff;padding:2px 10px;'
+                'border-radius:10px;font-size:11px;font-weight:600;">Activo</span>'
+            )
+        return format_html(
+            '<span style="background:#9e9e9e;color:#fff;padding:2px 10px;'
+            'border-radius:10px;font-size:11px;font-weight:600;">Inactivo</span>'
+        )
+
+    @admin.display(description='Plan línea Meta', ordering='plan_linea_meta')
+    def plan_linea_meta(self, obj):
+        clave = (getattr(obj, 'plan_linea_meta', None) or '').strip()
+        etiqueta = _PLAN_META_CHIPS.get(clave)
+        if etiqueta:
+            return format_html(
+                '<span style="background:#ede7f3;color:#5c3d6e;padding:2px 10px;'
+                'border-radius:10px;font-size:11px;font-weight:700;">{}</span>',
+                etiqueta,
+            )
+        default_srv = (getattr(settings, 'LINEA_META_PLAN_DEFAULT', '') or '').strip()
+        titulo = (
+            f'Vacío usa el plan del servidor ({default_srv}).'
+            if default_srv
+            else 'Sin plan propio de la organización.'
+        )
+        return format_html(
+            '<span style="background:#fff3e0;color:#e65100;padding:2px 10px;'
+            'border-radius:10px;font-size:11px;font-weight:600;" title="{}">Sin plan</span>',
+            titulo,
+        )
+
     fieldsets = (
         ('Datos y logo', {
             'fields': (
@@ -674,12 +786,29 @@ class ClienteAdmin(admin.ModelAdmin):
         }
         return render(request, 'admin/core/cliente/crear_usuario_portal.html', context)
     
+    @admin.display(description='👥 Estudiantes', ordering='n_estudiantes_act')
     def estudiantes_activos(self, obj):
-        count = obj.total_estudiantes()
+        if getattr(obj, 'n_estudiantes_act', None) is not None:
+            count = int(obj.n_estudiantes_act or 0)
+        else:
+            count = obj.total_estudiantes()
         if count > 0:
-            return format_html('<span style="background:#4caf50;color:white;padding:4px 12px;border-radius:12px;font-weight:bold;">{}</span>', count)
-        return format_html('<span style="color:#999;">0</span>')
-    estudiantes_activos.short_description = "👥 Estudiantes"
+            badge = format_html(
+                '<span style="background:#4caf50;color:white;padding:4px 12px;'
+                'border-radius:12px;font-weight:bold;">{}</span>',
+                count,
+            )
+        else:
+            badge = format_html('<span style="color:#999;">0</span>')
+        fallos = int(getattr(obj, 'n_fallos_hoy', 0) or 0)
+        if fallos <= 0:
+            return badge
+        return format_html(
+            '{}<div style="font-size:10px;color:#c62828;font-weight:600;margin-top:4px;">'
+            'Fallos hoy: {}</div>',
+            badge,
+            fallos,
+        )
     
     def numero_meta_badge(self, obj):
         if obj.numero_whatsapp_autorizado:
@@ -691,12 +820,19 @@ class ClienteAdmin(admin.ModelAdmin):
         return format_html('<span style="background:#ff9800;color:white;padding:4px 10px;border-radius:12px;font-size:11px;">⚠️ Sin Meta</span>')
     numero_meta_badge.short_description = "📱 WhatsApp Meta"
 
+    @admin.display(description='📚 Cursos', ordering='n_cursos')
     def cursos_asignados(self, obj):
-        count = obj.total_cursos()
+        if getattr(obj, 'n_cursos', None) is not None:
+            count = int(obj.n_cursos or 0)
+        else:
+            count = obj.total_cursos()
         if count > 0:
-            return format_html('<span style="background:#2196f3;color:white;padding:4px 12px;border-radius:12px;font-weight:bold;">{}</span>', count)
+            return format_html(
+                '<span style="background:#2196f3;color:white;padding:4px 12px;'
+                'border-radius:12px;font-weight:bold;">{}</span>',
+                count,
+            )
         return format_html('<span style="color:#999;">0</span>')
-    cursos_asignados.short_description = "📚 Cursos"
 
     actions = [
         'copiar_todos_cursos_a_analytics_pruebas',

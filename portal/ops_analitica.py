@@ -75,6 +75,7 @@ def _serie_chart_unfold(serie_chart: dict) -> tuple[str, str]:
         }],
     })
     chart_options = json.dumps({
+        'maintainAspectRatio': False,
         'scales': {
             'x': {'stacked': False},
             'y': {'beginAtZero': True},

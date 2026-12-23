@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from django.utils import timezone
@@ -94,3 +96,66 @@ class PortalConversacionesVistaTests(TestCase):
         r = self.http.get(f'/portal/conversaciones/?estudiante={self.est.pk}')
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Mensaje portal')
+
+
+class AdminConversacionesVistaTests(TestCase):
+    def setUp(self):
+        self.cliente = Cliente.objects.create(
+            nombre='Admin Conv Org',
+            contacto_principal='Y',
+            email='ac@test.com',
+            telefono='573001100020',
+            activo=True,
+        )
+        self.est_a = Estudiante.objects.create(
+            cedula='9020', nombre='Linea Uno', telefono='573111100020', cliente=self.cliente,
+        )
+        self.est_b = Estudiante.objects.create(
+            cedula='9021', nombre='Linea Dos', telefono='573111100021', cliente=self.cliente,
+        )
+        WhatsappLog.objects.create(
+            telefono=self.est_a.telefono,
+            mensaje='Hola L1',
+            tipo='INCOMING',
+            estudiante=self.est_a,
+            phone_id='pid-test-linea-1',
+        )
+        WhatsappLog.objects.create(
+            telefono=self.est_b.telefono,
+            mensaje='Hola L2',
+            tipo='INCOMING',
+            estudiante=self.est_b,
+            phone_id='pid-test-linea-2',
+        )
+        self.staff = User.objects.create_user('staff_conv', password='pass1234', is_staff=True)
+        self.http = Client()
+        self.http.login(username='staff_conv', password='pass1234')
+
+    def test_admin_conversaciones_200_staff(self):
+        r = self.http.get('/admin/conversaciones/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'wa-inbox')
+
+    def test_admin_conversaciones_header_marca_eki(self):
+        r = self.http.get('/admin/conversaciones/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'wa-admin-top')
+        self.assertContains(r, '#5F3A6E')
+        self.assertContains(r, '#9A6CAC')
+        self.assertContains(r, 'placeholder="Teléfono o nombre"')
+        self.assertContains(r, '/admin/dashboard/?tab=commercial')
+        self.assertContains(r, '/admin/dashboard/?tab=retencion')
+        self.assertNotContains(r, 'background: #1e1b24')
+
+    @patch('core.campanas.plantilla_meta_editor.lineas_disponibles')
+    def test_admin_conversaciones_filtro_linea_phone_id(self, mock_lineas):
+        mock_lineas.return_value = [
+            ('pid-test-linea-1', 'Línea test 1'),
+            ('pid-test-linea-2', 'Línea test 2'),
+        ]
+        r = self.http.get('/admin/conversaciones/?linea=pid-test-linea-1')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'filtroLineaAdmin')
+        self.assertContains(r, 'Todas las líneas')
+        self.assertContains(r, 'Linea Uno')
+        self.assertNotContains(r, 'Linea Dos')

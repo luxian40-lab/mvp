@@ -97,7 +97,10 @@ class LegacyDashboardRedirectTests(TestCase):
         self.assertIn('id="crm-analitica"', html)
         self.assertIn('eki_crm_analitica.css', html)
         self.assertIn('eki_crm_analitica.js', html)
-        self.assertIn('v=20261217a', html)
+        self.assertIn('v=20261222i', html)
+        self.assertIn('Secciones de Analítica', html)
+        self.assertIn('Cursos y avance', html)
+        self.assertIn('tab=retencion', html)
         self.assertIn('exportar=excel', html)
         self.assertIn('exportar=pdf', html)
         self.assertIn('Activos 7 días · NS', html)
@@ -108,6 +111,7 @@ class LegacyDashboardRedirectTests(TestCase):
 
         css = Path('static/admin/css/eki_crm_analitica.css').read_text(encoding='utf-8')
         self.assertIn('var(--color-base-50)', css)
+        self.assertIn('var(--eki-ink', css)
         self.assertNotIn('background: #fff', css)
         self.assertNotIn('background: #ffffff', css)
 
@@ -155,7 +159,10 @@ class LegacyDashboardRedirectTests(TestCase):
         if ctx['serie_chart']['labels']:
             self.assertTrue(ctx['chart_data'])
             self.assertIn('Activos por mes', html)
+            self.assertIn('crm-chart', html)
+            self.assertIn('maintainAspectRatio', ctx['chart_options'])
         self.assertIn('Todos los clientes', html)
+        self.assertIn('Secciones de Analítica', html)
         self.assertIn('Culminación sobre iniciadores', html)
         self.assertIn('cursos_lineas', ctx)
         self.assertIn('Todavía no hay cursos con inscritos.', html)

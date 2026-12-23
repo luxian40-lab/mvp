@@ -2,19 +2,21 @@
 
 .crm-ficha {
   max-width: 1080px;
-  color: var(--color-font-default-light, inherit);
+  color: var(--eki-ink, #1e1b24);
 }
 
 .crm-ficha h1 {
   margin: 0 0 6px;
-  font-size: 1.5rem;
+  font-size: 1.55rem;
   font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--eki-ink, #1e1b24);
 }
 
 .crm-lead {
   margin: 0 0 22px;
   max-width: 40rem;
-  color: var(--color-font-subtle-light, inherit);
+  color: var(--eki-ink-muted, #3d5668);
   font-size: 0.95rem;
   line-height: 1.45;
 }
@@ -22,9 +24,15 @@
 .crm-bar,
 .crm-caja,
 .crm-tabla {
-  background: var(--color-base-50);
-  border: 1px solid var(--color-base-200);
+  background: var(--eki-box-bg, #ffffff);
+  border: 1px solid var(--eki-box-border, rgba(30, 27, 36, 0.16));
   border-radius: 12px;
+  box-shadow: none;
+  color: var(--eki-ink, #1e1b24);
+}
+
+.crm-caja {
+  border-left: 3px solid #9A6CAC;
 }
 
 .crm-bar {
@@ -41,7 +49,7 @@
   margin-bottom: 4px;
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--color-font-subtle-light, inherit);
+  color: var(--eki-ink, #1e1b24);
 }
 
 .crm-bar select {
@@ -49,9 +57,9 @@
   min-height: 40px;
   padding: 8px 12px;
   border-radius: 8px;
-  border: 1px solid var(--color-base-300, var(--color-base-200));
-  background: var(--color-base-50);
-  color: inherit;
+  border: 1px solid var(--eki-box-border, rgba(30, 27, 36, 0.16));
+  background: var(--eki-box-bg, var(--color-base-50));
+  color: var(--eki-ink, #1e1b24);
 }
 
 .crm-bar button {
@@ -73,12 +81,13 @@
   margin: 0 0 4px;
   font-size: 1.05rem;
   font-weight: 700;
+  color: var(--eki-ink, #1e1b24);
 }
 
 .crm-sec > p,
 .crm-caja p {
   margin: 8px 0 0;
-  color: var(--color-font-subtle-light, inherit);
+  color: var(--eki-ink-muted, #3d5668);
   font-size: 0.82rem;
   line-height: 1.4;
 }
@@ -106,6 +115,7 @@
   margin: 0;
   font-size: 0.92rem;
   font-weight: 700;
+  color: var(--eki-ink, #1e1b24);
 }
 
 .crm-num {
@@ -113,7 +123,7 @@
   font-size: 1.7rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--color-font-important-light, inherit);
+  color: var(--eki-ink, #1e1b24);
 }
 
 .crm-links {
@@ -126,7 +136,7 @@
 
 .crm-links a,
 .crm-back {
-  color: var(--color-primary-700, var(--color-primary-600));
+  color: var(--eki-accent-deep, #7A4E8E);
   font-weight: 700;
   text-decoration: none;
 }
@@ -144,9 +154,10 @@
 .crm-tabla th,
 .crm-tabla td {
   padding: 12px 14px;
-  border-bottom: 1px solid var(--color-base-200);
+  border-bottom: 1px solid var(--eki-box-border, rgba(30, 27, 36, 0.16));
   text-align: right;
   white-space: nowrap;
+  color: var(--eki-ink, #1e1b24);
 }
 
 .crm-tabla th:first-child,
@@ -158,14 +169,45 @@
 .crm-tabla th {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--color-font-subtle-light, inherit);
+  color: var(--eki-ink-muted, #3d5668);
 }
 
 .crm-tabla small {
   display: block;
   margin-top: 4px;
-  color: var(--color-font-subtle-light, inherit);
+  color: var(--eki-ink-muted, #3d5668);
   font-size: 0.75rem;
+}
+
+.crm-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 22px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid #d0d0d0;
+}
+
+.crm-nav a {
+  color: #1a1a1a !important;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.crm-nav a[aria-current="page"] {
+  border-bottom: 2px solid #7A4E8E;
+}
+
+.crm-chart {
+  height: 160px;
+  max-height: 160px;
+  position: relative;
+}
+
+.crm-chart .relative,
+.crm-chart canvas.chart {
+  height: 160px !important;
+  max-height: 160px !important;
 }
 
 .crm-mapa {
@@ -211,4 +253,78 @@
 @media (max-width: 900px) {
   .crm-cajas,
   .crm-dos { grid-template-columns: 1fr; }
+}
+
+/* Contraste alto + identidad: fondo claro, letra oscura, acento solo en acción. */
+html:has(.crm-ficha),
+html:has(.crm-ficha) body,
+html:has(.crm-ficha) #main,
+html:has(.crm-ficha) #content {
+  background: var(--color-base-50, #f3f4f6) !important;
+}
+
+html .crm-ficha,
+html.dark .crm-ficha,
+html[data-eki-tone] .crm-ficha {
+  --eki-ink: #1a1a1a;
+  --eki-ink-muted: #333333;
+  --eki-box-bg: #fafafa;
+  --eki-box-border: #d0d0d0;
+  --eki-accent-deep: #5F3A6E;
+  background: transparent;
+  color: #1a1a1a !important;
+}
+
+html .crm-ficha h1,
+html .crm-ficha h2,
+html .crm-ficha h3,
+html .crm-ficha p,
+html .crm-ficha label,
+html .crm-ficha th,
+html .crm-ficha td,
+html .crm-ficha a,
+html .crm-ficha select,
+html .crm-ficha small,
+html .crm-ficha strong,
+html .crm-ficha .crm-lead,
+html .crm-ficha .crm-num {
+  color: #1a1a1a !important;
+}
+
+html .crm-ficha .crm-bar,
+html .crm-ficha .crm-caja,
+html .crm-ficha .crm-tabla {
+  background: #fafafa;
+  border-color: #d0d0d0;
+}
+
+html .crm-ficha .crm-caja {
+  border-left: 3px solid #9A6CAC;
+}
+
+html .crm-ficha .crm-bar button {
+  background: #7A4E8E;
+  color: #ffffff !important;
+}
+
+html .crm-ficha .crm-barra > span {
+  background: #7A4E8E;
+}
+
+html[data-eki-tone="campo"] .crm-ficha .crm-caja {
+  border-left-color: #3e6b4a;
+}
+
+html[data-eki-tone="campo"] .crm-ficha .crm-bar button,
+html[data-eki-tone="campo"] .crm-ficha .crm-barra > span {
+  background: #31573c;
+}
+
+html[data-eki-tone="manana"] .crm-ficha .crm-caja {
+  border-left-color: #2b7bb8;
+}
+
+html[data-eki-tone="manana"] .crm-ficha .crm-bar button,
+html[data-eki-tone="manana"] .crm-ficha .crm-barra > span {
+  background: #1f6499;
 }

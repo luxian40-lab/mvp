@@ -244,8 +244,56 @@ class AdminHomeDatosTests(TestCase):
         self.assertEqual(int(tercero['cifras'][0]['valor']), int(primero['cifras'][0]['valor']) + 1)
         self.assertEqual(tercero['twilio_mes'], '$1')
 
+    @override_settings(WHATSAPP_PHONE_ID='111', WHATSAPP_PHONE_NUMBER_ID_2='222')
+    def test_dos_lineas_cuentan_logs_y_el_fallo_entra_en_la_tabla(self):
+        WhatsappLog.objects.create(
+            telefono='573001110201',
+            tipo='SENT',
+            canal='meta',
+            estado='SENT',
+            phone_id='111',
+        )
+        WhatsappLog.objects.create(
+            telefono='573001110202',
+            tipo='SENT',
+            canal='meta',
+            estado='failed',
+            error_codigo='131047',
+            phone_id='222',
+        )
+        WhatsappLog.objects.create(
+            telefono='573001110203',
+            tipo='SENT',
+            canal='meta',
+            estado='SENT',
+            phone_id='',
+        )
+        data = construir_inicio(self.user)
+        por_id = {linea['id']: linea for linea in data['lineas']}
+        self.assertEqual(por_id['111']['mensajes_hoy'], 1)
+        self.assertEqual(por_id['222']['mensajes_hoy'], 1)
+        self.assertEqual(por_id['222']['fallos_hoy'], 1)
+        self.assertEqual(por_id['111']['fallos_hoy'], 0)
+        self.assertEqual(por_id['111']['sin_linea'], 1)
+        fallo = next(fila for fila in data['errores'] if fila['que'] == '131047')
+        self.assertEqual(fallo['linea'], 'Línea 2')
+        self.assertEqual(fallo['sufijo'], '0202')
+        import json
+
+        etiquetas = [serie['label'] for serie in json.loads(data['chart_data'])['datasets']]
+        self.assertEqual(etiquetas, ['Línea principal', 'Línea 2', 'Sin línea'])
+
+    def test_movimiento_del_inicio_respeta_reduced_motion(self):
+        from pathlib import Path
+
+        css = Path('static/admin/css/inicio.css').read_text(encoding='utf-8')
+        self.assertIn('--eki-motion-hover: 110ms', css)
+        self.assertIn('--eki-motion-enter: 240ms', css)
+        self.assertIn('prefers-reduced-motion: no-preference', css)
+        self.assertIn('prefers-reduced-motion: reduce', css)
+
     def test_consultas_acotadas(self):
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             construir_inicio(self.user)
 
 
@@ -275,7 +323,7 @@ class AdminHomeLineasTests(TestCase):
         self.assertEqual(filas[0]['mensajes_hoy'], 3)
 
     @override_settings(WHATSAPP_PHONE_ID='111', WHATSAPP_PHONE_NUMBER_ID_2='222')
-    def test_dos_lineas_no_parten_el_historial(self):
+    def test_dos_lineas_parten_el_historial(self):
         from core.admin.home_data import _lineas_locales
 
         filas = _lineas_locales(
@@ -283,11 +331,18 @@ class AdminHomeLineasTests(TestCase):
             sin_respuesta_24=4,
             puede_log=True,
             puede_wh=True,
+            por_linea={'111': 2, '222': 7},
+            fallos_por_linea={'222': 1},
+            sin_linea_hoy=3,
+            fallos_hoy=1,
         )
         self.assertEqual(len(filas), 2)
-        self.assertIsNone(filas[0]['mensajes_hoy'])
+        self.assertEqual(filas[0]['mensajes_hoy'], 2)
+        self.assertEqual(filas[1]['mensajes_hoy'], 7)
+        self.assertEqual(filas[1]['fallos_hoy'], 1)
+        self.assertEqual(filas[0]['fallos_hoy'], 0)
+        self.assertEqual(filas[0]['sin_linea'], 3)
         self.assertIsNone(filas[1]['sin_respuesta_24h'])
-        self.assertTrue(filas[0]['aproximado'])
 
 
 @override_settings(
@@ -313,8 +368,12 @@ class AdminHomePaginaTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Personas activas')
         self.assertContains(r, 'Requiere acción hoy')
+        self.assertContains(r, 'eki · Operación')
+        self.assertContains(r, 'eki-inicio__estado')
         self.assertContains(r, 'Mensajes, últimos 14 días')
         self.assertContains(r, 'Línea principal')
+        self.assertContains(r, 'Fallos hoy')
+        self.assertContains(r, '/admin/core/whatsapplog/?codigo_twilio=fallos')
         self.assertNotContains(r, 'Línea 2')
         self.assertNotContains(r, 'Ecosistema eki')
 
@@ -330,7 +389,7 @@ class AdminHomePaginaTests(TestCase):
         if PlantillaMeta.objects.filter(estado='PENDING').exists():
             self.skipTest('hay plantillas pendientes de semilla')
         r = self.client.get('/admin/')
-        self.assertContains(r, 'Todo al día.')
+        self.assertContains(r, 'Nada pendiente.')
 
     def test_meta_no_rompe_la_pagina(self):
         with patch('requests.get', side_effect=TimeoutError('meta')):

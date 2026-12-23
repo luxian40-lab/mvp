@@ -3,6 +3,74 @@
 
 {% block form_top %}{% endblock %}
 
+{% block extrahead %}
+{{ block.super }}
+<style>
+/* Panel antes del formulario en el DOM; columnas visuales sin cambiar el CSS global */
+.eki-alta-layout.eki-alta-layout--v2 {
+    grid-template-columns: minmax(0, 1fr) 300px;
+}
+.eki-alta-layout--v2 > .eki-alta-main {
+    grid-column: 1;
+    grid-row: 1;
+}
+.eki-alta-layout--v2 > .eki-alta-aside {
+    grid-column: 2;
+    grid-row: 1;
+    border: 1px solid rgba(95, 58, 110, 0.22);
+    box-shadow: none;
+    background: #fcfafd;
+}
+.eki-alta-layout--v2 > .eki-alta-aside h2 {
+    color: #5F3A6E;
+    font-weight: 650;
+}
+.eki-alta-layout--v2 > .eki-alta-aside .eki-alta-dl dt {
+    color: #5F3A6E;
+    font-weight: 600;
+}
+.eki-alta-layout--v2 > .eki-alta-aside .eki-alta-dl dd {
+    color: #2a2433;
+}
+.eki-alta-layout--v2 > .eki-alta-aside fieldset.module,
+.eki-alta-layout--v2 > .eki-alta-aside .module {
+    box-shadow: none !important;
+    border-color: rgba(95, 58, 110, 0.16);
+}
+.eki-alta-layout--v2 > .eki-alta-aside fieldset h2,
+.eki-alta-layout--v2 > .eki-alta-aside .module h2 {
+    color: #5F3A6E;
+}
+html.dark .eki-alta-layout--v2 > .eki-alta-aside,
+.dark .eki-alta-layout--v2 > .eki-alta-aside {
+    background: #16121c;
+    border-color: rgba(154, 108, 172, 0.35);
+    box-shadow: none;
+}
+html.dark .eki-alta-layout--v2 > .eki-alta-aside h2,
+.dark .eki-alta-layout--v2 > .eki-alta-aside h2,
+html.dark .eki-alta-layout--v2 > .eki-alta-aside .eki-alta-dl dt,
+.dark .eki-alta-layout--v2 > .eki-alta-aside .eki-alta-dl dt,
+html.dark .eki-alta-layout--v2 > .eki-alta-aside fieldset h2,
+.dark .eki-alta-layout--v2 > .eki-alta-aside fieldset h2,
+html.dark .eki-alta-layout--v2 > .eki-alta-aside .module h2,
+.dark .eki-alta-layout--v2 > .eki-alta-aside .module h2 {
+    color: #d4bddf;
+}
+html.dark .eki-alta-layout--v2 > .eki-alta-aside .eki-alta-dl dd,
+.dark .eki-alta-layout--v2 > .eki-alta-aside .eki-alta-dl dd {
+    color: #f3edf6;
+}
+@media (max-width: 1100px) {
+    .eki-alta-layout--v2 > .eki-alta-main,
+    .eki-alta-layout--v2 > .eki-alta-aside {
+        grid-column: 1;
+        grid-row: auto;
+    }
+}
+</style>
+{% endblock %}
+
 {% block field_sets %}
 <script>
 document.body.dataset.ekiDrip = "{{ eki_drip|default:'0' }}";
@@ -13,21 +81,7 @@ document.body.dataset.ekiDrip = "{{ eki_drip|default:'0' }}";
     {% if eki_est_ordenes %} · Compras Studio{% else %} · Sin compra Studio{% endif %}
 </p>
 {% endif %}
-<div class="eki-alta-layout">
-    <div class="eki-alta-main">
-        {% for fieldset in adminform %}
-            {% if "eki-alta-panel" not in fieldset.classes %}
-                {% include "admin/includes/fieldset.html" %}
-            {% endif %}
-        {% endfor %}
-        {% if adminform.form.fuera_de_regla %}
-        <div class="eki-fuera" role="status">
-            {% for progreso in adminform.form.fuera_de_regla %}
-            <p>Fuera de regla: {{ progreso.curso.nombre }}. Se deja como está. Las inscripciones nuevas sí se validan.</p>
-            {% endfor %}
-        </div>
-        {% endif %}
-    </div>
+<div class="eki-alta-layout eki-alta-layout--v2">
     <aside class="eki-alta-aside" id="eki-alta-panel" aria-label="Así quedará">
         <h2>Así quedará</h2>
         <p class="eki-alta-iniciales" id="eki-alta-iniciales">{{ eki_panel.iniciales|default:"?" }}</p>
@@ -53,6 +107,20 @@ document.body.dataset.ekiDrip = "{{ eki_drip|default:'0' }}";
             {% endfor %}
         {% endif %}
     </aside>
+    <div class="eki-alta-main">
+        {% for fieldset in adminform %}
+            {% if "eki-alta-panel" not in fieldset.classes %}
+                {% include "admin/includes/fieldset.html" %}
+            {% endif %}
+        {% endfor %}
+        {% if adminform.form.fuera_de_regla %}
+        <div class="eki-fuera" role="status">
+            {% for progreso in adminform.form.fuera_de_regla %}
+            <p>Fuera de regla: {{ progreso.curso.nombre }}. Se deja como está. Las inscripciones nuevas sí se validan.</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}
 

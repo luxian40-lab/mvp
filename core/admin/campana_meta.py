@@ -148,7 +148,14 @@ def _etiqueta_entrega(envio) -> str:
 class CampanaMetaAdmin(admin.ModelAdmin):
     form = CampanaMetaForm
     change_form_template = 'admin/core/campanameta/change_form.html'
-    list_display = ('col_campana', 'col_audiencia', 'col_estado', 'col_resultado')
+    list_display = (
+        'col_campana',
+        'col_linea',
+        'col_plantilla',
+        'col_audiencia',
+        'col_estado',
+        'col_resultado',
+    )
     list_display_links = ('col_campana',)
     list_filter = (CampanaVistaFilter, 'cliente')
     search_fields = ('nombre', 'plantilla__meta_name', 'plantilla__nombre_interno')
@@ -306,6 +313,17 @@ class CampanaMetaAdmin(admin.ModelAdmin):
             linea,
         )
     col_campana.short_description = 'Campaña'
+
+    @display(description='Línea')
+    def col_linea(self, obj):
+        return nombre_linea(obj)
+
+    @display(description='Plantilla')
+    def col_plantilla(self, obj):
+        if not obj.plantilla_id:
+            return '—'
+        url = reverse('admin:core_plantillameta_change', args=[obj.plantilla_id])
+        return format_html('<a href="{}">{}</a>', url, obj.plantilla.nombre_interno)
 
     def col_audiencia(self, obj):
         resumen = resumir_audiencia(obj)

@@ -2,64 +2,16 @@
 <section class="eki-inicio">
   <header class="eki-inicio__hello eki-panel-exec__hello">
     <div>
+      <p class="eki-inicio__marca">eki · Operación</p>
       <h1 class="eki-inicio__title">{{ inicio.saludo }}</h1>
+      <p class="eki-inicio__estado">{{ inicio.frase }}</p>
       <p class="eki-inicio__sub">{{ inicio.fecha_linea }}</p>
       <form method="post" action="{% url 'admin_inicio_actualizar' %}">
         {% csrf_token %}
         <button type="submit" class="eki-inicio__actualizar">Actualizar</button>
       </form>
     </div>
-    <p class="eki-inicio__twilio">Canal producto: Meta · Twilio demo {% if inicio.twilio_mes == 'Sin dato' %}· Sin dato{% else %}· {{ inicio.twilio_mes }} este mes{% endif %}</p>
   </header>
-
-  {% if inicio.lineas %}
-  <div class="eki-inicio__lineas" x-data="ekiInicioLineas()" x-init="cargar()" data-url="{% url 'admin_inicio_lineas' %}">
-    {% for linea in inicio.lineas %}
-    <article class="eki-inicio__card">
-      <div class="eki-inicio__linea-top">
-        <h2>{{ linea.nombre }}</h2>
-        <span :class="chip('{{ linea.id }}')">
-          <template x-if="!listo"><span class="eki-inicio__skel"></span></template>
-          <template x-if="listo"><span x-text="texto('{{ linea.id }}', 'estado')"></span></template>
-        </span>
-      </div>
-      <p class="eki-inicio__numero">
-        <template x-if="!listo"><span class="eki-inicio__skel"></span></template>
-        <template x-if="listo"><span x-text="texto('{{ linea.id }}', 'numero')"></span></template>
-      </p>
-      <dl class="eki-inicio__linea-nums">
-        <div>
-          <dt class="eki-inicio__k">Mensajes hoy</dt>
-          <dd class="eki-inicio__v">{% if linea.mensajes_hoy == None %}<span class="eki-inicio__sin-dato">Sin dato</span>{% else %}{{ linea.mensajes_hoy }}{% endif %}</dd>
-        </div>
-        <div>
-          <dt class="eki-inicio__k">Calidad</dt>
-          <dd class="eki-inicio__v">
-            <template x-if="!listo"><span class="eki-inicio__skel"></span></template>
-            <template x-if="listo"><span x-text="texto('{{ linea.id }}', 'calidad')"></span></template>
-          </dd>
-        </div>
-        <div>
-          <dt class="eki-inicio__k">Sin respuesta 24 h</dt>
-          <dd class="eki-inicio__v">{% if linea.sin_respuesta_24h == None %}<span class="eki-inicio__sin-dato">Sin dato</span>{% else %}{{ linea.sin_respuesta_24h }}{% endif %}</dd>
-        </div>
-      </dl>
-      {% if linea.aproximado %}
-      <p class="eki-inicio__aprox">El historial no distingue la línea.</p>
-      {% endif %}
-    </article>
-    {% endfor %}
-  </div>
-  {% endif %}
-
-  <div class="eki-inicio__cifras">
-    {% for cifra in inicio.cifras %}
-    <article class="eki-inicio__cifra" {% if cifra.tooltip %}title="{{ cifra.tooltip }}"{% endif %}>
-      <span class="eki-inicio__cifra-label">{{ cifra.label }}</span>
-      <span class="eki-inicio__cifra-valor">{{ cifra.valor }}</span>
-    </article>
-    {% endfor %}
-  </div>
 
   <section class="eki-inicio__card eki-inicio__acciones" aria-label="Requiere acción hoy">
     <h2>Requiere acción hoy</h2>
@@ -77,23 +29,70 @@
       {% endfor %}
     </ul>
     {% else %}
-    <p class="eki-inicio__ok"><span class="eki-inicio__check" aria-hidden="true">✓</span> Todo al día.</p>
+    <p class="eki-inicio__ok"><span class="eki-inicio__check" aria-hidden="true">✓</span> Nada pendiente.</p>
     {% endif %}
   </section>
 
-  <div class="eki-inicio__par">
+  {% if inicio.lineas %}
+  <div class="eki-inicio__tabla-wrap" x-data="ekiInicioLineas()" x-init="cargar()" data-url="{% url 'admin_inicio_lineas' %}">
+    <table class="eki-inicio__tabla">
+      <caption>Líneas</caption>
+      <thead>
+        <tr>
+          <th>Línea</th>
+          <th>Estado</th>
+          <th>Mensajes hoy</th>
+          <th>Fallos hoy</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for linea in inicio.lineas %}
+        <tr>
+          <td>
+            <strong>{{ linea.nombre }}</strong>
+            <span class="eki-inicio__numero" x-text="listo ? texto('{{ linea.id }}', 'numero') : 'Sin dato'">Sin dato</span>
+          </td>
+          <td>
+            <span :class="chip('{{ linea.id }}')">
+              <span x-text="listo ? texto('{{ linea.id }}', 'estado') : 'Sin dato'">Sin dato</span>
+            </span>
+          </td>
+          <td>{% if linea.mensajes_hoy == None %}<span class="eki-inicio__sin-dato">Sin dato</span>{% else %}{{ linea.mensajes_hoy }}{% endif %}</td>
+          <td class="{% if linea.fallos_hoy %}eki-inicio__v--alerta{% endif %}">{% if linea.fallos_hoy == None %}—{% else %}{{ linea.fallos_hoy }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if inicio.lineas.0.sin_linea %}
+    <p class="eki-inicio__aprox">Mensajes de hoy sin línea: {{ inicio.lineas.0.sin_linea }}.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <section class="eki-inicio__card" aria-label="Últimos errores">
+    <h2>Últimos errores</h2>
+    {% if inicio.errores %}
+      {% component "unfold/components/table.html" with table=inicio.errores_tabla card_included=1 %}{% endcomponent %}
+    {% else %}
+      <p class="eki-inicio__muted">Sin errores recientes.</p>
+    {% endif %}
+    <a class="eki-inicio__ver-todos" href="{{ inicio.errores_url }}">Ver todos los errores</a>
+  </section>
+
+  <details class="eki-inicio__mas">
+    <summary>Cifras y mensajes de 14 días</summary>
+    <div class="eki-inicio__cifras">
+      {% for cifra in inicio.cifras %}
+      <article class="eki-inicio__cifra" {% if cifra.tooltip %}title="{{ cifra.tooltip }}"{% endif %}>
+        <span class="eki-inicio__cifra-label">{{ cifra.label }}</span>
+        <span class="eki-inicio__cifra-valor">{{ cifra.valor }}</span>
+      </article>
+      {% endfor %}
+    </div>
     {% component "unfold/components/card.html" with title="Mensajes, últimos 14 días" %}
       {% component "unfold/components/chart/bar.html" with data=inicio.chart_data options=inicio.chart_options height=220 %}{% endcomponent %}
       {% if inicio.mensajes_nota %}<p class="eki-inicio__nota">{{ inicio.mensajes_nota }}</p>{% endif %}
     {% endcomponent %}
-
-    {% component "unfold/components/card.html" with title="Últimos errores" %}
-      {% if inicio.errores %}
-        {% component "unfold/components/table.html" with table=inicio.errores_tabla card_included=1 %}{% endcomponent %}
-      {% else %}
-        <p class="eki-inicio__muted">Sin errores recientes.</p>
-      {% endif %}
-      <a class="eki-inicio__ver-todos" href="{{ inicio.errores_url }}">Ver todos los errores</a>
-    {% endcomponent %}
-  </div>
+    <p class="eki-inicio__twilio">Canal producto: Meta · Twilio demo {% if inicio.twilio_mes == 'Sin dato' %}· Sin dato{% else %}· {{ inicio.twilio_mes }} este mes{% endif %}</p>
+  </details>
 </section>

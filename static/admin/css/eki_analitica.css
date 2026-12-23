@@ -448,3 +448,208 @@ html[data-eki-tone="noche"] .ops-ana .ops-ana__bar {
   box-shadow: none;
   color: #F6F1F8;
 }
+
+/* Analítica 2027: misma identidad que el inicio. Sin sombra de tarjeta flotante. */
+.dash-wrap {
+  background: transparent;
+  border-radius: 0;
+  padding: 8px 4px 28px;
+}
+
+.dash-header h1 {
+  color: #5F3A6E;
+  letter-spacing: -0.03em;
+}
+
+.dash-wrap .m-card,
+.dash-wrap .filters-bar {
+  background: #fff;
+  border: 1px solid rgba(95, 58, 110, 0.14);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.dash-wrap .m-card {
+  border-left: 3px solid #9A6CAC;
+}
+
+.dash-wrap .m-value {
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #1e1b24;
+}
+
+.ops-ana__kicker {
+  color: #7A4E8E;
+}
+
+.ops-ana__title {
+  color: #5F3A6E;
+  letter-spacing: -0.03em;
+}
+
+.ops-ana .ops-caja,
+.ops-ana .ops-tabla,
+.ops-ana .ops-attn {
+  background: #fff;
+  border: 1px solid rgba(95, 58, 110, 0.14);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.ops-ana .ops-caja__num {
+  color: #1e1b24;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.ops-ana .ops-caja {
+  border-left: 3px solid #9A6CAC;
+}
+
+.tab-btn.active {
+  color: #5F3A6E;
+  border-bottom: 2px solid #9A6CAC;
+}
+
+html[data-eki-tone="noche"] .ops-ana__title,
+html.dark .ops-ana__title {
+  color: #F6F1F8;
+}
+
+/* Contraste alto + identidad: fondo claro, letra oscura, acento solo en acción. */
+html:has(.dash-wrap),
+html:has(.dash-wrap) body,
+html:has(.dash-wrap) #main,
+html:has(.dash-wrap) #content,
+html.dark .dash-wrap,
+html[data-eki-tone] .dash-wrap,
+html .dash-wrap {
+  background: var(--color-base-50, #f3f4f6) !important;
+  color: #1a1a1a !important;
+}
+
+html .dash-wrap h1,
+html .dash-wrap h2,
+html .dash-wrap h3,
+html .dash-wrap p,
+html .dash-wrap label,
+html .dash-wrap a,
+html .dash-wrap th,
+html .dash-wrap td,
+html .dash-wrap li,
+html .dash-wrap small,
+html .dash-wrap strong,
+html .dash-wrap .tab-btn,
+html .dash-wrap .sub-tab-btn,
+html .dash-wrap .dash-back,
+html .dash-wrap .dash-ts,
+html .dash-wrap .m-label,
+html .dash-wrap .m-value,
+html .dash-wrap .m-sub,
+html .dash-wrap .section-title,
+html .ops-ana,
+html .ops-ana h2,
+html .ops-ana h3,
+html .ops-ana p,
+html .ops-ana label,
+html .ops-ana a,
+html .ops-ana th,
+html .ops-ana td,
+html .ops-ana .ops-ana__title,
+html .ops-ana .ops-ana__sub,
+html .ops-ana .ops-ana__kicker,
+html .ops-ana .ops-caja__num {
+  color: #1a1a1a !important;
+}
+
+html.dark .dash-wrap .m-card,
+html.dark .dash-wrap .filters-bar,
+html.dark .dash-wrap .eki-table,
+html.dark .dash-wrap .chart-card,
+html[data-eki-tone] .dash-wrap .m-card,
+html[data-eki-tone] .dash-wrap .filters-bar,
+html[data-eki-tone] .dash-wrap .eki-table,
+html .dash-wrap .m-card,
+html .dash-wrap .filters-bar,
+html .dash-wrap .eki-table,
+html .dash-wrap .chart-card,
+html .ops-ana .ops-caja,
+html .ops-ana .ops-tabla,
+html .ops-ana .ops-attn,
+html .ops-ana .ops-ana__bar {
+  background: #ffffff !important;
+  border-color: #d0d0d0 !important;
+  color: #1a1a1a !important;
+  box-shadow: none !important;
+}
+
+html .dash-wrap .eki-table th {
+  background: #ececec !important;
+  color: #1a1a1a !important;
+}
+
+html .dash-wrap .tab-btn.active,
+html .dash-wrap .sub-tab-btn.active,
+html .tab-btn.active {
+  color: #1a1a1a !important;
+  border-bottom-color: #7A4E8E !important;
+}
+
+html .dash-wrap .m-card,
+html .ops-ana .ops-caja {
+  border-left: 3px solid #9A6CAC !important;
+}
+
+html .dash-wrap .filters-bar button,
+html .dash-wrap .btn-meta,
+html .dash-wrap .ranking-pos {
+  background: #7A4E8E !important;
+  color: #ffffff !important;
+}
+
+html[data-eki-tone="campo"] .dash-wrap .tab-btn.active,
+html[data-eki-tone="campo"] .dash-wrap .sub-tab-btn.active {
+  border-bottom-color: #31573c !important;
+}
+
+html[data-eki-tone="campo"] .dash-wrap .m-card,
+html[data-eki-tone="campo"] .ops-ana .ops-caja {
+  border-left-color: #3e6b4a !important;
+}
+
+html[data-eki-tone="campo"] .dash-wrap .filters-bar button,
+html[data-eki-tone="campo"] .dash-wrap .btn-meta,
+html[data-eki-tone="campo"] .dash-wrap .ranking-pos {
+  background: #31573c !important;
+}
+
+html[data-eki-tone="manana"] .dash-wrap .tab-btn.active,
+html[data-eki-tone="manana"] .dash-wrap .sub-tab-btn.active {
+  border-bottom-color: #1f6499 !important;
+}
+
+html[data-eki-tone="manana"] .dash-wrap .m-card,
+html[data-eki-tone="manana"] .ops-ana .ops-caja {
+  border-left-color: #2b7bb8 !important;
+}
+
+html[data-eki-tone="manana"] .dash-wrap .filters-bar button,
+html[data-eki-tone="manana"] .dash-wrap .btn-meta,
+html[data-eki-tone="manana"] .dash-wrap .ranking-pos {
+  background: #1f6499 !important;
+}
+
+html .dash-wrap .btn-excel {
+  background: #1f7a3a !important;
+  color: #ffffff !important;
+}
+
+html .dash-wrap [style*="color:#aaa"],
+html .dash-wrap [style*="color:#666"],
+html .dash-wrap [style*="color:#6C6C7A"],
+html .dash-wrap [style*="color:#868e96"] {
+  color: #1a1a1a !important;
+}

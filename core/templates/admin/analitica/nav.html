@@ -1,0 +1,9 @@
+<nav class="crm-nav" aria-label="Secciones de Analítica">
+  <a href="?tab=portfolio{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}&amp;cargar=1{% endif %}{% if grupo_filtro %}&amp;grupo={{ grupo_filtro }}{% endif %}" {% if tab_actual == 'portfolio' %}aria-current="page"{% endif %}>Clientes</a>
+  <a href="?tab=learning&amp;section=reportes{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}{% if grupo_filtro %}&amp;grupo={{ grupo_filtro }}{% endif %}" {% if tab_actual == 'learning' and learning_section != 'embudo' %}aria-current="page"{% endif %}>Cursos y avance</a>
+  <a href="?tab=retencion{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}" {% if tab_actual == 'retencion' %}aria-current="page"{% endif %}>Centro de Éxito</a>
+  <a href="?tab=commercial{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}" {% if tab_actual == 'commercial' %}aria-current="page"{% endif %}>Nat / comercial</a>
+  <a href="?tab=ai_ops{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}" {% if tab_actual == 'ai_ops' %}aria-current="page"{% endif %}>IA y Twilio</a>
+  <a href="?tab=executive{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}" {% if tab_actual == 'executive' %}aria-current="page"{% endif %}>Pulso (filtros)</a>
+  <a href="?tab=territorio{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}{% endif %}" {% if tab_actual == 'territorio' %}aria-current="page"{% endif %}>Territorio y señales</a>
+</nav>

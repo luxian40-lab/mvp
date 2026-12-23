@@ -21,7 +21,10 @@ class AdminListadosOrdenTests(SimpleTestCase):
         self.assertIn('nombre', adm.list_display)
         self.assertIn('activo', adm.list_display)
         self.assertIn('plan_linea_meta', adm.list_display)
+        self.assertIn('estudiantes_activos', adm.list_display)
+        self.assertIn('cursos_asignados', adm.list_display)
         self.assertEqual(len(adm.list_display), 6)
+        self.assertEqual(adm.list_display_links, ('nombre',))
         self.assertNotIn('mapa_cobertura_rapido', adm.list_display)
         self.assertTrue(adm.compressed_fields)
         self.assertNotIn('fecha_registro', adm.list_display)
@@ -57,6 +60,19 @@ class AdminListadosOrdenTests(SimpleTestCase):
         self.assertNotIn('twilio_auth_token', by_title['Datos y logo']['fields'])
         self.assertIn('twilio_auth_token', by_title['WhatsApp avanzado']['fields'])
 
+    def test_cliente_columnas_plan_y_fallos_en_listado(self):
+        adm = ClienteAdmin(Cliente, site)
+        org = Cliente(nombre='Coop', plan_linea_meta='curso_asesor', activo=True)
+        plan_html = str(adm.plan_linea_meta(org))
+        self.assertIn('OP1', plan_html)
+        org_sin = Cliente(nombre='Vacía', plan_linea_meta='', activo=True)
+        self.assertIn('Sin plan', str(adm.plan_linea_meta(org_sin)))
+        org.n_fallos_hoy = 2
+        org.n_estudiantes_act = 5
+        est_html = str(adm.estudiantes_activos(org))
+        self.assertIn('Fallos hoy', est_html)
+        self.assertIn('2', est_html)
+
     def test_cliente_logo_thumb_usa_clase_css(self):
         adm = ClienteAdmin(Cliente, site)
         org = Cliente(nombre='Cenipalma', logo_url='')
@@ -78,6 +94,8 @@ class AdminListadosOrdenTests(SimpleTestCase):
                 'crm_organizacion',
                 'crm_plan',
                 'crm_curso',
+                'crm_estado_chat_espejo',
+                'crm_estados_linea',
                 'crm_estado',
                 'crm_actividad',
             ),

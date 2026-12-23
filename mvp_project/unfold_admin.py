@@ -14,15 +14,15 @@ from mvp_project.static_safe import static_safe
 
 
 def _eki_admin_styles(request):
-    return static_safe("admin/css/eki_admin_unfold.css")
+    return static_safe("admin/css/eki_admin_unfold.css") + "?v=20261222h"
 
 
 def _eki_inicio_styles(request):
-    return static_safe("admin/css/inicio.css")
+    return static_safe("admin/css/inicio.css") + "?v=20261222h"
 
 
 def _eki_admin_tones_styles(request):
-    return static_safe("admin/css/eki_admin_tones.css")
+    return static_safe("admin/css/eki_admin_tones.css") + "?v=20261222h"
 
 
 def _eki_eco_graph_script(request):

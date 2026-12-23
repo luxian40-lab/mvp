@@ -1,7 +1,7 @@
 {% extends "admin/base_site.html" %}
 {% load static l10n %}
 
-{% block title %}Dashboard - Eki{% endblock %}
+{% block title %}Analítica - Eki{% endblock %}
 
 {% block breadcrumbs %}
 <div class="breadcrumbs">
@@ -12,7 +12,7 @@
 
 {% block extrastyle %}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="{% static 'admin/css/eki_analitica.css' %}?v=20261210a">
+<link rel="stylesheet" href="{% static 'admin/css/eki_analitica.css' %}?v=20261222e">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 <style>
@@ -27,7 +27,7 @@
         --eki-bg: transparent;
         --eki-card: var(--eki-box-bg, var(--color-base-50, #fff));
         --eki-text: var(--eki-ink, #1e1b24);
-        --eki-muted: var(--eki-ink-muted, #6b6575);
+        --eki-muted: #333333;
         --eki-border: var(--eki-box-border, rgba(30, 27, 36, 0.08));
         --eki-radius: 12px;
     }
@@ -37,10 +37,10 @@
         font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
     }
     .dash-wrap .ops-ana { background: transparent; padding: 0; border-radius: 0; }
-    html.dark .dash-wrap, html[data-eki-tone="noche"] .dash-wrap { background: #16131C; color: #F6F1F8; }
+    html.dark .dash-wrap, html[data-eki-tone="noche"] .dash-wrap { background: #f3f4f6; color: #1a1a1a; }
     html.dark .dash-wrap .m-card, html.dark .dash-wrap .filters-bar, html.dark .dash-wrap .eki-table,
     html[data-eki-tone="noche"] .dash-wrap .m-card, html[data-eki-tone="noche"] .dash-wrap .filters-bar, html[data-eki-tone="noche"] .dash-wrap .eki-table {
-        background: #241E2C; color: #F6F1F8; border-color: rgba(244, 232, 248, 0.14); box-shadow: none;
+        background: #fafafa; color: #1a1a1a; border-color: #d0d0d0; box-shadow: none;
     }
     .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
     .dash-header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; color: var(--eki-text); margin: 0; }
@@ -50,7 +50,7 @@
         font-size: 0.875rem; font-weight: 600; color: var(--eki-primary);
         text-decoration: none; margin-bottom: 10px;
     }
-    .dash-back:hover { text-decoration: underline; color: #7A4E8E; }
+    .dash-back:hover { text-decoration: underline; color: #1a1a1a; }
 
     /* === Tabs (pill estilo Unfold) === */
     .ana-nav { margin: 0 0 28px; }
@@ -68,9 +68,9 @@
         max-width: 100%;
         border-bottom: 1px solid rgba(31, 31, 40, 0.08);
     }
-    .tab-btn { padding: 0 0 2px; font-size: 0.95rem; font-weight: 600; color: #6C6C7A; cursor: pointer; border: none; background: none; border-bottom: none; margin-bottom: 0; border-radius: 0; box-shadow: none; }
-    .tab-btn:hover { color: #5F3A6E; background: transparent; }
-    .tab-btn.active { color: #5F3A6E; background: transparent; box-shadow: none; border-bottom: 2px solid #9A6CAC; }
+    .tab-btn { padding: 0 0 2px; font-size: 0.95rem; font-weight: 600; color: #1a1a1a; cursor: pointer; border: none; background: none; border-bottom: none; margin-bottom: 0; border-radius: 0; box-shadow: none; }
+    .tab-btn:hover { color: #1a1a1a; background: transparent; }
+    .tab-btn.active { color: #1a1a1a; background: transparent; box-shadow: none; border-bottom: 2px solid #1a1a1a; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
@@ -483,8 +483,8 @@
     .drip-badge { display: inline-block; background: var(--eki-primary-soft); color: var(--eki-primary); padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; margin-left: 8px; }
     .sub-tab-nav { display: none; gap: 8px; margin: -12px 0 20px; flex-wrap: wrap; align-items: center; }
     .sub-tab-nav.visible { display: flex; }
-    .sub-tab-btn { padding: 0 0 2px; font-size: 0.9rem; font-weight: 600; border: none; border-radius: 0; background: transparent; color: #6C6C7A; cursor: pointer; }
-    .sub-tab-btn.active { background: transparent; color: #5F3A6E; border-bottom: 2px solid #9A6CAC; }
+    .sub-tab-btn { padding: 0 0 2px; font-size: 0.9rem; font-weight: 600; border: none; border-radius: 0; background: transparent; color: #1a1a1a; cursor: pointer; }
+    .sub-tab-btn.active { background: transparent; color: #1a1a1a; border-bottom: 2px solid #7A4E8E; }
     .sub-tab-link { font-size: 0.85rem; font-weight: 600; color: var(--eki-primary); text-decoration: none; margin-left: auto; }
     .mono { font-family: ui-monospace, monospace; font-size: 0.82rem; }
 </style>
@@ -502,8 +502,8 @@
             </p>
         </div>
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-            <a href="{% url 'conversaciones' %}" style="font-size:0.9rem;font-weight:600;color:#6C6C7A;text-decoration:none;">Conversaciones</a>
-            <a href="?tab=commercial" style="font-size:0.9rem;font-weight:600;color:#6C6C7A;text-decoration:none;">Nat</a>
+            <a href="{% url 'conversaciones' %}" style="font-size:0.9rem;font-weight:600;color:#1a1a1a;text-decoration:none;">Conversaciones</a>
+            <a href="?tab=commercial" style="font-size:0.9rem;font-weight:600;color:#1a1a1a;text-decoration:none;">Nat</a>
         </div>
     </div>
 

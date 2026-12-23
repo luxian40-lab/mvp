@@ -57,12 +57,17 @@
       },
       body: JSON.stringify({ pregunta: pregunta }),
     })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        if (data && data.ok) {
+      .then(function (r) {
+        return r.json().then(function (data) {
+          return { okHttp: r.ok, data: data };
+        });
+      })
+      .then(function (pack) {
+        var data = pack.data || {};
+        if (pack.okHttp && data.ok) {
           appendMsg('assistant', data.respuesta || '');
         } else {
-          appendMsg('assistant', (data && data.error) || 'No pude responder.');
+          appendMsg('assistant', data.error || 'No pude responder.');
         }
       })
       .catch(function () {

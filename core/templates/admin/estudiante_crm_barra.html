@@ -1,4 +1,79 @@
 {% if eki_crm %}
+<style>
+    /* Lectura rápida: persona → org → línea → estado antes que plan/curso/actividad. */
+    #result_list th.column-crm_estados_linea,
+    #result_list td.field-crm_estados_linea {
+        min-width: 10.5rem;
+    }
+    #result_list td.field-crm_estados_linea .eki-est-meta {
+        font-size: 0.8125rem;
+        line-height: 1.35;
+        white-space: normal;
+        max-width: 16rem;
+    }
+    #result_list td.field-crm_estado .eki-crm-chip,
+    #result_list td.field-crm_estado_chat_espejo .eki-est-estado {
+        white-space: nowrap;
+    }
+
+    /* Barra del listado: borde suave, marca #5F3A6E, sin sombras pesadas. */
+    .eki-crm {
+        color: #5F3A6E;
+    }
+    .dark .eki-crm {
+        color: #ece4ef;
+    }
+    .eki-crm > .eki-crm-bar,
+    .eki-crm-panel,
+    .eki-crm-drop {
+        border: 1px solid rgba(95, 58, 110, 0.14);
+        border-radius: 12px;
+        box-shadow: none;
+        background: #fff;
+    }
+    .dark .eki-crm > .eki-crm-bar,
+    .dark .eki-crm-panel,
+    .dark .eki-crm-drop {
+        border-color: rgba(244, 232, 248, 0.14);
+        background: var(--color-base-900, #16141b);
+    }
+    .eki-crm-combo,
+    .eki-crm-resumen,
+    .eki-crm-busca,
+    .eki-crm-tab,
+    .eki-crm-actualizar {
+        border-color: rgba(95, 58, 110, 0.2);
+        box-shadow: none;
+        color: inherit;
+    }
+    .eki-crm-kpis strong {
+        color: #5F3A6E;
+    }
+    .dark .eki-crm-kpis strong {
+        color: #f6f1f8;
+    }
+    .eki-crm-kpi > span,
+    .eki-crm-combo__n,
+    .eki-crm-op__n,
+    .eki-crm-tab span {
+        color: rgba(95, 58, 110, 0.65);
+    }
+    .dark .eki-crm-kpi > span,
+    .dark .eki-crm-combo__n,
+    .dark .eki-crm-op__n,
+    .dark .eki-crm-tab span {
+        color: rgba(236, 228, 239, 0.72);
+    }
+    .eki-crm-tab.is-active {
+        background: #5F3A6E;
+        border-color: #5F3A6E;
+        color: #fff;
+        box-shadow: none;
+    }
+    .eki-crm-tab.is-active span {
+        color: rgba(255, 255, 255, 0.85);
+    }
+</style>
 <section
     class="eki-crm"
     x-data="{

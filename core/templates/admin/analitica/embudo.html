@@ -12,13 +12,14 @@
 {% endblock %}
 
 {% block extrastyle %}
-<link rel="stylesheet" href="{% static 'admin/css/eki_crm_analitica.css' %}?v=20261217a">
+<link rel="stylesheet" href="{% static 'admin/css/eki_crm_analitica.css' %}?v=20261222i">
 {% endblock %}
 
 {% block content %}
 <div class="crm-ficha" id="crm-analitica">
   <h1>Embudo</h1>
   <p class="crm-lead">Dónde está hoy cada persona de un curso. No es un embudo de conversión: nadie cae de un paso a otro. Cada persona cuenta en un solo lugar.</p>
+  {% include 'admin/analitica/nav.html' %}
 
   <p>
     <a class="crm-back" href="?tab=portfolio{% if cliente_filtro %}&amp;cliente={{ cliente_filtro }}&amp;cargar=1{% endif %}{% if grupo_filtro %}&amp;grupo={{ grupo_filtro }}{% endif %}">← Ficha del cliente</a>

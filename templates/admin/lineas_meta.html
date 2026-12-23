@@ -6,33 +6,85 @@
 {% block extrastyle %}
 {{ block.super }}
 <style>
-  .lineas-eki { max-width: 920px; color: #1e1b24; }
+  .lineas-eki {
+    --lineas-titulo: #5F3A6E;
+    --lineas-accent: #9A6CAC;
+    --lineas-borde: rgba(95, 58, 110, 0.1);
+    --lineas-fila: rgba(95, 58, 110, 0.07);
+    max-width: 960px;
+    color: #1a1a1a;
+    background: transparent;
+  }
   .lineas-eki h1 {
     margin: 0 0 0.35rem;
     font-size: 1.55rem;
     font-weight: 700;
     letter-spacing: -0.03em;
+    color: #1a1a1a;
   }
   .lineas-eki__sub {
     margin: 0 0 1.4rem;
-    color: #6b6575;
+    color: #333333;
     font-size: 0.95rem;
     line-height: 1.55;
     max-width: 40rem;
   }
-  .lineas-eki__grid {
-    display: grid;
-    gap: 1rem;
-    grid-template-columns: 1fr;
-  }
-  @media (min-width: 760px) {
-    .lineas-eki__grid { grid-template-columns: 1fr 1fr; }
-  }
-  .lineas-eki__card {
+  .lineas-eki__table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--lineas-borde);
+    border-radius: 10px;
     background: #fff;
-    border: 1px solid rgba(30, 27, 36, 0.12);
-    border-radius: 12px;
-    padding: 1.1rem 1.2rem 1.2rem;
+    box-shadow: none;
+  }
+  .lineas-eki__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .lineas-eki__table caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .lineas-eki__table th,
+  .lineas-eki__table td {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--lineas-fila);
+  }
+  .lineas-eki__table thead th {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #1a1a1a;
+    background: rgba(154, 108, 172, 0.06);
+    border-bottom: 2px solid rgba(154, 108, 172, 0.2);
+  }
+  .lineas-eki__table tbody tr:last-child td,
+  .lineas-eki__table tbody tr.lineas-eki__alerta-row td {
+    border-bottom: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lineas-eki__table tbody tr:not(.lineas-eki__alerta-row) {
+      transition: background-color 100ms ease;
+    }
+  }
+  .lineas-eki__table tbody tr:not(.lineas-eki__alerta-row):hover {
+    background: rgba(154, 108, 172, 0.05);
+  }
+  .lineas-eki__nombre {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
   }
   .lineas-eki__modo {
     display: inline-block;
@@ -40,39 +92,61 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #7A4E8E;
-    margin: 0 0 0.35rem;
+    color: var(--lineas-accent);
+    margin: 0 0 0.4rem;
   }
-  .lineas-eki__card h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.15rem;
+  .lineas-eki__entra {
+    margin: 0;
+    line-height: 1.5;
+    color: #3a3344;
+    font-size: 0.86rem;
   }
-  .lineas-eki__card p { margin: 0 0 0.85rem; line-height: 1.5; color: #3a3344; }
-  .lineas-eki__dl { margin: 0; }
-  .lineas-eki__dl div {
+  .lineas-eki__numero { margin: 0; word-break: break-all; }
+  .lineas-eki__meta { margin: 0; }
+  .lineas-eki__meta div {
     display: grid;
-    grid-template-columns: 7.5rem 1fr;
-    gap: 0.35rem 0.75rem;
-    font-size: 0.88rem;
-    padding: 0.28rem 0;
-    border-top: 1px solid rgba(30, 27, 36, 0.08);
+    grid-template-columns: 5.5rem 1fr;
+    gap: 0.2rem 0.5rem;
+    font-size: 0.84rem;
+    padding: 0.2rem 0;
   }
-  .lineas-eki__dl dt { color: #6b6575; margin: 0; }
-  .lineas-eki__dl dd { margin: 0; word-break: break-all; }
+  .lineas-eki__meta div + div {
+    border-top: 1px solid var(--lineas-fila);
+    padding-top: 0.35rem;
+    margin-top: 0.15rem;
+  }
+  .lineas-eki__meta dt { color: #333333; margin: 0; }
+  .lineas-eki__meta dd { margin: 0; word-break: break-all; }
+  .lineas-eki__alerta-row td { padding-top: 0; padding-bottom: 0.85rem; }
   .lineas-eki__alerta {
-    margin: 0.85rem 0 0;
+    margin: 0;
     padding: 0.55rem 0.7rem;
     background: #fffbeb;
     color: #92400e;
+    border: 1px solid rgba(146, 64, 14, 0.12);
     border-radius: 8px;
     font-size: 0.86rem;
   }
+  .lineas-eki__vacio {
+    margin: 0;
+    padding: 1.25rem 1rem;
+    color: #333333;
+  }
   .lineas-eki__pie {
     margin: 1.25rem 0 0;
-    color: #6b6575;
+    color: #333333;
     font-size: 0.88rem;
   }
-  .lineas-eki__pie a { color: #7A4E8E; }
+  .lineas-eki__pie a {
+    color: var(--lineas-accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .lineas-eki__pie a:hover,
+  .lineas-eki__pie a:focus-visible {
+    color: var(--lineas-titulo);
+    text-decoration: underline;
+  }
 </style>
 {% endblock %}
 
@@ -84,37 +158,61 @@
     en la versión Meta puede seguir con planes mensuales; en la línea de curso lineal
     sigue hasta acabar el curso.
   </p>
-  <div class="lineas-eki__grid">
-    {% for ficha in fichas %}
-    <article class="lineas-eki__card">
-      <p class="lineas-eki__modo">{{ ficha.modo }}</p>
-      <h2>{{ ficha.nombre }}</h2>
-      <p>{{ ficha.entra }}</p>
-      <dl class="lineas-eki__dl">
-        <div>
-          <dt>Número</dt>
-          <dd>{% if ficha.e164 %}+{{ ficha.e164 }}{% else %}sin número en el entorno{% endif %}</dd>
-        </div>
-        <div>
-          <dt>Phone id</dt>
-          <dd>{{ ficha.phone_id|default:"sin dato" }}</dd>
-        </div>
-        <div>
-          <dt>Cuenta Meta</dt>
-          <dd>{% if ficha.waba %}{{ ficha.waba }}{% else %}sin WABA en el entorno{% endif %}</dd>
-        </div>
-      </dl>
-      {% if ficha.sin_waba %}
-      <p class="lineas-eki__alerta">
-        Falta WHATSAPP_BUSINESS_ACCOUNT_ID_2. Sin eso no se pueden crear plantillas ni
-        campañas de esta línea.
-      </p>
-      {% endif %}
-    </article>
-    {% empty %}
-    <p>No hay líneas en el entorno.</p>
-    {% endfor %}
+  {% if fichas %}
+  <div class="lineas-eki__table-wrap">
+    <table class="lineas-eki__table">
+      <caption>Líneas WhatsApp configuradas en el entorno</caption>
+      <thead>
+        <tr>
+          <th scope="col">Nombre</th>
+          <th scope="col">Uso / modo</th>
+          <th scope="col">Número</th>
+          <th scope="col">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ficha in fichas %}
+        <tr>
+          <td>
+            <p class="lineas-eki__nombre">{{ ficha.nombre }}</p>
+          </td>
+          <td>
+            <p class="lineas-eki__modo">{{ ficha.modo }}</p>
+            <p class="lineas-eki__entra">{{ ficha.entra }}</p>
+          </td>
+          <td>
+            <p class="lineas-eki__numero">{% if ficha.e164 %}+{{ ficha.e164 }}{% else %}sin número en el entorno{% endif %}</p>
+          </td>
+          <td>
+            <dl class="lineas-eki__meta">
+              <div>
+                <dt>Phone id</dt>
+                <dd>{{ ficha.phone_id|default:"sin dato" }}</dd>
+              </div>
+              <div>
+                <dt>Cuenta Meta</dt>
+                <dd>{% if ficha.waba %}{{ ficha.waba }}{% else %}sin WABA en el entorno{% endif %}</dd>
+              </div>
+            </dl>
+          </td>
+        </tr>
+        {% if ficha.sin_waba %}
+        <tr class="lineas-eki__alerta-row">
+          <td colspan="4">
+            <p class="lineas-eki__alerta">
+              Falta WHATSAPP_BUSINESS_ACCOUNT_ID_2. Sin eso no se pueden crear plantillas ni
+              campañas de esta línea.
+            </p>
+          </td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
+  {% else %}
+  <p class="lineas-eki__vacio">No hay líneas en el entorno.</p>
+  {% endif %}
   <p class="lineas-eki__pie">
     Las plantillas se crean en la cuenta de cada línea.
     <a href="{% url 'admin:core_plantillameta_changelist' %}">Plantillas Meta</a>

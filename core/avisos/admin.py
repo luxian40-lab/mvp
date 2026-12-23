@@ -203,7 +203,15 @@ class RecordatorioCursoForm(AvisoModuloForm):
 @admin.register(RecordatorioCurso)
 class RecordatorioCursoAdmin(ModelAdmin):
     form = RecordatorioCursoForm
-    list_display = ('cliente', 'curso', 'col_regla', 'col_plantilla', 'activo', 'col_enviados')
+    list_display = (
+        'cliente',
+        'curso',
+        'col_linea',
+        'col_plantilla',
+        'col_regla',
+        'activo',
+        'col_enviados',
+    )
     list_filter = ('activo', 'cliente')
     list_select_related = ('cliente', 'curso', 'plantilla')
     readonly_fields = ('col_estado', 'col_hoy')
@@ -214,6 +222,10 @@ class RecordatorioCursoAdmin(ModelAdmin):
         ('Cuándo', {'fields': ('dias_sin_avanzar', 'repetir_cada_dias', 'maximo_envios', 'hora', 'activo_hasta')}),
         ('Envío', {'fields': ('phone_number_id', 'plantilla', 'activo')}),
     )
+
+    @display(description='Línea')
+    def col_linea(self, obj):
+        return dict(lineas_disponibles()).get(obj.phone_number_id, obj.phone_number_id)
 
     @display(description='Regla')
     def col_regla(self, obj):

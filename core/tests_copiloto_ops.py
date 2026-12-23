@@ -45,6 +45,8 @@ class CopilotoOpsTests(TestCase):
         self.assertEqual(out['fuente'], 'reglas')
         self.assertIn('envíos', out['respuesta'].lower())
         self.assertIn('producción', out['respuesta'].lower())
+        self.assertIn('meta', out['respuesta'].lower())
+        self.assertIn('131047', out['respuesta'])
 
     @override_settings(TWILIO_ACCOUNT_SID='', TWILIO_AUTH_TOKEN='', OPENAI_API_KEY='')
     def test_reglas_programas_y_codigo(self):

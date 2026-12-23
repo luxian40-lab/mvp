@@ -195,11 +195,19 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
     )
 
     mensajes = _mensajes_14_dias() if puede_log else _serie_vacia(ahora)
+    if puede_log:
+        from core.admin.home_data_armar_webhook import sumar_fallos_entrega
+
+        errores = sumar_fallos_entrega(errores)
     lineas = _lineas_locales(
         mensajes_hoy=mensajes['hoy'] if puede_log else None,
         sin_respuesta_24=sin_respuesta_24 if puede_wh else None,
         puede_log=puede_log,
         puede_wh=puede_wh,
+        por_linea=mensajes.get('por_linea') or {},
+        fallos_por_linea=mensajes.get('fallos_por_linea') or {},
+        sin_linea_hoy=int(mensajes.get('sin_linea_hoy') or 0),
+        fallos_hoy=mensajes.get('fallos_hoy'),
     )
     acciones = armar_acciones_inicio(
         puede_cert=puede_cert,
@@ -235,7 +243,17 @@ def _armar(user, ahora, saludo: str, fecha: str) -> dict:
     )
 
 
-def _lineas_locales(*, mensajes_hoy, sin_respuesta_24, puede_log: bool, puede_wh: bool) -> list[dict]:
+def _lineas_locales(
+    *,
+    mensajes_hoy,
+    sin_respuesta_24,
+    puede_log: bool,
+    puede_wh: bool,
+    por_linea: dict | None = None,
+    fallos_por_linea: dict | None = None,
+    sin_linea_hoy: int = 0,
+    fallos_hoy=None,
+) -> list[dict]:
     try:
         from core.campanas.plantilla_meta_editor import lineas_disponibles
 
@@ -244,56 +262,115 @@ def _lineas_locales(*, mensajes_hoy, sin_respuesta_24, puede_log: bool, puede_wh
         logger.info('no se leyeron las lineas configuradas', exc_info=True)
         configuradas = []
     una = len(configuradas) == 1
+    mapa = por_linea or {}
+    fallos_mapa = fallos_por_linea or {}
     filas = []
     for phone_id, nombre in configuradas:
+        if not puede_log:
+            mensajes = None
+            fallos = None
+        elif una:
+            mensajes = mensajes_hoy
+            fallos = fallos_hoy
+        else:
+            mensajes = int(mapa.get(phone_id, 0))
+            fallos = int(fallos_mapa.get(phone_id, 0))
         filas.append({
             'id': phone_id,
             'nombre': nombre,
-            'mensajes_hoy': mensajes_hoy if una and puede_log else None,
+            'mensajes_hoy': mensajes,
             'sin_respuesta_24h': sin_respuesta_24 if una and puede_wh else None,
-            'aproximado': not una,
+            'fallos_hoy': fallos,
+            'sin_linea': int(sin_linea_hoy or 0) if puede_log and not una else 0,
         })
     return filas
 
 
 def _mensajes_14_dias() -> dict:
+    from django.db.models import Q
     from django.db.models.functions import TruncDate
 
+    from core.lineas.meta import lineas_producto
     from core.models import WhatsappLog
 
     ahora = timezone.localtime()
     hoy = ahora.date()
     desde = hoy - timedelta(days=13)
     inicio = timezone.make_aware(datetime.combine(desde, time.min), ahora.tzinfo)
+    fallo = (
+        Q(estado__iexact='failed')
+        | Q(estado__iexact='undelivered')
+        | Q(estado__iexact='error')
+        | (Q(error_codigo__isnull=False) & ~Q(error_codigo=''))
+    )
     filas = (
         WhatsappLog.objects.filter(canal='meta', fecha__gte=inicio)
         .annotate(dia=TruncDate('fecha'))
-        .values('dia')
-        .annotate(n=Count('id'))
+        .values('dia', 'phone_id')
+        .annotate(
+            n=Count('id'),
+            fallos=Count('id', filter=Q(tipo='SENT') & fallo),
+        )
     )
     por_dia = {}
+    por_dia_linea = {}
     for fila in filas:
         dia = fila['dia']
         if hasattr(dia, 'date'):
             dia = dia.date()
-        por_dia[dia] = int(fila['n'] or 0)
+        phone = (fila.get('phone_id') or '').strip()
+        n = int(fila['n'] or 0)
+        por_dia[dia] = por_dia.get(dia, 0) + n
+        por_dia_linea[(dia, phone)] = {
+            'n': n,
+            'fallos': int(fila['fallos'] or 0),
+        }
+    nombres = [(linea.phone_id, linea.nombre) for linea in lineas_producto() if linea.phone_id]
+    varias = len(nombres) > 1
     labels = []
-    data = []
+    dias = []
     for i in range(13, -1, -1):
         dia = hoy - timedelta(days=i)
         labels.append(dia.strftime('%d/%m'))
-        data.append(por_dia.get(dia, 0))
+        dias.append(dia)
+    colores = (
+        'var(--color-primary-700)',
+        'var(--color-primary-500)',
+        'var(--color-primary-300)',
+        'var(--color-base-400)',
+    )
+    datasets = []
+    if varias:
+        for indice, (phone, nombre) in enumerate(nombres):
+            datasets.append({
+                'label': nombre,
+                'data': [por_dia_linea.get((dia, phone), {}).get('n', 0) for dia in dias],
+                'backgroundColor': colores[indice % len(colores)],
+                'borderWidth': 0,
+            })
+        sin_linea_serie = [por_dia_linea.get((dia, ''), {}).get('n', 0) for dia in dias]
+        if any(sin_linea_serie):
+            datasets.append({
+                'label': 'Sin línea',
+                'data': sin_linea_serie,
+                'backgroundColor': colores[-1],
+                'borderWidth': 0,
+            })
+        nota = 'Cada barra es una línea. Sin línea agrupa mensajes sin phone_id.' if any(sin_linea_serie) else ''
+    else:
+        datasets.append({
+            'label': 'Meta',
+            'data': [por_dia.get(dia, 0) for dia in dias],
+            'backgroundColor': 'var(--color-primary-500)',
+            'borderColor': 'var(--color-primary-600)',
+            'borderWidth': 0,
+        })
+        nota = ''
     import json
 
     chart_data = json.dumps({
         'labels': labels,
-        'datasets': [{
-            'label': 'Meta',
-            'data': data,
-            'backgroundColor': 'var(--color-primary-500)',
-            'borderColor': 'var(--color-primary-600)',
-            'borderWidth': 0,
-        }],
+        'datasets': datasets,
     })
     chart_options = json.dumps({
         'scales': {
@@ -302,14 +379,28 @@ def _mensajes_14_dias() -> dict:
         },
         'plugins': {'legend': {'display': True}},
     })
+    por_linea = {}
+    fallos_por_linea = {}
+    sin_linea_hoy = 0
+    fallos_hoy = 0
+    for (dia, phone), cuenta in por_dia_linea.items():
+        if dia != hoy:
+            continue
+        fallos_hoy += cuenta['fallos']
+        if not phone:
+            sin_linea_hoy += cuenta['n']
+            continue
+        por_linea[phone] = por_linea.get(phone, 0) + cuenta['n']
+        fallos_por_linea[phone] = fallos_por_linea.get(phone, 0) + cuenta['fallos']
     return {
         'hoy': por_dia.get(hoy, 0),
+        'por_linea': por_linea,
+        'fallos_por_linea': fallos_por_linea,
+        'sin_linea_hoy': sin_linea_hoy,
+        'fallos_hoy': fallos_hoy,
         'chart_data': chart_data,
         'chart_options': chart_options,
-        'nota': (
-            'Una serie Meta. El historial no guarda la línea, '
-            'así que principal y línea 2 no se separan.'
-        ),
+        'nota': nota,
     }
 
 
@@ -330,6 +421,10 @@ def _serie_vacia(ahora) -> dict:
         }),
         'chart_options': '{}',
         'nota': '',
+        'por_linea': {},
+        'fallos_por_linea': {},
+        'sin_linea_hoy': 0,
+        'fallos_hoy': None,
     }
 
 
@@ -451,12 +546,13 @@ def _vacio(saludo: str, fecha: str, ahora) -> dict:
             },
         ],
         'acciones': [],
+        'frase': 'Las líneas están al día.',
         'lineas': [],
         'chart_data': serie['chart_data'],
         'chart_options': serie['chart_options'],
         'mensajes_nota': '',
         'errores': [],
         'errores_tabla': {'headers': ['Hora', 'Qué pasó', 'Teléfono', 'Línea'], 'rows': []},
-        'errores_url': '/admin/core/metawebhookevento/?resultado__exact=error',
+        'errores_url': '/admin/core/whatsapplog/?codigo_twilio=fallos',
         'badges': {'plantillas': 0, 'modulos': 0},
     }

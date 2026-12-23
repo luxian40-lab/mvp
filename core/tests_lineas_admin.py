@@ -26,6 +26,22 @@ class LineasAdminTests(TestCase):
         User.objects.create_superuser('lineas_admin', 'lineas@t.com', 'pass12345')
         self.client.login(username='lineas_admin', password='pass12345')
 
+    def test_la_tabla_lista_cada_linea_por_nombre(self):
+        pagina = self.client.get(reverse('admin_lineas_meta'))
+        self.assertEqual(pagina.status_code, 200)
+        self.assertContains(pagina, 'lineas-eki__table')
+        self.assertContains(pagina, 'Línea principal')
+        self.assertContains(pagina, 'Línea 2')
+
+    def test_la_tabla_usa_colores_marca_eki_sin_sombras_pesadas(self):
+        pagina = self.client.get(reverse('admin_lineas_meta'))
+        self.assertEqual(pagina.status_code, 200)
+        self.assertContains(pagina, '#5F3A6E')
+        self.assertContains(pagina, '#9A6CAC')
+        self.assertContains(pagina, 'box-shadow: none')
+        self.assertNotContains(pagina, 'box-shadow: 0 8px')
+        self.assertNotContains(pagina, 'box-shadow: 0 12px')
+
     def test_la_pantalla_dice_quien_inicia_y_como_sigue_cada_linea(self):
         pagina = self.client.get(reverse('admin_lineas_meta'))
         self.assertEqual(pagina.status_code, 200)

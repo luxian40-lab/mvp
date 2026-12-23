@@ -2,6 +2,22 @@
 from __future__ import annotations
 
 
+def _frase_hoy(lineas: list[dict], acciones: list[dict]) -> str:
+    fallos = 0
+    for linea in lineas:
+        try:
+            fallos += int(linea.get('fallos_hoy') or 0)
+        except (TypeError, ValueError):
+            continue
+    if fallos == 1:
+        return 'Hoy hay 1 fallo de entrega.'
+    if fallos > 1:
+        return f'Hoy hay {fallos} fallos de entrega.'
+    if acciones:
+        return 'Hay pendientes para abrir hoy.'
+    return 'Las líneas están al día.'
+
+
 def respuesta_inicio_armada(
     *,
     saludo: str,
@@ -44,6 +60,7 @@ def respuesta_inicio_armada(
             },
         ],
         'acciones': acciones[:6],
+        'frase': _frase_hoy(lineas, acciones),
         'lineas': lineas,
         'chart_data': mensajes['chart_data'],
         'chart_options': mensajes['chart_options'],
@@ -56,7 +73,7 @@ def respuesta_inicio_armada(
                 for e in errores
             ],
         },
-        'errores_url': '/admin/core/metawebhookevento/?resultado__exact=error',
+        'errores_url': '/admin/core/whatsapplog/?codigo_twilio=fallos',
         'badges': {
             'plantillas': plantillas if puede_plantilla else 0,
             'modulos': borradores if puede_modulo else 0,

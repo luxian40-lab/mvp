@@ -314,12 +314,18 @@ def snapshot_ops(*, horas: int = 24) -> dict[str, Any]:
 def _respuesta_reglas(pregunta: str, ctx: dict[str, Any]) -> str:
     env = ctx.get('entorno') or {}
     donde = 'PRODUCCIÓN (eki-prod-final)' if env.get('es_produccion') else 'este entorno NO se marca como producción'
+    meta = ctx.get('meta_fallos_24h') or {}
+    if isinstance(meta, dict) and meta:
+        meta_txt = ', '.join(f'{codigo}={n}' for codigo, n in meta.items())
+    else:
+        meta_txt = 'ninguno'
     lineas = [
         f'Estamos en {donde}. DEBUG={env.get("debug")}.',
+        f"Meta en {ctx.get('ventana_horas')} h, por código: {meta_txt}.",
+        'Si aparece 131047, la persona tiene que escribir a esa línea, o el aviso sale con plantilla aprobada.',
         f"Últimas {ctx.get('ventana_horas')} h: {ctx.get('wa_enviados')} envíos WA, "
         f"{ctx.get('wa_fallos')} fallos "
-        f"Twilio 63021={ctx.get('n_63021')}, 63019={ctx.get('n_63019')}. "
-        f"Meta por código: {ctx.get('meta_fallos_24h') or 'ninguno'}.",
+        f"Twilio 63021={ctx.get('n_63021')}, 63019={ctx.get('n_63019')}.",
         f"Twilio: {ctx.get('twilio_badge')}. From {ctx.get('wa_from_mask')}. "
         f"ffmpeg: {ctx.get('ffmpeg')}.",
         f"Demo Riendas curso id: {ctx.get('demo_riendas_curso_id')}.",
