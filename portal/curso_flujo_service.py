@@ -210,12 +210,12 @@ def embudo_curso_portal(org, curso_id: int) -> dict | None:
     )
 
 
-def programa_reportes_admin(org) -> tuple[dict, dict]:
+def programa_reportes_admin(org, grupo_id: int | None = None) -> tuple[dict, dict]:
     """Misma base que portal/analitica?s=uso para el admin (sin UI de NPS aquí)."""
     from portal.metricas_curso import metricas_cursos
     from portal.uso_plataforma import uso_plataforma
 
-    return uso_plataforma(org), metricas_cursos(org)
+    return uso_plataforma(org, grupo_id=grupo_id), metricas_cursos(org, grupo_id=grupo_id)
 
 
 def portfolio_clientes(*, limite: int = 50) -> dict:

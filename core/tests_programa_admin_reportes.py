@@ -61,6 +61,59 @@ class ProgramaEnReportesAdminTests(TestCase):
         self.assertNotIn('prog-kpi__label">NPS', html)
         self.assertIn('NPS en Pulso', html)
 
+    def test_grupo_acota_kpi_igual_que_la_ficha(self):
+        from core.analitica.models_extras import GrupoEstudiantes
+
+        fuera = Estudiante.objects.create(
+            cedula='PROG0002',
+            nombre='Luis',
+            telefono='573001401102',
+            cliente=self.org,
+            activo=True,
+        )
+        grupo = GrupoEstudiantes.objects.create(
+            nombre='Norte programa',
+            cliente=self.org,
+            activo=True,
+        )
+        dentro = Estudiante.objects.get(cedula='PROG0001')
+        dentro.grupos.add(grupo)
+
+        toda = self.client.get(
+            reverse('dashboard_unificado')
+            + f'?tab=learning&section=reportes&cliente={self.org.id}'
+        )
+        self.assertEqual(toda.context['programa_uso']['registrados'], 2)
+
+        uno = self.client.get(
+            reverse('dashboard_unificado')
+            + f'?tab=learning&section=reportes&cliente={self.org.id}&grupo={grupo.pk}'
+        )
+        self.assertEqual(uno.status_code, 200)
+        self.assertEqual(uno.context['grupo_filtro'], grupo.pk)
+        self.assertEqual(uno.context['programa_uso']['registrados'], 1)
+        self.assertEqual(uno.context['programa_cursos']['total']['registrados'], 1)
+        html = uno.content.decode()
+        self.assertIn('prog-kpi__value">1</span>', html)
+        self.assertNotIn(fuera.nombre, html)
+
+        otra = Cliente.objects.create(
+            nombre='Otra Programa',
+            contacto_principal='O',
+            email='otra-prog@example.com',
+            telefono='573009991102',
+        )
+        ajeno = GrupoEstudiantes.objects.create(
+            nombre='Ajeno programa',
+            cliente=otra,
+            activo=True,
+        )
+        cruzado = self.client.get(
+            reverse('dashboard_unificado')
+            + f'?tab=learning&section=reportes&cliente={self.org.id}&grupo={ajeno.pk}'
+        )
+        self.assertEqual(cruzado.context['programa_uso']['registrados'], 0)
+
     def test_inicio_eki_no_tiene_nps(self):
         from pathlib import Path
 

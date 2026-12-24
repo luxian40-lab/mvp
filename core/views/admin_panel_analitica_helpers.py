@@ -139,6 +139,6 @@ def _adjuntar_learning_extra(
         if org:
             from core.puentes import programa_reportes_admin
 
-            uso, cursos = programa_reportes_admin(org)
+            uso, cursos = programa_reportes_admin(org, grupo_id=grupo_id)
             context['programa_uso'] = uso
             context['programa_cursos'] = cursos
