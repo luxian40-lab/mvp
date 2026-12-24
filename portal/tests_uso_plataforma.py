@@ -10,7 +10,7 @@ from core.models import Cliente, Curso, Estudiante, ProgresoEstudiante, Whatsapp
 from core.certificados.models_certificados import Certificado
 from portal.dashboard_ops import resumen_dashboard_rapido
 from portal.models import PortalUsuario
-from portal.uso_plataforma import uso_plataforma
+from portal.uso_plataforma import _serie_desde_primer_dato, uso_plataforma
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
@@ -137,10 +137,26 @@ class UsoPlataformaTests(TestCase):
         self.assertEqual(data['uso_plataforma_n'], 4)
         self.assertEqual(data['uso_agentes_n'], 0)
         self.assertEqual(data['uso_pct'], 80.0)
-        self.assertEqual(len(data['serie_activos']), 6)
+        self.assertGreater(data['serie_activos'][0]['valor'], 0)
+        self.assertGreater(data['serie_abandonos'][0]['valor'], 0)
+        self.assertGreater(data['serie_uso'][0]['valor'], 0)
         self.assertEqual(data['serie_abandonos'][-1]['valor'], 1)
         self.assertEqual(data['serie_activos'][-1]['valor'], 3)
         self.assertNotIn('respuesta', data)
+
+    def test_serie_no_muestra_ceros_antes_del_primer_dato(self):
+        self.assertEqual(
+            _serie_desde_primer_dato([('jul', 0), ('ago', 0), ('sep', 0), ('oct', 0), ('nov', 37), ('dic', 6)]),
+            [('nov', 37), ('dic', 6)],
+        )
+        self.assertEqual(
+            _serie_desde_primer_dato([('jul', 0), ('ago', 0), ('nov', 8), ('dic', 0)]),
+            [('nov', 8), ('dic', 0)],
+        )
+        self.assertEqual(
+            _serie_desde_primer_dato([('jul', 0), ('ago', 0)]),
+            [('jul', 0), ('ago', 0)],
+        )
 
     def test_uso_historico_incluye_agente_antiguo(self):
         viejo = WhatsappLog.objects.create(

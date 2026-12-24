@@ -54,6 +54,14 @@ def _barras(filas: list[tuple[str, int]]):
     return salida
 
 
+def _serie_desde_primer_dato(filas: list[tuple[str, int]]) -> list[tuple[str, int]]:
+    """Quita meses al inicio sin datos para que el eje no empiece en ceros vacíos."""
+    for i, (_, valor) in enumerate(filas):
+        if valor > 0:
+            return filas[i:]
+    return filas
+
+
 def _ids_con_avance(org, ids_universo: set[int]):
     if not ids_universo:
         return set()
@@ -282,7 +290,7 @@ def uso_plataforma(org, grupo_id: int | None = None) -> dict:
         'uso_n': uso_personas,
         'uso_plataforma_n': len(uso['plataforma']),
         'uso_agentes_n': len(uso['agentes']),
-        'serie_activos': _barras(serie_activos),
-        'serie_abandonos': _barras(serie_abandonos),
-        'serie_uso': _barras(serie_uso),
+        'serie_activos': _barras(_serie_desde_primer_dato(serie_activos)),
+        'serie_abandonos': _barras(_serie_desde_primer_dato(serie_abandonos)),
+        'serie_uso': _barras(_serie_desde_primer_dato(serie_uso)),
     }
