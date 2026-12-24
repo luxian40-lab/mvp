@@ -141,7 +141,7 @@ def derivar_detalle(
     try:
         respuesta = completar_chat(
             cliente_openai(api_key),
-            getattr(settings, 'EKI_ASESORIA_MODELO', 'gpt-5-mini'),
+            getattr(settings, 'EKI_ASESORIA_MODELO', 'gpt-6.1-terra'),
             _mensajes(pregunta, opciones, contexto, con_segundo),
             20,
         )

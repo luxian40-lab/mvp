@@ -476,7 +476,7 @@ def buscar_en_web_colombia(query: str, max_fuentes: int = 3, cliente=None, *, am
 
     client = OpenAI(api_key=api_key)
     modelo_web = str(
-        getattr(settings, "BOT_COMERCIAL_WEB_SEARCH_MODEL", "") or "gpt-5-mini"
+        getattr(settings, "BOT_COMERCIAL_WEB_SEARCH_MODEL", "") or "gpt-6.1-terra"
     ).strip()
     try:
         resp = client.responses.create(

@@ -105,7 +105,12 @@ def chat_completion_token_kwargs(
         if effort is None:
             effort = getattr(settings, 'BOT_COMERCIAL_REASONING_EFFORT', 'low') or 'low'
         effort = str(effort).strip().lower()
-        if effort in ('minimal', 'low', 'medium', 'high'):
+        # gpt-6 terra/sol/luna rechazan minimal. low es el piso común.
+        if effort == 'minimal' and (modelo or '').strip().lower().startswith('gpt-6'):
+            effort = 'low'
+        if effort in ('none', 'minimal', 'low', 'medium', 'high'):
+            if effort == 'none' and (modelo or '').strip().lower().startswith('gpt-6.2-sol'):
+                effort = 'low'
             kwargs['reasoning_effort'] = effort
     else:
         kwargs['max_tokens'] = max_out
@@ -128,7 +133,7 @@ def completar_chat(client, modelo: str, messages: list, max_out: int, temperatur
     intentos = (
         chat_completion_token_kwargs(modelo, max_out, temperature),
         chat_completion_token_kwargs(
-            modelo, max(max_out, 500), temperature, reasoning_effort='minimal',
+            modelo, max(max_out, 500), temperature, reasoning_effort='low',
         ),
     )
     for i, kwargs in enumerate(intentos):

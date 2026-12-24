@@ -519,7 +519,7 @@ EKI_HECHO_OFICIO_ENABLED = os.environ.get('EKI_HECHO_OFICIO_ENABLED', 'false').s
 EKI_ASESORIA_PREGUNTA = os.environ.get('EKI_ASESORIA_PREGUNTA', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
-EKI_ASESORIA_MODELO = os.environ.get('EKI_ASESORIA_MODELO', 'gpt-5-mini')
+EKI_ASESORIA_MODELO = os.environ.get('EKI_ASESORIA_MODELO', 'gpt-6.1-terra')
 # Indagación de la charla de entrada. Misma API. Precio el 30 de octubre de 2026:
 # gpt-6-luna, $0.10 entrada y $0.50 salida por millón de tokens (contexto corto).
 EKI_ASESORIA_ENTRADA_MODELO = os.environ.get('EKI_ASESORIA_ENTRADA_MODELO', 'gpt-6-luna')
@@ -766,9 +766,9 @@ BOT_COMERCIAL_CLIENTE_ID = os.environ.get('BOT_COMERCIAL_CLIENTE_ID', '0')
 BOT_COMERCIAL_CURSO_ID = os.environ.get('BOT_COMERCIAL_CURSO_ID', '0')
 BOT_COMERCIAL_WHATSAPP_NUMBER = os.environ.get('BOT_COMERCIAL_WHATSAPP_NUMBER', '')
 BOT_COMERCIAL_RAG_CANAL = os.environ.get('BOT_COMERCIAL_RAG_CANAL', 'bot_comercial')
-BOT_COMERCIAL_OPENAI_MODEL = os.environ.get('BOT_COMERCIAL_OPENAI_MODEL', 'gpt-5-mini')
-BOT_COMERCIAL_MODEL_TECNICO = os.environ.get('BOT_COMERCIAL_MODEL_TECNICO', 'gpt-5')
-BOT_COMERCIAL_MODEL_ROUTER = os.environ.get('BOT_COMERCIAL_MODEL_ROUTER', 'gpt-5-nano')
+BOT_COMERCIAL_OPENAI_MODEL = os.environ.get('BOT_COMERCIAL_OPENAI_MODEL', 'gpt-6.1-terra')
+BOT_COMERCIAL_MODEL_TECNICO = os.environ.get('BOT_COMERCIAL_MODEL_TECNICO', 'gpt-6.2-sol')
+BOT_COMERCIAL_MODEL_ROUTER = os.environ.get('BOT_COMERCIAL_MODEL_ROUTER', 'gpt-6-luna')
 BOT_COMERCIAL_ROUTER_USE_NANO = os.environ.get('BOT_COMERCIAL_ROUTER_USE_NANO', 'true').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
@@ -780,7 +780,7 @@ except (TypeError, ValueError):
 BOT_COMERCIAL_RAG_FILTER_CHUNKS = os.environ.get('BOT_COMERCIAL_RAG_FILTER_CHUNKS', 'true').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
-BOT_COMERCIAL_VISION_MODEL = os.environ.get('BOT_COMERCIAL_VISION_MODEL', 'gpt-5-mini')
+BOT_COMERCIAL_VISION_MODEL = os.environ.get('BOT_COMERCIAL_VISION_MODEL', 'gpt-6.1-terra')
 # Extracción PDF para RAG (PyMuPDF + OCR Tesseract en servidores con tesseract instalado)
 RAG_PDF_OCR_ENABLED = os.environ.get('RAG_PDF_OCR_ENABLED', 'True').strip().lower() in ('1', 'true', 'yes', 'on')
 RAG_PDF_OCR_LANG = os.environ.get('RAG_PDF_OCR_LANG', 'spa+eng')
@@ -888,7 +888,7 @@ except (TypeError, ValueError):
     BOT_COMERCIAL_RAG_FALLBACK_XLSX_ROWS = 2000
 BOT_COMERCIAL_RAG_FALLBACK_XLSX_ROWS = max(120, min(BOT_COMERCIAL_RAG_FALLBACK_XLSX_ROWS, 8000))
 # Modelo para búsqueda web (Responses API).
-BOT_COMERCIAL_WEB_SEARCH_MODEL = os.environ.get('BOT_COMERCIAL_WEB_SEARCH_MODEL', 'gpt-5-mini').strip()
+BOT_COMERCIAL_WEB_SEARCH_MODEL = os.environ.get('BOT_COMERCIAL_WEB_SEARCH_MODEL', 'gpt-6.1-terra').strip()
 BOT_COMERCIAL_FORCE_ROUTING = os.environ.get('BOT_COMERCIAL_FORCE_ROUTING', 'false').strip().lower() in ['1', 'true', 'yes', 'on']
 # Sandbox agentes + cursos del menú: transporte Meta Cloud API (no Twilio).
 # Cursos de producción siguen en Twilio. Número E164 de la línea Meta:
@@ -1004,7 +1004,8 @@ except (TypeError, ValueError):
     BOT_COMERCIAL_MEMORY_MAX_CHARS = 3600
 # Texto extra para el system prompt (sin romper RAG-first); multilínea vía env.
 BOT_COMERCIAL_SYSTEM_PROMPT_EXTRA = os.environ.get('BOT_COMERCIAL_SYSTEM_PROMPT_EXTRA', '').strip()
-# gpt-5*: minimal|low|medium|high — low evita gastar todo el cupo en reasoning vacío
+# gpt-6*: none|low|medium|high. minimal no lo aceptan terra, sol ni luna.
+# low evita gastar todo el cupo en reasoning vacío. sol rechaza none.
 BOT_COMERCIAL_REASONING_EFFORT = os.environ.get('BOT_COMERCIAL_REASONING_EFFORT', 'low').strip().lower() or 'low'
 
 # ==========================================
@@ -1474,13 +1475,13 @@ EKI_LLM_RESPUESTA_DIFERIDA = os.environ.get('EKI_LLM_RESPUESTA_DIFERIDA', 'false
     '1', 'true', 'yes', 'on',
 )
 
-# USD por millón de tokens (entrada, salida). Guía del plan, 2026-10-04.
-# La página oficial de precios no se pudo abrir ese día: gpt-5-nano queda sin tarifa.
+# USD por millón de tokens (entrada, salida). Lista OpenAI, 24 de diciembre de 2026.
 LLM_PRECIOS_USD_POR_MTOK = {
     'gpt-5': (Decimal('1.25'), Decimal('10')),
     'gpt-5-mini': (Decimal('0.25'), Decimal('2')),
-    # gpt-6-luna, lista de OpenAI, 30 de octubre de 2026. Contexto corto.
     'gpt-6-luna': (Decimal('0.10'), Decimal('0.50')),
+    'gpt-6.1-terra': (Decimal('1.00'), Decimal('5.00')),
+    'gpt-6.2-sol': (Decimal('2.00'), Decimal('10.00')),
 }
 LLM_PRESUPUESTO_DIARIO_USD = Decimal(os.environ.get('LLM_PRESUPUESTO_DIARIO_USD', '10'))
 LLM_PRESUPUESTO_DIARIO_ORG_USD = Decimal(os.environ.get('LLM_PRESUPUESTO_DIARIO_ORG_USD', '10'))

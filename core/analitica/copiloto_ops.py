@@ -429,7 +429,7 @@ def _llamar_openai(pregunta: str, ctx: dict[str, Any], historial: list | None) -
                 messages.append({'role': 'assistant', 'content': text[:2000]})
         messages.append({'role': 'user', 'content': pregunta.strip()[:2000]})
         resp = client.chat.completions.create(
-            model=getattr(settings, 'OPENAI_MODEL_COPILOTO', None) or 'gpt-4o-mini',
+            model=getattr(settings, 'OPENAI_MODEL_COPILOTO', None) or 'gpt-6-luna',
             temperature=0.2,
             max_tokens=650,
             messages=messages,

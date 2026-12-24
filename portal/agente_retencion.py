@@ -165,7 +165,7 @@ def _llamar_openai(pregunta: str, ctx: dict[str, Any]) -> str | None:
         client = openai.OpenAI(api_key=api_key)
         payload = json.dumps(ctx, ensure_ascii=False, default=str)[:12000]
         resp = client.chat.completions.create(
-            model=getattr(settings, 'OPENAI_MODEL_RETENCION', None) or 'gpt-4o-mini',
+            model=getattr(settings, 'OPENAI_MODEL_RETENCION', None) or 'gpt-6-luna',
             temperature=0.3,
             max_tokens=700,
             messages=[

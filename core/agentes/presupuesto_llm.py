@@ -99,9 +99,9 @@ def debe_degradar(cliente_id=None) -> bool:
 def modelo_segun_presupuesto(modelo: str, cliente_id=None) -> str:
     if nivel(cliente_id) not in ('economico', 'alerta'):
         return modelo
-    premium = getattr(settings, 'BOT_COMERCIAL_MODEL_TECNICO', None) or 'gpt-5'
-    mini = getattr(settings, 'BOT_COMERCIAL_OPENAI_MODEL', None) or 'gpt-5-mini'
-    if modelo in (premium, 'gpt-5'):
+    premium = getattr(settings, 'BOT_COMERCIAL_MODEL_TECNICO', None) or 'gpt-6.2-sol'
+    mini = getattr(settings, 'BOT_COMERCIAL_OPENAI_MODEL', None) or 'gpt-6.1-terra'
+    if modelo in (premium, 'gpt-5', 'gpt-6.2-sol'):
         return mini
     return modelo
 

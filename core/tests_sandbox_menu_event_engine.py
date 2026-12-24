@@ -559,7 +559,7 @@ class SandboxMenuTests(TestCase):
         primero = falso.chat.completions.create.call_args_list[0].kwargs
         segundo = falso.chat.completions.create.call_args_list[1].kwargs
         self.assertGreaterEqual(primero.get('max_completion_tokens') or 0, 900)
-        self.assertEqual(segundo.get('reasoning_effort'), 'minimal')
+        self.assertEqual(segundo.get('reasoning_effort'), 'low')
 
     def test_coach_sin_texto_no_cambia_de_tema(self):
         vacio = MagicMock(choices=[MagicMock(message=MagicMock(content=''))])

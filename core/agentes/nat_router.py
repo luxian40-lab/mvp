@@ -152,7 +152,7 @@ def _clasificar_con_nano(mensaje: str) -> str | None:
         from core.agentes.openai_compat import chat_completion_token_kwargs
 
         client = OpenAI(api_key=api_key)
-        modelo = _cfg('BOT_COMERCIAL_MODEL_ROUTER', 'gpt-5-nano')
+        modelo = _cfg('BOT_COMERCIAL_MODEL_ROUTER', 'gpt-6-luna')
         resp = client.chat.completions.create(
             model=modelo,
             messages=[
@@ -197,8 +197,8 @@ def decidir_routing_nat(
     o mensaje ambiguo/complejo — no solo plagas.
     Plan B: sin catálogo de productos, fuerza web en consultas técnicas.
     """
-    modelo_chat = _cfg('BOT_COMERCIAL_OPENAI_MODEL', 'gpt-5-mini')
-    modelo_premium = _cfg('BOT_COMERCIAL_MODEL_TECNICO', 'gpt-5')
+    modelo_chat = _cfg('BOT_COMERCIAL_OPENAI_MODEL', 'gpt-6.1-terra')
+    modelo_premium = _cfg('BOT_COMERCIAL_MODEL_TECNICO', 'gpt-6.2-sol')
 
     texto = (mensaje or '').strip()
     if es_saludo or (len(texto) < 25 and _SALUDOS.match(texto.lower())):

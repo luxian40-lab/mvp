@@ -123,7 +123,7 @@ def _modelo() -> str:
     return (
         getattr(settings, 'BOT_COMERCIAL_OPENAI_MODEL', None)
         or getattr(settings, 'OPENAI_MODEL', None)
-        or 'gpt-5-mini'
+        or 'gpt-6.1-terra'
     )
 
 
