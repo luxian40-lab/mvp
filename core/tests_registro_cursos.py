@@ -71,6 +71,26 @@ class YaRegistradoTests(SimpleTestCase):
         flow.assert_not_called()
         cursos.assert_not_called()
 
+    def test_nota_cierre_no_la_atiende_el_carrusel(self):
+        ficha = SimpleNamespace(
+            cliente_id=7, acepto_terminos=True, nombre='Ana', cedula='1',
+            estado_onboarding='esperando_nota_cierre',
+        )
+        with salida_por_phone_id(PHONE), patch(
+            'core.lineas.registro_abrir._ficha', return_value=ficha,
+        ), patch(
+            'core.lineas.registro_abrir._cliente_guardado', return_value=7,
+        ), patch(
+            'core.lineas.registro_abrir._recordar',
+        ), patch(
+            'core.lineas.registro_cursos.atender_cursos',
+        ) as cursos, patch(
+            'core.lineas.envio.enviar_meta_flow',
+        ) as flow:
+            self.assertIsNone(abrir_registro('573001112233', '8'))
+        flow.assert_not_called()
+        cursos.assert_not_called()
+
     def test_con_ficha_listo_sigue_en_curso(self):
         ficha = SimpleNamespace(cliente_id=7, acepto_terminos=True, nombre='Ana', cedula='1')
         with salida_por_phone_id(PHONE), patch(
