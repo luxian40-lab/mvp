@@ -5,6 +5,7 @@
   var dirty = false;
   var setDirtyState = null;
   var syncCalendarioHidden = null;
+  var calendarioGuardado = '';
 
   var GENERAL_MODULO_FIELDS = {
     modulo_descripcion: 1,
@@ -41,6 +42,37 @@
       return;
     }
     readCalendarioPostValue();
+  }
+
+  function calendarioCambioPendiente() {
+    return readCalendarioPostValue() !== calendarioGuardado;
+  }
+
+  function actualizarDripGuardado(data, options) {
+    var shell = document.getElementById('eki-mb-shell');
+    var v2 = shell && shell.classList.contains('eki-mb-shell--v2');
+    if (v2 && !(options && options.incluirCalendario)) return;
+    var el = document.getElementById('eki-mb-drip-saved');
+    if (!el || !data) return;
+    var fecha = data.habilitado_desde_fecha || '';
+    var hora = data.habilitado_desde_hora || '';
+    calendarioGuardado = data.habilitado_desde || '';
+    el.hidden = false;
+    el.textContent = '';
+    if (fecha) {
+      el.classList.remove('eki-mb__drip-saved--empty');
+      el.appendChild(document.createTextNode('Drip guardado: '));
+      var f = document.createElement('strong');
+      f.textContent = fecha;
+      el.appendChild(f);
+      el.appendChild(document.createTextNode(' a las '));
+      var h = document.createElement('strong');
+      h.textContent = hora || '08:00';
+      el.appendChild(h);
+    } else {
+      el.classList.add('eki-mb__drip-saved--empty');
+      el.textContent = 'Sin fecha drip programada.';
+    }
   }
 
   function csrfToken() {
@@ -340,15 +372,23 @@
       e.returnValue = '';
     });
 
-    function finishSave(err) {
+    function finishSave(err, data, options) {
       shell.classList.remove('is-saving');
       shell.removeAttribute('aria-busy');
       shell.querySelectorAll('.eki-mb-save-one').forEach(function (btn) {
         btn.disabled = false;
       });
       if (err) setState(err.message || 'No se pudo guardar', true);
-      else if (shell.classList.contains('eki-mb-shell--v2')) setState(textoGuardado(true), false);
-      else setState('Guardado', false);
+      else {
+        actualizarDripGuardado(data, options);
+        if (shell.classList.contains('eki-mb-shell--v2') && calendarioCambioPendiente()) {
+          setState('Sin guardar', true);
+        } else if (shell.classList.contains('eki-mb-shell--v2')) {
+          setState(textoGuardado(true), false);
+        } else {
+          setState('Guardado', false);
+        }
+      }
     }
 
     function runSave(options) {
@@ -360,9 +400,11 @@
           if (data && data.ok === false) {
             throw new Error(data.error || 'No se pudo guardar');
           }
-          finishSave(null);
+          finishSave(null, data, options);
         })
-        .catch(finishSave);
+        .catch(function (err) {
+          finishSave(err);
+        });
     }
 
     saveBtns.forEach(function (btn) {
@@ -432,8 +474,13 @@
           }
           markStatus('Guardando cambios y luego el orden…', true);
           postSave(shell, { action: 'save_modulo' })
-            .then(function () {
-              markStatus('Guardado', false);
+            .then(function (data) {
+              actualizarDripGuardado(data, { incluirCalendario: false });
+              if (shell.classList.contains('eki-mb-shell--v2') && calendarioCambioPendiente()) {
+                markStatus('Sin guardar', true);
+              } else {
+                markStatus('Guardado', false);
+              }
               run();
             })
             .catch(function () {
@@ -473,8 +520,13 @@
           }
           markStatus('Guardando cambios y luego el orden…', true);
           postSave(shell, { action: 'save_modulo' })
-            .then(function () {
-              markStatus('Guardado', false);
+            .then(function (data) {
+              actualizarDripGuardado(data, { incluirCalendario: false });
+              if (shell.classList.contains('eki-mb-shell--v2') && calendarioCambioPendiente()) {
+                markStatus('Sin guardar', true);
+              } else {
+                markStatus('Guardado', false);
+              }
               run();
             })
             .catch(function () {
@@ -722,6 +774,7 @@
       clearBtn.addEventListener('click', clearCalendario);
     }
     syncHidden();
+    calendarioGuardado = hidden.value || '';
   }
 
   function initDeleteMedia(shell) {
@@ -947,7 +1000,7 @@
         headers: { Accept: 'application/json' },
         credentials: 'same-origin',
       })
-        .then(function (r) { return r.json(); })
+        .then(parseJsonResponse)
         .then(pintar)
         .catch(function () { out.textContent = 'No se pudo consultar.'; });
     }
@@ -1028,7 +1081,7 @@
             headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
             credentials: 'same-origin',
             body: body.toString(),
-          }).then(function (r) { return r.json(); }).then(function (data) {
+          }).then(parseJsonResponse).then(function (data) {
             applyEncodeRows(shell, data && data.pasos);
             var fila = ((data && data.pasos) || []).filter(function (p) {
               return String(p.id) === String(pasoId);

@@ -12,7 +12,7 @@
 
 {{ block.super }}
 
-<link rel="stylesheet" href="{% static 'admin/css/module_builder.css' %}?v=41">
+<link rel="stylesheet" href="{% static 'admin/css/module_builder.css' %}?v=42">
 {% if mb_ui_v2 %}
 <link rel="stylesheet" href="{% static 'admin/css/module_builder_v2.css' %}?v=8">
 <link rel="stylesheet" href="{% static 'js/media-uploader/uploader.css' %}?v=4">
@@ -23,7 +23,7 @@
 {% if mb_ui_v2 %}
 <script src="{% static 'js/media-uploader/uploader.js' %}?v=6" defer></script>
 {% endif %}
-<script src="{% static 'admin/js/module_builder.js' %}?v=41" defer></script>
+<script src="{% static 'admin/js/module_builder.js' %}?v=42" defer></script>
 
 {% endblock %}
 
@@ -90,7 +90,11 @@
 
       <p class="eki-mb__hint">
 
+        {% if mb_ui_v2 %}
+        <strong>Guardar</strong> persiste nombre, secciones, entrega y todos los micros. La fecha se guarda con <strong>Guardar calendario</strong>.
+        {% else %}
         <strong>Un solo Guardar módulo</strong> persiste nombre, secciones, entrega y todos los micros.
+        {% endif %}
 
         <strong>Archivos:</strong> usá <strong>+ Añadir contenido</strong> o <strong>Subir archivo</strong> (no van en Guardar).
 
@@ -211,7 +215,7 @@
           <button type="button" class="eki-mb__btn eki-mb__btn--ghost eki-mb__calendario-clear" id="eki-mb-habilitado-clear" title="Quitar fecha">Limpiar</button>
           <input type="hidden" id="eki-mb-habilitado" name="modulo_habilitado_desde" value="{{ habilitado_desde_value }}">
         </div>
-        <p class="eki-mb__field-hint">Opcional. Antes de esta fecha y hora ningún estudiante recibe este módulo al avanzar desde el anterior. Use <strong>Guardar módulo</strong> para aplicar.</p>
+        <p class="eki-mb__field-hint">Opcional. Antes de esta fecha y hora ningún estudiante recibe este módulo al avanzar desde el anterior. {% if mb_ui_v2 %}Use <strong>Guardar calendario</strong> para aplicar.{% else %}Use <strong>Guardar módulo</strong> para aplicar.{% endif %}</p>
         {% if modulo.habilitado_desde %}
         <p class="eki-mb__drip-saved" id="eki-mb-drip-saved" role="status">
           Drip guardado: <strong>{{ habilitado_desde_fecha }}</strong> a las <strong>{{ habilitado_desde_hora }}</strong>
