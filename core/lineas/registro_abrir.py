@@ -151,6 +151,9 @@ def abrir_registro(telefono: str, body: str) -> str | None:
     cliente_id = _cliente_de_turno(telefono, body)
     ficha = _ficha(telefono)
     if ficha is not None:
+        # La nota 1-10 del cierre la atiende el webhook, no el carrusel ni el menú.
+        if (getattr(ficha, 'estado_onboarding', '') or '') == 'esperando_nota_cierre':
+            return None
         if _cede_al_menu(telefono, body):
             return None
         import importlib
