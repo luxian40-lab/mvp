@@ -124,3 +124,100 @@ class RetoGuardaTests(TestCase):
             })
         self.assertEqual(out, 'handled')
         menu.assert_called()
+
+
+LINEA_3 = '1477762615411333'
+
+
+@override_settings(
+    SANDBOX_MENU_ENABLED=True,
+    SANDBOX_WHATSAPP_PHONE_ID=PHONE_ID,
+    WHATSAPP_PHONE_ID=PHONE_ID,
+    BOT_COMERCIAL_SANDBOX_NUMBER='14155238886',
+    BOT_COMERCIAL_WHATSAPP_NUMBER='573001111111',
+    LINEA_META_PLAN_DEFAULT='curso_asesor',
+    LINEA_META_SOLO_REGISTRADOS=False,
+    EKI_LINEA_REGISTRO_PHONE_ID=LINEA_3,
+    EKI_LINEA_REGISTRO_E164='573019018929',
+    EKI_LINEA_REGISTRO_WABA_ID='1560693046090506',
+    WHATSAPP_PHONE_NUMBER_ID_2='1272340185973021',
+    WHATSAPP_NUMERO_2_E164='573009536193',
+    META_LINEAS='',
+    EKI_LINEAS_BD_ENABLED=False,
+    EKI_ESTADO_LINEA_LECTURA=True,
+    EKI_ESTADO_LINEA_ESCRITURA=True,
+    EKI_ESTADO_LINEA_SIN_ESPEJO=True,
+    EKI_AGRICAPITAL_CLIENTE_ID='26',
+)
+class NotaCierreLinea3Tests(TestCase):
+    def setUp(self):
+        self.cliente = Cliente.objects.create(
+            nombre='AgriCapital',
+            nit='900555026-1',
+            contacto_principal='Admin',
+            email='nota_l3@test.com',
+            telefono='573009990026',
+            activo=True,
+        )
+        self.est = Estudiante.objects.create(
+            cedula='9955026',
+            nombre='Yineth Nota',
+            telefono=TEL,
+            cliente=self.cliente,
+            estado_chat='ACTIVO',
+            estado_onboarding='nuevo',
+            acepto_terminos=True,
+            activo=True,
+        )
+        EstadoLinea.objects.create(
+            estudiante=self.est,
+            phone_id=LINEA_3,
+            estado_chat='ACTIVO',
+            estado_onboarding='esperando_nota_cierre',
+            contexto_temporal={'tipo': 'nota_cierre', 'curso_id': 56},
+        )
+        SandboxCanalSesion.objects.update_or_create(
+            telefono=TEL,
+            phone_id=LINEA_3,
+            defaults={'habeas_aceptado': True, 'modo': 'menu'},
+        )
+
+    def _inbound(self, body):
+        return {
+            'From': f'whatsapp:+{TEL}',
+            'To': 'whatsapp:+573019018929',
+            'Body': body,
+            'MessageSid': 'wamid.test.nota.l3.1',
+            '_eki_proveedor': 'meta',
+            '_eki_phone_number_id': LINEA_3,
+        }
+
+    def test_nota_l3_se_detecta_aunque_la_ficha_compartida_diga_nuevo(self):
+        from core.canal.sandbox_canal import salida_por_phone_id
+        from core.lineas.principal.reto_guarda import esta_en_nota_cierre
+
+        with salida_por_phone_id(LINEA_3):
+            self.assertTrue(esta_en_nota_cierre(TEL))
+        self.assertEqual(self.est.estado_onboarding, 'nuevo')
+
+    def test_nota_l3_no_cae_al_menu(self):
+        from core.canal.sandbox_canal import salida_por_phone_id
+
+        with salida_por_phone_id(LINEA_3), patch(
+            'core.sandbox_menu.enviar_menu_sandbox', return_value={'success': True},
+        ) as menu:
+            out = dispatch_sandbox_menu(self._inbound('9'))
+        self.assertIsNone(out)
+        menu.assert_not_called()
+
+    def test_meta_en_nota_l3_sigue_al_curso(self):
+        from django.http import HttpResponse
+
+        from core.views.webhook_meta import _aplicar_sandbox_menu
+
+        with patch('core.views.webhook_meta._procesar_twilio_webhook', return_value=HttpResponse('OK')) as curso, \
+                patch('core.sandbox_menu.enviar_menu_sandbox', return_value={'success': True}) as menu:
+            resp = _aplicar_sandbox_menu(self._inbound('9'))
+        self.assertEqual(resp.status_code, 200)
+        curso.assert_called_once()
+        menu.assert_not_called()
