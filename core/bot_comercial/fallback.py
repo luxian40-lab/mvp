@@ -127,14 +127,26 @@ def _contexto_fallback_desde_documentos(
     for doc in qs:
         if docs_procesados >= max_docs:
             break
+        ruta_temp = None
         try:
             ruta = doc.archivo.path
-        except (OSError, ValueError, AttributeError):
-            ruta = doc._descargar_temp()
+        except (OSError, ValueError, AttributeError, NotImplementedError):
+            # S3 no tiene ruta local: NotImplementedError. Bajar a temporal.
+            ruta_temp = doc._descargar_temp()
+            ruta = ruta_temp
         if not ruta:
             continue
 
-        texto = _extraer_texto_archivo_simple(ruta, xlsx_max_rows=xlsx_max_rows)
+        try:
+            texto = _extraer_texto_archivo_simple(ruta, xlsx_max_rows=xlsx_max_rows)
+        finally:
+            if ruta_temp:
+                import os
+
+                try:
+                    os.unlink(ruta_temp)
+                except OSError:
+                    logger.exception('nat_fallback_temp_borrar')
         docs_procesados += 1
         if not texto:
             continue
