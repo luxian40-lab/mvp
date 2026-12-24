@@ -30,15 +30,18 @@ MODO_COACH = 'coach'
 MODO_IA_CAMPO = 'ia_campo'
 MODO_VENTAS = 'ventas'
 MODO_FINANZAS = 'finanzas'
+MODO_ENTREVISTAS = 'entrevistas'
 MODO_CAFE = 'cafe'
 MODO_CURSOS = 'cursos'
 MODO_FORMACION = 'formacion'
 MODO_ASESORIA = 'asesoria'
 
-MODOS_AGENTE = (MODO_NAT, MODO_COACH, MODO_IA_CAMPO, MODO_VENTAS, MODO_FINANZAS, MODO_CAFE)
+MODOS_AGENTE = (
+    MODO_NAT, MODO_COACH, MODO_IA_CAMPO, MODO_VENTAS, MODO_FINANZAS, MODO_CAFE, MODO_ENTREVISTAS,
+)
 _ACCIONES_ASESOR = frozenset({
     'show_agentes', 'show_asesoria', 'repreguntar_asesoria',
-    'nat', 'coach', 'ia_campo', 'ventas', 'finanzas', 'cafe',
+    'nat', 'coach', 'ia_campo', 'ventas', 'finanzas', 'cafe', 'entrevistas',
 })
 
 TEXTO_FORMACION = (
@@ -301,6 +304,8 @@ def clasificar_asesoria(texto: str) -> str | None:
         'inteligencia artificial', 'chatgpt', 'tecnolog', 'whatsapp', 'profe',
     )):
         return MODO_IA_CAMPO
+    if any(w in t for w in ('entrevista', 'entrevistas')):
+        return MODO_ENTREVISTAS
     return None
 
 
@@ -337,6 +342,8 @@ def _normalizar_eleccion_raiz(body: str) -> str | None:
         return MODO_VENTAS
     if t in ('finanzas', 'finanza', 'experto en finanzas'):
         return MODO_FINANZAS
+    if t in ('entrevistas', 'entrevista', 'practicar entrevista'):
+        return MODO_ENTREVISTAS
     if t in ('cafe', 'café', 'experto en cafe', 'experto en café'):
         return MODO_NAT
     return None
@@ -356,6 +363,8 @@ def _normalizar_eleccion_agentes(body: str) -> str | None:
         return MODO_VENTAS
     if t in ('5', '5️⃣', 'cinco', 'finanzas', 'finanza', 'experto en finanzas'):
         return MODO_FINANZAS
+    if t in ('entrevistas', 'entrevista', 'practicar entrevista'):
+        return MODO_ENTREVISTAS
     if t in ('6', '6️⃣', 'seis', 'cafe', 'café', 'experto en cafe', 'experto en café'):
         return MODO_NAT
     return None
@@ -510,6 +519,7 @@ _MODOS_AGENTE_ACCION = (
     (MODO_VENTAS, 'ventas'),
     (MODO_FINANZAS, 'finanzas'),
     (MODO_CAFE, 'cafe'),
+    (MODO_ENTREVISTAS, 'entrevistas'),
 )
 _MAPA_MODO_ACCION = dict(_MODOS_AGENTE_ACCION)
 
@@ -738,7 +748,7 @@ def _curso_ya_terminado(telefono: str) -> bool:
     return bool(est and (getattr(est, 'estado_onboarding', '') or '') == 'curso_finalizado')
 
 
-def _asesor_tras_curso(decision: SandboxRouteDecision, from_n: str) -> str:
+def _asesor_tras_curso(decision: SandboxRouteDecision, from_n: str, body: str = '') -> str:
     """El curso ya cerró: la lista de asesores sí abre, en la línea 1 y en la 2."""
     if decision.action in ('show_agentes', 'show_asesoria', 'repreguntar_asesoria'):
         _set_modo(_get_or_create_sesion(decision.telefono_usuario), MODO_AGENTES)
@@ -770,18 +780,22 @@ def _asesor_tras_curso(decision: SandboxRouteDecision, from_n: str) -> str:
         from core.lineas.principal.asesores import _manejar_agente_extra
 
         return _manejar_agente_extra(decision, '', '')
+    if decision.action == 'entrevistas':
+        from core.lineas.principal.despacho import _responder_entrevistas
+
+        return _responder_entrevistas(decision, body, from_n)
     return 'handled'
 
 
-def _despachar_curso_directo(decision: SandboxRouteDecision, from_n: str) -> str:
+def _despachar_curso_directo(decision: SandboxRouteDecision, from_n: str, body: str = '') -> str:
     """Línea de curso lineal: sin carrusel ni agentes. Todo el cuerpo va al curso."""
     from core.lineas.variante import TEXTO_LINEA_MODO_TWILIO
 
     if decision.action in _ACCIONES_ASESOR or decision.action in (
-        'nat', 'coach', 'ia_campo', 'ventas', 'finanzas', 'cafe',
+        'nat', 'coach', 'ia_campo', 'ventas', 'finanzas', 'cafe', 'entrevistas',
     ):
         if _curso_ya_terminado(decision.telefono_usuario):
-            return _asesor_tras_curso(decision, from_n)
+            return _asesor_tras_curso(decision, from_n, body)
         _set_modo(_get_or_create_sesion(decision.telefono_usuario), MODO_MENU)
         try:
             enviar_texto_sandbox(
@@ -871,7 +885,7 @@ def dispatch_sandbox_menu(payload: Any) -> str | None:
     from core.lineas.variante import perfil_de
 
     if perfil_de().curso_directo:
-        return _despachar_curso_directo(decision, from_n)
+        return _despachar_curso_directo(decision, from_n, body)
     despachar = importlib.import_module('core.lineas.principal.despacho').despachar
     return despachar(decision, payload, body, from_n)
 

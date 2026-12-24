@@ -404,6 +404,14 @@ EKI_REGISTRO_REENGANCHE_IMAGEN = os.environ.get(
     'EKI_REGISTRO_REENGANCHE_IMAGEN',
     'https://eki-produccion.s3.us-east-2.amazonaws.com/media/campanas/plantillas_push/recordatorio_curso.jpg',
 ).strip()
+# eki Entrevistas. Off = no entra a WhatsApp para todos. El comando entrevista_local sí corre.
+# El número de prueba ve la fila aunque el flag esté apagado.
+EKI_ENTREVISTAS_ENABLED = os.environ.get(
+    'EKI_ENTREVISTAS_ENABLED', 'false'
+).strip().lower() in ('1', 'true', 'yes', 'on')
+EKI_ENTREVISTAS_TELEFONOS = os.environ.get(
+    'EKI_ENTREVISTAS_TELEFONOS', '573026480629',
+).strip()
 # Líneas de más. Vacío = se usan las dos de arriba y nada cambia.
 # Formato: phone_id|e164|nombre;phone_id|e164|nombre
 META_LINEAS = os.environ.get('META_LINEAS', '')

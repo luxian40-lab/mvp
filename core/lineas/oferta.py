@@ -25,6 +25,8 @@ _MODO = {
     'ia_campo': 'ia_campo',
     'ventas': 'ventas',
     'finanzas': 'finanzas',
+    'entrevistas': 'entrevistas',
+    'entrevista': 'entrevistas',
 }
 
 _FILA_MODO = {
@@ -33,6 +35,7 @@ _FILA_MODO = {
     'profe': 'ia_campo',
     'ventas': 'ventas',
     'finanzas': 'finanzas',
+    'entrevistas': 'entrevistas',
 }
 
 
@@ -108,6 +111,10 @@ def modos_permitidos(telefono: str) -> set[str] | None:
 
 def agente_permitido(telefono: str, modo: str) -> bool:
     clave = _MODO.get((modo or '').strip().lower(), '')
+    if clave == 'entrevistas':
+        from core.entrevistas.whatsapp import visible_para
+
+        return visible_para(telefono)
     if not clave:
         return True
     permitidos = modos_permitidos(telefono)
@@ -116,11 +123,25 @@ def agente_permitido(telefono: str, modo: str) -> bool:
     return clave in permitidos
 
 
+def _con_entrevistas(telefono: str, filas: list) -> list:
+    if not filas:
+        return filas
+    from core.entrevistas.whatsapp import FILA, visible_para
+
+    if not visible_para(telefono):
+        return filas
+    if any(fila[0] == 'entrevistas' for fila in filas):
+        return filas
+    return list(filas) + [FILA]
+
+
 def filas_agentes(telefono: str) -> list[tuple[str, str, str]]:
     permitidos = modos_permitidos(telefono)
     if permitidos is None:
-        return list(AGENTES)
-    return [fila for fila in AGENTES if _FILA_MODO[fila[0]] in permitidos]
+        filas = list(AGENTES)
+    else:
+        filas = [fila for fila in AGENTES if _FILA_MODO[fila[0]] in permitidos]
+    return _con_entrevistas(telefono, filas)
 
 
 def modos_agente(telefono: str) -> list[str]:

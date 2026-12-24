@@ -41,7 +41,7 @@ def despachar(decision: SandboxRouteDecision, payload: Any, body: str, from_n: s
 
 def _corte_por_permiso_o_plan(decision: SandboxRouteDecision, payload: Any, body: str, from_n: str) -> str | None:
     """Asesor no permitido en la línea, o el plan no incluye lo pedido."""
-    if decision.action in ('nat', 'coach', 'ia_campo', 'ventas', 'finanzas', 'cafe'):
+    if decision.action in ('nat', 'coach', 'ia_campo', 'ventas', 'finanzas', 'cafe', 'entrevistas'):
         from core.lineas.oferta import agente_permitido
 
         if not agente_permitido(decision.telefono_usuario, decision.action):
@@ -247,7 +247,33 @@ def _responder_asesor(decision: SandboxRouteDecision, payload: Any, body: str, f
 
     if decision.action in ('coach', 'ia_campo', 'ventas', 'finanzas', 'cafe'):
         return _menu()._manejar_agente_extra(decision, body, _menu()._message_id(payload))
+    if decision.action == 'entrevistas':
+        return _responder_entrevistas(decision, body, from_n)
     return None
+
+
+def _responder_entrevistas(decision: SandboxRouteDecision, body: str, from_n: str) -> str:
+    from core.entrevistas.whatsapp import atender, visible_para
+
+    if not visible_para(decision.telefono_usuario):
+        try:
+            _menu().enviar_menu_agentes(decision.telefono_usuario, from_n)
+        except Exception:
+            logger.exception('sandbox_entrevistas_oculto tel=%s', decision.telefono_usuario)
+        return 'handled'
+    try:
+        texto = atender(
+            decision.telefono_usuario,
+            body,
+            saludo=bool(decision.saludo_entrada),
+            reinicio=bool(decision.reset_nat),
+        )
+        _menu().enviar_texto_sandbox(
+            decision.telefono_usuario, from_n, texto, agente='sandbox_entrevistas',
+        )
+    except Exception:
+        logger.exception('sandbox_entrevistas_fail tel=%s', decision.telefono_usuario)
+    return 'handled'
 
 
 def _marcar_turno_nat(payload: Any, decision: SandboxRouteDecision) -> None:
