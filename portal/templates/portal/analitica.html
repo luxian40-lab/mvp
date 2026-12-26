@@ -80,47 +80,58 @@
     .ana-charts {
         display: flex;
         flex-direction: column;
-        gap: 40px;
-        margin-top: 8px;
+        gap: 16px;
+        margin-top: 12px;
     }
     .ana-chart {
         background: var(--surface);
         border: 1px solid var(--borde);
-        border-radius: 16px;
-        padding: 28px 32px 24px;
+        border-radius: 8px;
+        padding: 18px 20px 14px;
     }
     html[data-theme="dark"] .ana-chart { background: var(--blanco); }
-    .ana-chart h3 { margin: 0; font-size: 1.15rem; color: var(--texto); }
-    .ana-chart .muted { margin: 6px 0 20px; font-size: 14px; }
+    .ana-chart h3 {
+        margin: 0;
+        font-size: 0.92rem;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+        color: var(--texto);
+    }
+    .ana-chart .muted { margin: 4px 0 14px; font-size: 13px; }
     .ana-bars {
         display: flex;
         align-items: flex-end;
-        justify-content: space-between;
-        gap: 18px;
-        height: 220px;
-        padding-top: 8px;
+        justify-content: flex-start;
+        gap: 2.5px;
+        height: 188px;
+        padding-top: 4px;
     }
     .ana-bar {
-        flex: 1;
+        flex: 0 0 36px;
+        width: 36px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: flex-end;
         height: 100%;
-        min-width: 0;
+        min-width: 36px;
     }
     .ana-bar__fill {
         width: 100%;
-        max-width: 64px;
-        border-radius: 10px 10px 4px 4px;
+        max-width: 36px;
+        max-height: calc(100% - 34px);
+        border-radius: 2px 2px 0 0;
         background: var(--accent);
         min-height: 0;
+        flex: 0 0 auto;
     }
     .ana-chart--drop .ana-bar__fill { background: #c45b5b; }
     .ana-chart--use .ana-bar__fill { background: #3c7bbf; }
     .ana-bar span {
-        margin-top: 8px;
-        font-size: 13px;
+        margin-top: 5px;
+        font-size: 11px;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
         color: var(--texto-muted);
     }
     .ana-links { margin-top: 56px; color: var(--texto-muted); font-size: 14px; }
@@ -420,7 +431,6 @@
 
         <section class="ana-section" aria-labelledby="ana-series-title">
             <h2 id="ana-series-title">Tendencia mensual</h2>
-            <p class="ana-section__lead muted">Exploración: conteos por mes, no North Star de activos 7 días.</p>
         <div class="ana-charts">
             <section class="ana-chart" aria-labelledby="ana-chart-activos">
                 <h3 id="ana-chart-activos">Activos por mes</h3>
