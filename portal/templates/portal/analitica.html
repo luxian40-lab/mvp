@@ -78,10 +78,13 @@
         color: var(--texto);
     }
     .ana-charts {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 16px;
         margin-top: 12px;
+    }
+    @media (max-width: 860px) {
+        .ana-charts { grid-template-columns: 1fr; }
     }
     .ana-chart {
         background: var(--surface);
@@ -127,6 +130,7 @@
     }
     .ana-chart--drop .ana-bar__fill { background: #c45b5b; }
     .ana-chart--use .ana-bar__fill { background: #3c7bbf; }
+    .ana-chart--done .ana-bar__fill { background: #3d8b6e; }
     .ana-bar span {
         margin-top: 5px;
         font-size: 11px;
@@ -463,6 +467,19 @@
                 <p class="muted">Personas que escribieron por WhatsApp, por mes.</p>
                 <div class="ana-bars">
                     {% for bar in uso.serie_uso %}
+                    <div class="ana-bar">
+                        <div class="ana-bar__fill" style="height: {{ bar.altura }}%" title="{{ bar.valor }}"></div>
+                        <span>{{ bar.valor }}</span>
+                        <span>{{ bar.etiqueta }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            <section class="ana-chart ana-chart--done" aria-labelledby="ana-chart-culminacion">
+                <h3 id="ana-chart-culminacion">Culminación por mes</h3>
+                <p class="muted">Personas que terminaron, por mes.</p>
+                <div class="ana-bars">
+                    {% for bar in uso.serie_culminacion %}
                     <div class="ana-bar">
                         <div class="ana-bar__fill" style="height: {{ bar.altura }}%" title="{{ bar.valor }}"></div>
                         <span>{{ bar.valor }}</span>

@@ -190,6 +190,44 @@ def _ids_finalizaron(ids_universo: set[int], org) -> set[int]:
     )
 
 
+def _cursos_de_la_org(org):
+    return Q(curso__cliente=org) | Q(curso__catalogo_menu=True, curso__cliente__isnull=True)
+
+
+def _ids_culminaron_mes(org, inicio, fin, ids_universo: set[int]) -> set[int]:
+    """Personas que terminaron al menos un curso en el mes. Una persona cuenta una vez."""
+    if not ids_universo:
+        return set()
+    base = ProgresoEstudiante.objects.filter(
+        estudiante_id__in=ids_universo,
+        completado=True,
+    ).filter(_cursos_de_la_org(org))
+    ids = set(
+        base.filter(
+            fecha_completado__gte=inicio,
+            fecha_completado__lt=fin,
+        ).values_list('estudiante_id', flat=True)
+    )
+    sin_fecha = set(
+        base.filter(fecha_completado__isnull=True).values_list('estudiante_id', 'curso_id')
+    )
+    if not sin_fecha:
+        return ids
+    from core.certificados.models_certificados import Certificado
+
+    inicio_d = timezone.localtime(inicio).date()
+    fin_d = timezone.localtime(fin).date()
+    for estudiante_id, curso_id in Certificado.objects.filter(
+        estudiante_id__in=ids_universo,
+        anulado=False,
+        fecha_completado__gte=inicio_d,
+        fecha_completado__lt=fin_d,
+    ).values_list('estudiante_id', 'curso_id'):
+        if (estudiante_id, curso_id) in sin_fecha:
+            ids.add(estudiante_id)
+    return ids
+
+
 def uso_plataforma(org, grupo_id: int | None = None) -> dict:
     """Cajas y series de los últimos seis meses, para una organización."""
     ahora = timezone.now()
@@ -244,6 +282,7 @@ def uso_plataforma(org, grupo_id: int | None = None) -> dict:
     serie_activos = []
     serie_abandonos = []
     serie_uso = []
+    serie_culminacion = []
     for anio, mes in meses:
         inicio, fin = _rango_mes(anio, mes)
         etiqueta = _MESES[mes - 1]
@@ -265,6 +304,7 @@ def uso_plataforma(org, grupo_id: int | None = None) -> dict:
             else 0
         )
         serie_uso.append((etiqueta, escritos))
+        serie_culminacion.append((etiqueta, len(_ids_culminaron_mes(org, inicio, fin, ids_universo))))
 
     return {
         'registrados': registrados,
@@ -293,4 +333,5 @@ def uso_plataforma(org, grupo_id: int | None = None) -> dict:
         'serie_activos': _barras(_serie_desde_primer_dato(serie_activos)),
         'serie_abandonos': _barras(_serie_desde_primer_dato(serie_abandonos)),
         'serie_uso': _barras(_serie_desde_primer_dato(serie_uso)),
+        'serie_culminacion': _barras(_serie_desde_primer_dato(serie_culminacion)),
     }

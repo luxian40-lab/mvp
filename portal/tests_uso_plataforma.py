@@ -140,9 +140,33 @@ class UsoPlataformaTests(TestCase):
         self.assertGreater(data['serie_activos'][0]['valor'], 0)
         self.assertGreater(data['serie_abandonos'][0]['valor'], 0)
         self.assertGreater(data['serie_uso'][0]['valor'], 0)
+        self.assertGreater(data['serie_culminacion'][0]['valor'], 0)
         self.assertEqual(data['serie_abandonos'][-1]['valor'], 1)
         self.assertEqual(data['serie_activos'][-1]['valor'], 3)
+        self.assertEqual(data['serie_culminacion'][-1]['valor'], 1)
         self.assertNotIn('respuesta', data)
+
+    def test_culminacion_mensual_cuenta_persona_una_vez(self):
+        ahora = timezone.now()
+        otro = Curso.objects.create(nombre='Curso dos', cliente=self.org, activo=True)
+        progreso = ProgresoEstudiante.objects.create(
+            estudiante=self.caro, curso=otro, completado=True,
+            fecha_ultimo_avance=ahora,
+        )
+        # update evita la señal que emite el diploma al guardar fecha_completado.
+        ProgresoEstudiante.objects.filter(pk=progreso.pk).update(fecha_completado=ahora)
+        data = uso_plataforma(self.org)
+        self.assertEqual(data['serie_culminacion'][-1]['valor'], 1)
+
+    def test_culminacion_sin_fecha_usa_certificado(self):
+        ProgresoEstudiante.objects.filter(estudiante=self.caro, curso=self.propio).update(
+            fecha_completado=None,
+        )
+        Certificado.objects.filter(estudiante=self.caro, curso=self.propio).update(
+            fecha_completado=timezone.localdate(),
+        )
+        data = uso_plataforma(self.org)
+        self.assertEqual(data['serie_culminacion'][-1]['valor'], 1)
 
     def test_serie_no_muestra_ceros_antes_del_primer_dato(self):
         self.assertEqual(
@@ -216,9 +240,12 @@ class UsoPlataformaTests(TestCase):
         self.assertNotIn('Tiempo de respuesta', html)
         self.assertIn('Activos por mes', html)
         self.assertIn('Sin avance por mes', html)
+        self.assertIn('Culminación por mes', html)
+        self.assertIn('Personas que terminaron, por mes.', html)
         self.assertNotIn('Exploración: conteos por mes', html)
         self.assertIn('justify-content: flex-start', html)
         self.assertIn('gap: 2.5px', html)
+        self.assertIn('grid-template-columns: repeat(2, minmax(0, 1fr))', html)
         self.assertIn('20.0%', html)
         self.assertIn('/portal/analitica/nps/', html)
         hab = http.get('/portal/analitica/?s=habilidades')
