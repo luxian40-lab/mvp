@@ -8,10 +8,12 @@ from django.utils import timezone
 
 from ..models import WhatsappLog
 
+@staff_member_required
 def chat_prueba_view(request):
     """Vista para probar la IA sin necesidad de WhatsApp/ngrok"""
     return render(request, 'admin/chat_prueba.html')
 
+@staff_member_required
 def chat_prueba_api(request):
     """API para el chat de prueba"""
     if request.method == 'POST':

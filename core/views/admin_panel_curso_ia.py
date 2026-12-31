@@ -31,6 +31,7 @@ def _guardar_sesion_curso_ia(request, estructura, cliente_id, fuente_nombre, mod
     request.session['texto_fuente_curso'] = (texto_fuente or '')[:12000]
     request.session.modified = True
 
+@staff_member_required
 def subir_documento_curso(request):
     """Paso 1: chat + prompt largo o archivo → estructura JSON del curso."""
     from django.shortcuts import redirect
@@ -143,6 +144,7 @@ def subir_documento_curso(request):
 
     return render(request, 'admin/subir_documento_curso.html', context)
 
+@staff_member_required
 def generando_curso_ia(request):
     """Pantalla de espera mientras Celery genera la estructura (evita 504)."""
     job_id = request.session.get('curso_ia_job_id')
@@ -150,6 +152,7 @@ def generando_curso_ia(request):
         return redirect('subir_documento_curso')
     return render(request, 'admin/generando_curso_ia.html', {'job_id': job_id})
 
+@staff_member_required
 def api_estado_curso_ia(request):
     """Polling JSON del job de generación IA."""
     from django.core.cache import cache
@@ -194,6 +197,7 @@ def api_estado_curso_ia(request):
         'error': data.get('error'),
     })
 
+@staff_member_required
 def vista_previa_curso_ia(request):
     """Paso 2: revisión humana, edición y regeneración por módulo."""
     from django.contrib import messages

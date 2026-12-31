@@ -9,6 +9,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 from ..models import EnvioLog, WhatsappLog
 
+@staff_member_required
 def descargar_reportes(request):
     """Vista para descargar reportes en Excel filtrando por fechas."""
     context = {}

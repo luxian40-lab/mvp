@@ -2,6 +2,7 @@
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 
+@staff_member_required
 def test_email_gmail_view(request):
     """Vista para probar la configuración de Gmail"""
     from ..email_test import test_gmail_connection, format_email_status_html

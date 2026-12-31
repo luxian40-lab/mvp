@@ -53,6 +53,10 @@
 | `scripts/ratchet_complejidad.py --archivo core/views/admin_panel.py` | Sin funciones grandes en el hub |
 | `python manage.py test core.tests_domains_dashboard core.tests_admin_panel core.tests_programa_admin_reportes --keepdb` | **34 OK** (local SQLite; preferir PG `eki-test-pg` en CI) |
 
+## Corrección posterior (30 de diciembre de 2026)
+
+La extracción dejó atrás `@staff_member_required` en 15 vistas. Se restauró y lo cubre `core/tests/test_admin_rutas_protegidas.py`.
+
 ## Push
 
 ```bash

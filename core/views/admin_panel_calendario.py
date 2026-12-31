@@ -4,6 +4,7 @@ from django.shortcuts import render
 
 from ..models import Campana
 
+@staff_member_required
 def calendario_campanas_view(request):
     """Vista de calendario de campañas programadas"""
     from django.utils import timezone

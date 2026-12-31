@@ -5,6 +5,7 @@ import openpyxl
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 
+@staff_member_required
 def importar_prospectos(request):
     """Importar prospectos B2B desde archivo Excel.
     Formato: Teléfono | Nombre Contacto | Email | Empresa

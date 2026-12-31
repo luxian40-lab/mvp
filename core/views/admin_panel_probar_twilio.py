@@ -5,6 +5,7 @@ from django.shortcuts import render
 
 from ..models import WhatsappLog
 
+@staff_member_required
 def probar_twilio_view(request):
     """Vista para probar integración con Twilio WhatsApp"""
     context = {

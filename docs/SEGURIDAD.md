@@ -93,6 +93,8 @@ Almacenadas como variables de entorno de EB (nunca en código):
 
 ## 8. Acciones Recomendadas
 
+Toda vista propia bajo `/admin/` lleva `@staff_member_required`. Al moverla de archivo, el decorador se mueve con ella. `core/tests/test_admin_rutas_protegidas.py` lo comprueba. El 4 de diciembre de 2026 se perdió en 15 vistas al partir `admin_panel.py` y se restauró el 30 de diciembre (ver `docs/INFORME_R6_ADMIN_PANEL.md`).
+
 - [ ] Implementar rotación periódica de credenciales Twilio/AWS.
 - [ ] Habilitar MFA para acceso al admin Django.
 - [ ] Configurar alertas de CloudWatch para patrones anómalos en el webhook.

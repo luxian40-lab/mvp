@@ -3,6 +3,7 @@ from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 
+@staff_member_required
 def bot_comercial_admin_view(request):
     """Vista administrativa para operación del Bot Comercial IA."""
     from datetime import timedelta
