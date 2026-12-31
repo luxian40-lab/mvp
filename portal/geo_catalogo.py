@@ -213,6 +213,13 @@ def resolver_ubicacion(
         if len(global_hits) == 1:
             return _desde_clave(global_hits[0], 'aproximado')
 
+    if permitir_aproximado and m_key:
+        from portal.geo_texto_libre import buscar_clave
+
+        clave_libre = buscar_clave(raw_m, raw_d)
+        if clave_libre in por_clave:
+            return _desde_clave(clave_libre, 'aproximado')
+
     if d_key and d_key in deptos_catalogo:
         return UbicacionResuelta(
             departamento=_titulo(raw_d) or _titulo(d_key),
