@@ -659,6 +659,15 @@ EKI_RETO_SI_CERT_EMITIDO = os.environ.get('EKI_RETO_SI_CERT_EMITIDO', 'false').s
 EKI_RECONCILIA_CERT_WA_APLICAR = os.environ.get(
     'EKI_RECONCILIA_CERT_WA_APLICAR', 'false'
 ).strip().lower() in ('1', 'true', 'yes', 'on')
+# Piloto «Seguir» / «Tengo una duda» en líneas con menú y asesores. Listas de ids separadas por coma;
+# vacías = nadie. Espera de la duda y tope diario de dudas de clase. Verificado 2026-12-30.
+EKI_DOS_BOTONES_ENABLED = os.environ.get('EKI_DOS_BOTONES_ENABLED', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
+EKI_DOS_BOTONES_ESTUDIANTES = os.environ.get('EKI_DOS_BOTONES_ESTUDIANTES', '')
+EKI_DOS_BOTONES_CLIENTES = os.environ.get('EKI_DOS_BOTONES_CLIENTES', '')
+EKI_DOS_BOTONES_ESPERA_SEG = int(os.environ.get('EKI_DOS_BOTONES_ESPERA_SEG', '1800') or '1800')
+EKI_DOS_BOTONES_DUDAS_DIA = int(os.environ.get('EKI_DOS_BOTONES_DUDAS_DIA', '10') or '10')
 # Puerta ACTIVO en lección: tip (media/lección) en vez de «No entendí».
 # Default false = copy actual. Sin LLM. Verificado plan fricción 2026-11-17.
 EKI_TURNO_LECCION_TIP = os.environ.get('EKI_TURNO_LECCION_TIP', 'false').strip().lower() in (

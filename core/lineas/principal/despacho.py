@@ -23,6 +23,7 @@ def _menu():
 def despachar(decision: SandboxRouteDecision, payload: Any, body: str, from_n: str) -> str:
     """'handled', 'nat' o 'cursos'. Una acción que ningún paso reconoce vuelve al menú."""
     for paso in (
+        _responder_dos_botones,
         _corte_por_permiso_o_plan,
         _responder_identidad,
         _responder_menu,
@@ -37,6 +38,13 @@ def despachar(decision: SandboxRouteDecision, payload: Any, body: str, from_n: s
     except Exception:
         logger.exception('sandbox_menu_send_failed tel=%s', decision.telefono_usuario)
     return 'handled'
+
+
+def _responder_dos_botones(decision: SandboxRouteDecision, payload: Any, body: str, from_n: str) -> str | None:
+    """Piloto sin menú. Apagado no hace nada."""
+    import importlib
+
+    return importlib.import_module('core.lineas.principal.dos_botones').atender(decision, payload, body, from_n)
 
 
 def _corte_por_permiso_o_plan(decision: SandboxRouteDecision, payload: Any, body: str, from_n: str) -> str | None:

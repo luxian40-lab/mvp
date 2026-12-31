@@ -78,7 +78,7 @@ _SALIDAS = frozenset({
     'nat', 'nati', 'agronomo', 'agrónomo', 'coach', 'entrenador', 'profe', 'innovacion', 'innovación',
     'ventas', 'finanzas', 'agentes', 'agente', 'agente ia', 'agentes ia', 'ver agentes', 'lista', 'asesores',
     'expertos', 'asesor', 'asesoria', 'asesoría', 'formacion', 'formación', 'curso', 'cursos',
-    'continuar', 'continuemos',
+    'continuar', 'continuemos', 'eki_duda',
 })
 _INICIOS_DE_PREGUNTA = (
     'como ', 'cómo ', 'que ', 'qué ', 'por que', 'por qué', 'porque ', 'cual', 'cuál', 'cuanto', 'cuánto',
