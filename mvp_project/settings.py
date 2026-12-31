@@ -515,6 +515,14 @@ EKI_L3_SIN_MENU_TRAS_REGISTRO = os.environ.get(
 EKI_HECHO_OFICIO_ENABLED = os.environ.get('EKI_HECHO_OFICIO_ENABLED', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
+# k-anonimato territorial por personas distintas y eventos aprendizaje.* en las dimensiones. Verificado 2026-12-30.
+EKI_TERRITORIO_K_PERSONAS = os.environ.get('EKI_TERRITORIO_K_PERSONAS', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
+# Señal de oficio para los cinco asesores y clasificador de reglas en sombra sobre sus turnos. Verificado 2026-12-30.
+EKI_SENALES_ASESORES = os.environ.get('EKI_SENALES_ASESORES', 'false').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
 # Asesoría de la línea principal: una pregunta abierta y el modelo elige el agente. Off = lista de agentes.
 EKI_ASESORIA_PREGUNTA = os.environ.get('EKI_ASESORIA_PREGUNTA', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',

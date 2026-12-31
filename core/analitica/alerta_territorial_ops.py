@@ -130,11 +130,17 @@ def build_territorio_alertas_snapshot(
     if tipo_prefijo:
         qs = qs.filter(tipo__startswith=tipo_prefijo)
 
-    agg = list(
-        qs.values('territory_id', 'tipo')
-        .annotate(n=Count('id'), conf=Avg('confianza'))
-        .order_by('-n', 'territory_id')[:80]
-    )
+    from core.analitica.personas_territorio import contar_personas_activo, grupos_por_persona
+
+    por_persona = contar_personas_activo()
+    if por_persona:
+        agg = grupos_por_persona(qs)[:80]
+    else:
+        agg = list(
+            qs.values('territory_id', 'tipo')
+            .annotate(n=Count('id'), conf=Avg('confianza'))
+            .order_by('-n', 'territory_id')[:80]
+        )
     filas = []
     for row in agg:
         tid = row['territory_id'] or ''
@@ -147,7 +153,7 @@ def build_territorio_alertas_snapshot(
             'familia': _familia_de_tipo(tipo),
             'n': n,
             'confianza_media': round(float(row['conf'] or 0), 2),
-            'sobre_umbral': n >= min_k,
+            'sobre_umbral': n >= min_k and not (por_persona and tipo.startswith('oficio.')),
         })
 
     alertas_qs = AlertaTerritorial.objects.filter(estado__in=ESTADOS_ABIERTOS)

@@ -169,6 +169,11 @@ def registrar_senal_territorial(
     if not tipo_n:
         raise ValueError('tipo requerido')
 
+    from core.analitica.personas_territorio import CLAVE_ACTOR, actor_de, contar_personas_activo
+
+    metadata = dict(metadata or {})
+    if actor_id and contar_personas_activo():
+        metadata[CLAVE_ACTOR] = actor_de(actor_id)
     senal = SenalTerritorial.objects.create(
         tipo=tipo_n[:80],
         territory_id=tid[:32],
@@ -176,7 +181,7 @@ def registrar_senal_territorial(
         confianza=max(0.0, min(1.0, float(confianza))),
         fuente=(fuente or 'manual')[:40],
         occurred_at=occurred_at or timezone.now(),
-        metadata=metadata or {},
+        metadata=metadata,
     )
     from core.analitica.hecho_outbox import emitir_hecho_outbox
 
@@ -234,11 +239,19 @@ def correlacionar_clusters(
         qs = qs.filter(tipo__startswith=tipo_prefijo)
 
     # Familia = primeros dos segmentos (salud.sintoma) o el tipo completo
-    filas = list(
-        qs.values('territory_id', 'tipo')
-        .annotate(n=Count('id'))
-        .order_by('-n')
-    )
+    from core.analitica.personas_territorio import contar_personas_activo, grupos_por_persona
+
+    por_persona = contar_personas_activo()
+    unidad = 'personas con' if por_persona else 'señales'
+    if por_persona:
+        # El uso de un asesor no es una alerta.
+        filas = grupos_por_persona(qs.exclude(tipo__startswith='oficio.'))
+    else:
+        filas = list(
+            qs.values('territory_id', 'tipo')
+            .annotate(n=Count('id'))
+            .order_by('-n')
+        )
     creadas = []
     for row in filas:
         if row['n'] < min_k:
@@ -267,7 +280,7 @@ def correlacionar_clusters(
                 'score': score,
                 'min_k': min_k,
                 'explicacion': (
-                    f'{row["n"]} señales «{tipo}» en territorio {tid} '
+                    f'{row["n"]} {unidad} «{tipo}» en territorio {tid} '
                     f'en {ventana}h (umbral k={min_k}).'
                 ),
                 'metadata': {
@@ -281,7 +294,7 @@ def correlacionar_clusters(
             alerta.conteo = row['n']
             alerta.score = score
             alerta.explicacion = (
-                f'{row["n"]} señales «{tipo}» en territorio {tid} '
+                f'{row["n"]} {unidad} «{tipo}» en territorio {tid} '
                 f'en {ventana}h (umbral k={min_k}).'
             )
             alerta.metadata = {

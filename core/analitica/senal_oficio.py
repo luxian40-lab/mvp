@@ -12,22 +12,39 @@ from django.db import DatabaseError
 logger = logging.getLogger(__name__)
 
 OFICIOS_PILOTO = frozenset({'coach', 'nat'})
+OFICIOS_TODOS = frozenset({'coach', 'nat', 'ventas', 'finanzas', 'ia_campo'})
+# Familia del clasificador que tiene sentido en cada oficio.
+FAMILIAS_POR_OFICIO = {
+    'nat': ('agro.',),
+    'coach': ('empleo.',),
+    'ia_campo': ('empleo.',),
+}
 
 
-def anotar_oficio_si_toca(*, telefono: str, oficio: str) -> bool:
-    """True si dejó una señal. Apagado, línea 2 o sin municipio: False."""
+def asesores_ampliado() -> bool:
+    from django.conf import settings
+
+    return bool(getattr(settings, 'EKI_SENALES_ASESORES', False))
+
+
+def anotar_oficio_si_toca(*, telefono: str, oficio: str, texto: str = '') -> bool:
+    """True si dejó una señal. Apagado, línea 2 o sin municipio: False.
+
+    `texto` solo se clasifica en memoria; nunca se guarda.
+    """
     try:
-        return _anotar(telefono=telefono, oficio=oficio)
+        return _anotar(telefono=telefono, oficio=oficio, texto=texto)
     except (DatabaseError, OSError, TypeError, ValueError):
         logger.exception('senal_oficio')
         return False
 
 
-def _anotar(*, telefono: str, oficio: str) -> bool:
+def _anotar(*, telefono: str, oficio: str, texto: str = '') -> bool:
     from django.conf import settings
     from django.utils import timezone
 
     from core.analitica.hecho_outbox import emitir_hecho_outbox
+    from core.analitica.personas_territorio import CLAVE_ACTOR, actor_de, contar_personas_activo
     from core.canal.sandbox_canal import phone_id_salida_explicito
     from core.canal.utils_telefono import estudiante_por_telefono
     from core.lineas.perfil import USO_COMPLETA, USO_REGISTRO
@@ -37,8 +54,9 @@ def _anotar(*, telefono: str, oficio: str) -> bool:
 
     if not getattr(settings, 'EKI_HECHO_OFICIO_ENABLED', False):
         return False
+    ampliado = asesores_ampliado()
     slug = (oficio or '').strip().lower()
-    if slug not in OFICIOS_PILOTO:
+    if slug not in (OFICIOS_TODOS if ampliado else OFICIOS_PILOTO):
         return False
     if not phone_id_salida_explicito():
         return False
@@ -55,13 +73,19 @@ def _anotar(*, telefono: str, oficio: str) -> bool:
     ventana = int(timezone.now().timestamp()) // 30
     tipo = f'oficio.{slug}'
     org_id = getattr(est, 'cliente_id', None)
-    if SenalTerritorial.objects.filter(
+    metadata = {'oficio': slug, 'ventana': ventana}
+    actor = actor_de(est.pk) if contar_personas_activo() else ''
+    repetida = SenalTerritorial.objects.filter(
         tipo=tipo,
         territory_id=tid[:32],
         fuente='oficio',
         org_id=org_id,
         metadata__ventana=ventana,
-    ).exists():
+    )
+    if actor:
+        metadata[CLAVE_ACTOR] = actor
+        repetida = repetida.filter(metadata__actor=actor)
+    if repetida.exists():
         return False
     senal = SenalTerritorial.objects.create(
         tipo=tipo[:80],
@@ -70,7 +94,7 @@ def _anotar(*, telefono: str, oficio: str) -> bool:
         confianza=0.7,
         fuente='oficio',
         occurred_at=timezone.now(),
-        metadata={'oficio': slug, 'ventana': ventana},
+        metadata=metadata,
     )
     emitir_hecho_outbox(
         event_type=tipo,
@@ -79,8 +103,19 @@ def _anotar(*, telefono: str, oficio: str) -> bool:
         territory_id=tid,
         municipio=municipio,
         departamento=departamento,
-        actor_tipo='system',
+        actor_tipo='estudiante' if actor else 'system',
+        actor_id=est.pk if actor else None,
         pii_class='aggregate_ok',
         idempotency_key=f'senal-oficio:{senal.pk}',
     )
+    if ampliado and texto and slug in FAMILIAS_POR_OFICIO:
+        from core.analitica.senal_shadow import procesar_senal_shadow_nat
+
+        procesar_senal_shadow_nat(
+            texto=texto,
+            telefono=telefono,
+            cliente=getattr(est, 'cliente', None),
+            estudiante=est,
+            familias=FAMILIAS_POR_OFICIO[slug],
+        )
     return True

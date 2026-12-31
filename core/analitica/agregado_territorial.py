@@ -120,6 +120,12 @@ def _contar_en_nivel(
         qs_senal = qs_senal.filter(org_id=org_id)
         qs_outbox = qs_outbox.filter(org_id=org_id)
 
+    from core.analitica.personas_territorio import contar_personas_activo, conteo_por_persona
+
+    if contar_personas_activo():
+        return conteo_por_persona(
+            qs_senal, qs_outbox, _clasificar_tipo, tuple(_PREFIJOS_DIMENSION), iq_rural_k(),
+        )
     senales = _conteos_senales(qs_senal, iq_rural_k())
     outbox = _conteos_outbox(qs_outbox)
     dimensiones = _fusionar_conteos(senales, outbox)

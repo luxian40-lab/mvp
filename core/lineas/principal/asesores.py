@@ -258,7 +258,7 @@ def finalizar_turno_asesor_llm(
     if enviado:
         from core.analitica.senal_oficio import anotar_oficio_si_toca
 
-        anotar_oficio_si_toca(telefono=telefono, oficio=agente)
+        anotar_oficio_si_toca(telefono=telefono, oficio=agente, texto=body)
     if respuesta_util and not derivado and getattr(settings, 'EKI_ASESORIA_CONTEXTO', False):
         preguntar_ficha_si_toca(telefono, from_n)
     return respuesta_util

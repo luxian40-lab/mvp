@@ -67,17 +67,22 @@ def _senal_shadow(
 ) -> None:
     if es_saludo or msg_normalizado in ['asesoria', 'asesoría', 'reiniciar', 'ayuda nat']:
         return
+    from core.analitica.senal_oficio import FAMILIAS_POR_OFICIO, asesores_ampliado
+
+    if not asesores_ampliado():
+        return
     try:
         from core.analitica.senal_shadow import procesar_senal_shadow_nat
-        from core.canal.utils_telefono import resolver_estudiante_por_telefono
+        from core.canal.utils_telefono import estudiante_por_telefono
 
-        est_shadow = resolver_estudiante_por_telefono(telefono_limpio)
+        est_shadow = estudiante_por_telefono(telefono_limpio)
         procesar_senal_shadow_nat(
             texto=msg_body or '',
             telefono=telefono_limpio,
-            cliente=cliente_nati,
+            cliente=cliente_nati or getattr(est_shadow, 'cliente', None),
             estudiante=est_shadow,
             ctx_agro=ctx_agro,
+            familias=FAMILIAS_POR_OFICIO['nat'],
         )
     except _ERRORES_HOOK_NAT:
         logger.debug('senal_shadow hook omitido', exc_info=True)

@@ -18,6 +18,26 @@ def senal_persistir_enabled() -> bool:
     return bool(getattr(settings, 'SENAL_PERSISTIR_SENALES', True))
 
 
+def _ya_reporto_hoy(tipo: str, tid: str, actor_id) -> bool:
+    """Con conteo por persona, una señal por persona, tipo y día."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from core.analitica.personas_territorio import actor_de, contar_personas_activo
+
+    if not actor_id or not contar_personas_activo():
+        return False
+    from core.models import SenalTerritorial
+
+    return SenalTerritorial.objects.filter(
+        tipo=tipo,
+        territory_id=tid[:32],
+        metadata__actor=actor_de(actor_id),
+        occurred_at__gte=timezone.now() - timedelta(hours=24),
+    ).exists()
+
+
 def procesar_senal_shadow_nat(
     *,
     texto: str,
@@ -25,6 +45,7 @@ def procesar_senal_shadow_nat(
     cliente=None,
     estudiante=None,
     ctx_agro=None,
+    familias: tuple[str, ...] = (),
 ) -> Any | None:
     """
     Clasifica y, si hay tipo + territory_id, registra señal.
@@ -51,6 +72,8 @@ def procesar_senal_shadow_nat(
                 clasif.motivo,
                 (telefono or '')[-4:],
             )
+            return None
+        if familias and not clasif.tipo.startswith(familias):
             return None
 
         tid = ''
@@ -81,6 +104,8 @@ def procesar_senal_shadow_nat(
 
         org_id = getattr(cliente, 'pk', None) if cliente is not None else None
         actor_id = getattr(estudiante, 'pk', None) if estudiante is not None else None
+        if _ya_reporto_hoy(clasif.tipo, tid, actor_id):
+            return None
         senal = registrar_senal_territorial(
             tipo=clasif.tipo,
             territory_id=tid,
@@ -92,7 +117,6 @@ def procesar_senal_shadow_nat(
                 'motivo': clasif.motivo,
                 'familia': clasif.familia,
                 'shadow': True,
-                'preview': (texto or '')[:160],
             },
             actor_id=actor_id,
         )
