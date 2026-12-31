@@ -100,6 +100,9 @@ def _abrir(data, mensaje: dict | None = None):
     )
     plan = explicar_plan(telefono) if telefono else {}
     payload = {'type': tipo, 'id': wamid[:255]}
+    linea = str(data.get('_eki_phone_number_id') or '').strip() if isinstance(data, dict) else ''
+    if linea:
+        payload['phone_id'] = linea[:64]
     evento, _ = MetaWebhookEvento.objects.get_or_create(
         wamid=wamid[:255],
         defaults={
