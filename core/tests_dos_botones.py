@@ -129,6 +129,22 @@ class DosBotonesLinea1Tests(_Base):
         self.toca('continuemos')
         self.assertEqual(self.modulo(), antes + 1)
 
+    @override_settings(EKI_ESTADO_LINEA_ESCRITURA=True, EKI_ESTADO_LINEA_LECTURA=True,
+                       EKI_ESTADO_LINEA_SIN_ESPEJO=True)
+    def test_seguir_con_la_linea_cerrada_y_otro_curso_abierto(self):
+        from core.conversacion.estado_linea import EstadoLinea
+
+        viejo = crear_curso('Riego', cliente=self.org)
+        ProgresoEstudiante.objects.create(estudiante=self.est, curso=viejo, completado=True)
+        EstadoLinea.objects.create(
+            estudiante=self.est, phone_id=self.linea.phone_id, estado_chat='ACTIVO',
+            estado_onboarding='curso_finalizado', contexto_temporal={'curso_activo_id': viejo.pk},
+        )
+        self.assertIn('*Suelos*', self.di('hola')[0].texto)
+        self.assertIn('CONTENIDO_Suelos', _textos(self.toca('continuemos')))
+        fila = EstadoLinea.objects.get(estudiante=self.est, phone_id=self.linea.phone_id)
+        self.assertEqual(fila.contexto_temporal['curso_activo_id'], self.curso.pk)
+
     def test_duda_de_clase_no_gasta_cupo_ni_avanza(self):
         self.di('hola')
         self.toca('continuemos')
@@ -265,3 +281,21 @@ class DestinoPorReglasTests(SimpleTestCase):
     def test_tema_ajeno_va_al_asesor(self):
         self.assertEqual(dos_botones.destino_por_reglas('tengo una deuda', 'Suelos', ['finanzas']), 'finanzas')
         self.assertEqual(dos_botones.destino_por_reglas('tengo una deuda', 'Suelos', ['nat']), '')
+
+
+class AjusteProduccionTests(SimpleTestCase):
+    def test_en_produccion_solo_entra_la_ficha_interna(self):
+        import importlib
+        import os
+
+        from core.tests_production_csrf import _ENV_OK
+
+        with patch.dict(os.environ, {**_ENV_OK, 'EKI_REDIS_FAIL_CLOSED': 'false'}):
+            os.environ.pop('EKI_DOS_BOTONES_ENABLED', None)
+            os.environ.pop('EKI_DOS_BOTONES_ESTUDIANTES', None)
+            mod = importlib.reload(importlib.import_module('mvp_project.settings_production'))
+            self.assertTrue(mod.EKI_DOS_BOTONES_ENABLED)
+            self.assertEqual(mod.EKI_DOS_BOTONES_ESTUDIANTES, '2478')
+            self.assertEqual(mod.EKI_DOS_BOTONES_CLIENTES, '')
+            os.environ['EKI_DOS_BOTONES_ENABLED'] = 'false'
+            self.assertFalse(importlib.reload(mod).EKI_DOS_BOTONES_ENABLED)

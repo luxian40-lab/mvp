@@ -285,10 +285,17 @@ def _modo(turno: Turno, modo: str) -> None:
 
 def _fijar_curso(turno: Turno) -> None:
     ctx = dict(turno.est.contexto_temporal or {})
+    campos = []
     if ctx.get('curso_activo_id') != turno.progreso.curso_id:
         ctx['curso_activo_id'] = turno.progreso.curso_id
         turno.est.contexto_temporal = ctx
-        turno.est.save(update_fields=['contexto_temporal'])
+        campos.append('contexto_temporal')
+    if turno.est.estado_onboarding == 'curso_finalizado':
+        # La línea cerró otro curso. Igual que al inscribir: sin esto Seguir pide un segundo toque.
+        turno.est.estado_onboarding = 'completado'
+        campos.append('estado_onboarding')
+    if campos:
+        turno.est.save(update_fields=campos)
 
 
 def _a_curso(turno: Turno) -> None:
