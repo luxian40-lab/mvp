@@ -504,6 +504,10 @@ EKI_CONSTRUCTOR_CURSOS = os.environ.get('EKI_CONSTRUCTOR_CURSOS', 'false').strip
 EKI_PORTAL_AUTORIA = os.environ.get('EKI_PORTAL_AUTORIA', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on',
 )
+# Piloto de dos botones solo para la ficha interna 2478. Va aquí porque en el bloque
+# de variables de EB no caben más (tope CFN 4096, verificado 2026-12-30). Una variable explícita manda.
+EKI_DOS_BOTONES_ENABLED = _env_bool('EKI_DOS_BOTONES_ENABLED', True)
+EKI_DOS_BOTONES_ESTUDIANTES = os.environ.get('EKI_DOS_BOTONES_ESTUDIANTES', '2478')
 PUBLICAR_MODULO_HEAD_QA = os.environ.get('PUBLICAR_MODULO_HEAD_QA', 'True').lower() in (
     '1', 'true', 'yes', 'on',
 )

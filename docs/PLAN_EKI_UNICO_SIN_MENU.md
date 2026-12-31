@@ -197,4 +197,10 @@ Decisiones de implementación:
 - AgriCapital recibe *tú* y el resto *usted* en los textos nuevos.
 - Cada decisión queda como evento `piloto.*` en `EventOutbox`, sin texto ni municipio. Las derivaciones a asesor también se anotan en `DerivacionAsesoria`, igual que hoy.
 
-Para probar: desplegar, poner el id de una ficha interna en `EKI_DOS_BOTONES_ESTUDIANTES` y encender el interruptor.
+- Si la línea quedó en `curso_finalizado` por un curso anterior y hay otro abierto, el piloto la devuelve a `completado`, igual que hace la inscripción. Así *Seguir* entrega contenido al primer toque.
+
+### Prueba en producción
+
+El bloque de variables de `eki-prod-final` está en el tope de 4096 caracteres (verificado el 30 de diciembre de 2026). Por eso `mvp_project/settings_production.py` enciende el piloto solo para la ficha interna 2478. El resto de las personas sigue con el menú y `settings.py` conserva el default apagado. Una variable explícita en el entorno tiene prioridad.
+
+Para ampliar o apagar el piloto hay que liberar espacio en ese bloque y usar las variables, o cambiar esos dos valores y desplegar.
